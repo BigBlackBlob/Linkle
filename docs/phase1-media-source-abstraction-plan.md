@@ -73,6 +73,17 @@ export type MediaSource =
 
 即主线只需 `audio_track` / `video_track` / `media_file` 三类（§2.2）。**不把 MusicParty 现有的音乐平台塞进同一个 union**——它们已经由 `platform` 字段 + `DeriveKind()` 覆盖，强行合并会引发整个契约的重构。
 
+## 0.4 阶段完成状态
+
+| 阶段 | 目标 | 状态 | 注记 |
+|---|---|---|---|
+| **Phase 1-A** | 后端：模型抽象 | ✅ 完成 2026-11-25 | 新增 media domain、队列字段与契约 |
+| **Phase 1-B** | 后端：YouTube 音视频分离 | ✅ 完成 2026-11-25 | 意图落队列、运行时选引擎，视频意图不被音频缓存覆盖 |
+| **Phase 1-B2** | 前端：兜底 + 决策文档 | ✅ 完成 2026-11-25 | `video-embed` 走 YouTube embed 分派；设计决策已记录 |
+| **Phase 1-C** | 前端：Vue 重写 | ⏳ 待开始 | P1-B2 完成后可开始 |
+| **Phase 1-D** | 前端：播放器 + UI | ⏳ 待开始 | 真正的视频播放器与音视频切换 |
+| **Phase 1-E** | MKV 移植 | ⏳ 待开始 | 可与 P1-C 并行 |
+
 ---
 
 ## 1. 现状盘点
@@ -311,6 +322,16 @@ func (s *Resolver) Resolve(ctx context.Context, src MediaSource) (MediaSource, e
 
 `preferredStream` 存在 `QueueItem` 里（因为是**点的哪一项**，属于队列状态），通过既有 `queue.patch` / `player.state` 消息下发，不新增消息类型。
 
+### 2.5 Phase 1-B2：前端兜底与决策文档化
+
+P1-B2 仅补齐当前契约的防御性分派，不实现完整视频播放器、播放中途切换或选择 UI。
+前端 `shouldUseYouTubeEmbed()` 将 `video-embed` 分派到现有 YouTube iframe adapter，避免空 URL 被交给原生音频播放器而静默失败。
+
+**设计决策：**
+
+1. 当前只在曲目开始时选择一次引擎，没有播放中途切换，所以 P1-A/B/B2 不额外 bump `playEpoch`。将来实现播放中途切换时，必须 bump `playEpoch` 让客户端重新对齐。
+2. `RoomRuntime.prepareStartedYouTube()` 只为 `youtube-embed` 预热音频流缓存。`video-embed` 通过 iframe 播放，不需要后端音频缓存；此行为是有意设计。
+
 ---
 
 ## 3. 契约影响分析
@@ -428,6 +449,17 @@ type Platform interface {
 
 验证：新增 Go 测试覆盖「视频意图 → video-embed」「无意图 → 保持旧行为」。
 
+### Phase 1-D 的前置条件与范围
+
+**前置条件：**
+- P1-B2 前端兜底已完成并合入，`video-embed` 不再落入原生音频播放器。
+- `playEpoch` 与 `video-embed` 缓存预热两项设计决策已文档化。
+
+**P1-D 范围：**
+- 实现真正的视频播放组件，使用 iframe 渲染 YouTube 等视频源。
+- 在查询窗口或播放器控件中提供“听音乐 / 看视频”选择 UI。
+- 若支持播放中途切换，引擎切换时 bump `playEpoch` 并验证多客户端重新对齐。
+
 ### 4.4 Step 4 · 前端表达与渲染
 
 ```
@@ -489,20 +521,19 @@ type Platform interface {
 | 2 | `playableMusic()` 大 switch 继续膨胀 | 中 | Step 2 顺带重构为注册表 |
 | 3 | 视频流带宽/内存压力（大文件） | 中 | 视频流默认只在小房间开放；大文件走 MKV 直连 |
 | 4 | YouTube IFrame 嵌入被禁（error 100/101/150） | 中 | 已有 `YOUTUBE_PLAYBACK_CAPABILITIES` 错误码体系，沿用 |
-| 5 | `playEpoch` 语义冲突 | 低 | 视频/音频是同一队列项的引擎切换，**不新增 epoch**，复用 `playEpoch` |
+| 5 | `playEpoch` 语义冲突 | 低 | 当前仅在曲目开始时选引擎；未来支持播放中途切换时必须 bump `playEpoch` |
 | 6 | 前端重写与 Phase 1 抢人 | 中 | Step 4 合并进前端重写 |
 | 7 | 旧客户端收到新 playerType | 低 | 前端对未知 playerType 降级到 `audio` |
 
 ### 关于 `playEpoch` 的关键决策
 
-切换播放引擎（同一首歌从「音频流」换到「视频」）**必须 bump `playEpoch`**，让所有客户端重新 seek 到新位置。否则客户端会保留旧引擎的时间轴，导致不同步。
+当前阶段不支持播放中途切换引擎，只在 track start 时选定引擎，因此不需要额外 bump `playEpoch`。
+若后续加入同一首歌播放中从音频切到视频或反向的能力，切换时**必须 bump `playEpoch`**，让所有客户端重新 seek 到新位置，并为该运行时切换补充同步测试。
 
 ```go
 // internal/realtime/runtime.go:951 已有类似逻辑
 // Every seek bumps the epoch so every client re-seeks.
 ```
-
-**这是 Phase 1 最容易出错的地方**——必须写测试覆盖「引擎切换后所有客户端重新对齐」。
 
 ---
 

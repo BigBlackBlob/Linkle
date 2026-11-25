@@ -18,10 +18,10 @@ type PlayableMusic struct {
 	URL string
 	// PlayerType distinguishes native audio from embed players.
 	// Empty string means native audio (backward-compatible default).
-	// Valid values: "audio-url", "youtube-embed", "soundcloud-widget"
+	// Valid values: "audio", "youtube-embed", "soundcloud-widget", "video-embed", "native-video", "mkv-video"
 	PlayerType string `json:"playerType,omitempty"`
 	// EmbedID is the platform-native video/track ID used to construct the embed.
-	// Only set when PlayerType is not "audio-url".
+	// Only set when PlayerType is an embed player.
 	EmbedID string `json:"embedId,omitempty"`
 }
 

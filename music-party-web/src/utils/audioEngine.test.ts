@@ -13,6 +13,7 @@ describe('YouTube playback engine selection', () => {
 
   it('keeps existing platform embeds and leaves other tracks native', () => {
     expect(shouldUseYouTubeEmbed({ platform: 'youtube', playerType: 'youtube-embed', playbackKey: 'q:1:id', fallbackKey: '' })).toBe(true)
+    expect(shouldUseYouTubeEmbed({ platform: 'youtube', playerType: 'video-embed', playbackKey: 'q:1:id', fallbackKey: '' })).toBe(true)
     expect(shouldUseYouTubeEmbed({ platform: 'netease', playerType: 'audio', playbackKey: 'q:1:id', fallbackKey: '' })).toBe(false)
   })
 })
