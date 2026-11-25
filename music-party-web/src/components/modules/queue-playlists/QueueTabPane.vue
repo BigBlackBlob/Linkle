@@ -253,7 +253,7 @@ const exportQueueSongs = () => {
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
-  link.download = `musicparty-queue-${new Date().toISOString().slice(0, 10)}.txt`
+  link.download = `linkle-queue-${new Date().toISOString().slice(0, 10)}.txt`
   document.body.appendChild(link)
   link.click()
   link.remove()

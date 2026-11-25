@@ -4,17 +4,16 @@
       <div class="brand-lockup mb-8" aria-hidden="true">
         <span class="material-symbols-outlined brand-lockup__mark">graphic_eq</span>
         <span class="brand-lockup__type">
-          <span class="brand-lockup__overline">MUSIC</span>
-          <span class="brand-lockup__name">PARTY</span>
+          <span class="brand-lockup__name">Linkle</span>
         </span>
       </div>
       <template v-if="mode === 'loading'">
-        <h1 class="text-xl font-semibold text-[var(--text-primary)]">MusicParty</h1>
+        <h1 class="text-xl font-semibold text-[var(--text-primary)]">Linkle</h1>
         <p class="mt-2 text-sm text-[var(--text-secondary)]">正在恢复会话…</p>
       </template>
 
       <template v-else-if="mode === 'entry'">
-        <h1 class="text-xl font-semibold text-[var(--text-primary)]">欢迎来到 MusicParty</h1>
+        <h1 class="text-xl font-semibold text-[var(--text-primary)]">欢迎来到 Linkle</h1>
         <p class="mt-2 text-sm text-[var(--text-secondary)]">选择进入方式，房间将在下一步选择。</p>
         <div class="mt-6 space-y-3">
           <button type="button" class="min-h-[40px] w-full rounded-md bg-[var(--accent)] font-semibold text-[var(--on-primary)]" @click="mode = 'guest'">
@@ -28,12 +27,12 @@
 
       <template v-else-if="mode === 'error'">
         <h1 class="text-xl font-semibold text-[var(--text-primary)]">暂时无法进入</h1>
-        <p class="mt-2 text-sm text-[var(--text-secondary)]">MusicParty 没有完成会话检查。</p>
+        <p class="mt-2 text-sm text-[var(--text-secondary)]">Linkle 没有完成会话检查。</p>
       </template>
 
       <!-- 访客模式 -->
       <template v-else-if="mode === 'guest'">
-        <h1 class="text-xl font-semibold text-[var(--text-primary)]">欢迎来到 MusicParty</h1>
+        <h1 class="text-xl font-semibold text-[var(--text-primary)]">欢迎来到 Linkle</h1>
         <p class="mt-2 text-sm text-[var(--text-secondary)]">输入昵称即可开始听歌</p>
         <form class="mt-6 space-y-3" @submit.prevent="enterAsGuest">
           <label class="block text-sm text-[var(--text-secondary)]" for="guest-name">昵称</label>

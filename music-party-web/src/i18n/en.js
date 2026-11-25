@@ -1,7 +1,7 @@
 export default {
   app: {
     lounge: 'Lounge',
-    brand: 'Music Party'
+    brand: 'Linkle'
   },
   common: {
     close: 'Close',

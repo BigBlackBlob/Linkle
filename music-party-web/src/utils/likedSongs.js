@@ -33,5 +33,5 @@ export const createLikedSongsText = (songs) => {
 };
 
 export const createLikedSongsFilename = (date = new Date()) => (
-    `musicparty-liked-songs-${date.toISOString().slice(0, 10)}.txt`
+    `linkle-liked-songs-${date.toISOString().slice(0, 10)}.txt`
 );
