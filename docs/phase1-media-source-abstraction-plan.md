@@ -45,7 +45,7 @@ EmbedID    string `json:"embedId,omitempty"`
 
 1. **保留 `playerType`**，扩展为受控枚举；新增 `video-embed` / `video-stream` 两档。
 2. **新增 `mediaKind` 判别联合**，与 `playerType` 正交：
-   - `mediaKind` = **这个源是什么**（音轨 / 视频 / 本地文件 / OpenList 目录项）
+   - `mediaKind` = **这个源是什么**（音轨 / 视频 / 本地媒体文件）
    - `playerType` = **用什么引擎播**（原生音频 / iframe 嵌入 / 原生视频 / MKV 解码）
 3. **YouTube 音频/视频二选一**做成**用户可表达的意图**，落在 `MediaSource` 上，而非运行时猜测。
 4. **契约兼容策略**：现有 `playerType` / `embedId` / `url` 字段**全部保留**，只做**增量扩展**，旧客户端不受影响。
@@ -62,7 +62,16 @@ export type MediaSource =
   | { kind: "youtube"; videoId: string; title?: string };
 ```
 
-**建议：把这个 union 的形状引入 MusicParty，但用 `mediaKind` 命名以避免与 WatchParty 的 `kind` 冲突**，并把 MusicParty 现有的音乐平台塞进同一个 union。
+**建议：借用这个 union 的「判别联合」形状，但只取其中与主线相关的变体**：
+
+| WatchParty 变体 | 处理 | 理由 |
+|---|---|---|
+| `http` | ✅ 采纳 | 通用直链源（MP4/HLS 等），属于播放源范畴 |
+| `hls` | ✅ 采纳 | 对应 `hls-video` 引擎 |
+| `youtube` | ✅ 采纳 | 核心场景（音频/视频二选一） |
+| `openlist` | ❌ **不采纳** | 媒体库不并入主线 |
+
+即主线只需 `audio_track` / `video_track` / `media_file` 三类（§2.2）。**不把 MusicParty 现有的音乐平台塞进同一个 union**——它们已经由 `platform` 字段 + `DeriveKind()` 覆盖，强行合并会引发整个契约的重构。
 
 ---
 
@@ -139,14 +148,17 @@ r.Get("/api/local/media/{songId}", Adapt(api.localMedia))
 
 ### 1.5 WatchParty 可复用的能力
 
+> **范围声明**：OpenList 媒体库**不并入主线**——它只是当前为方便临时启用的旁支能力。后续处理播放源时再单独规划。因此本方案**不设计 OpenList 相关的媒体源、目录浏览或 catalog 审批**，`mediaKind` 也不包含 `catalog_item`。
+> 若将来决定引入，只需按 §2.2 的判别联合形态新增一个 `MediaKind` 变体，不影响已有分支。
+
 | 能力 | 位置 | 规模 | 复用方式 |
 |---|---|---|---|
 | 浏览器 MKV 解码 | `web/lib/mkv/*` | ~950 行 | **移植**（框架无关） |
-| OpenList 媒体库 | `server/media/*` | 大 | **移植到 Go** |
 | 房间 PIN / 访客只读 | `server/core/guest-access.ts` | 中 | 移植 |
 | MPV handoff | `server/core/http/mpv-routes.ts` | 中 | 移植 |
 | 字幕存储 | `server/media/subtitle-store.ts` | 中 | 移植 |
 | 前端 UI | `web/components/room-player.tsx` | 1625 行 | ❌ **不移植**（React → Vue 重写） |
+| ~~OpenList 媒体库~~ | `server/media/*` | 大 | ⏸ **不并入主线**，后续单独立项 |
 
 ---
 
@@ -170,7 +182,7 @@ if music.Platform == "youtube" {
 ```
 ┌─────────────────────────────────────────────────────────┐
 │ mediaKind —— 源是什么（业务语义）                        │
-│   audio_track | video_track | media_file | catalog_item │
+│   audio_track | video_track | media_file               │
 ├─────────────────────────────────────────────────────────┤
 │ playerType —— 用什么引擎播（技术实现）                   │
 │   audio | video-embed | audio-embed | native-video |    │
@@ -187,10 +199,11 @@ if music.Platform == "youtube" {
 type MediaKind string
 
 const (
-	MediaKindAudioTrack MediaKind = "audio_track"  // 音乐平台的音轨
-	MediaKindVideoTrack MediaKind = "video_track"  // 视频平台的视频（YouTube 等）
-	MediaKindMediaFile  MediaKind = "media_file"   // 本地/远程媒体文件（MKV、MP4…）
-	MediaKindCatalogItem MediaKind = "catalog_item" // 媒体库条目（OpenList）
+	MediaKindAudioTrack MediaKind = "audio_track" // 音乐平台的音轨
+	MediaKindVideoTrack MediaKind = "video_track" // 视频平台的视频（YouTube 等）
+	MediaKindMediaFile  MediaKind = "media_file"  // 本地/远程媒体文件（MKV、MP4…）
+	// 注意：不包含 catalog_item / openlist —— 媒体库不并入主线，
+	// 后续处理播放源时再单独规划，届时按同一形态新增变体即可。
 )
 
 // MediaSource 是统一的媒体源描述。
@@ -200,16 +213,15 @@ const (
 type MediaSource struct {
 	// ---- 身份（必填）----
 	Kind      MediaKind `json:"kind"`
-	Platform  string    `json:"platform,omitempty"` // netease / youtube / openlist / local …
+	Platform  string    `json:"platform,omitempty"` // netease / youtube / local / bilibili / qq …
 	ID        string    `json:"id,omitempty"`
 
 	// ---- 展示信息 ----
-	Title       string   `json:"title,omitempty"`
-	Artists     []string `json:"artists,omitempty"`
-	DurationMs  int64    `json:"durationMs,omitempty"`
-	CoverURL    string   `json:"coverUrl,omitempty"`
-	Container   string   `json:"container,omitempty"` // mkv / mp4 …
-	DisplayPath string   `json:"displayPath,omitempty"`
+	Title      string   `json:"title,omitempty"`
+	Artists    []string `json:"artists,omitempty"`
+	DurationMs int64    `json:"durationMs,omitempty"`
+	CoverURL   string   `json:"coverUrl,omitempty"`
+	Container  string   `json:"container,omitempty"` // mkv / mp4 …
 
 	// ---- 播放意图（新增，本次核心）----
 	// PreferredStream 表达用户的点播意图，在源本身支持多种流时消歧。
@@ -396,7 +408,7 @@ type Platform interface {
 }
 ```
 
-> 这也是移植 WatchParty OpenList 源的前置条件——否则又要加 case。
+> 这也是后续**新增任何播放源**（含后续单独规划的媒体库源）的前置条件——否则每加一个源就要加一个 case。
 
 验证：`go test ./internal/realtime` 全绿。
 
@@ -445,16 +457,27 @@ type Platform interface {
 
 验证：浏览器端 MKV 播放（需要真实 WebCodecs 环境）。
 
-### 4.6 Step 6 · WatchParty 媒体库下沉（可选，最重）
+### 4.6 Step 6 · 访客只读与字幕（轻量，可选）
 
 ```
-移植 server/media/openlist.ts        → internal/platform/openlist/
-移植 server/media/library-*.ts       → internal/platform/library/
-移植 server/media/subtitle-store.ts   → internal/media/subtitle/
 移植 server/core/guest-access.ts      → 访客只读
+移植 server/media/subtitle-store.ts   → internal/media/subtitle/
 ```
 
-> 这一步工作量最大，建议**独立立项**，不与 Phase 1 前 5 步混在一起。
+> **注意**：这里**不含 OpenList / 媒体库**。媒体库不并入主线，后续处理播放源时再单独规划。
+>
+> 这一步工作量中等但依赖少，可与 Step 5 并行。
+
+---
+
+## 4.7 明确不在本阶段范围
+
+| 项 | 说明 |
+|---|---|
+| **OpenList 媒体库** | ❌ 不并入主线。当前只是临时启用的旁支能力，后续处理播放源时再单独规划。届时若引入，按 §2.2 形态新增 `MediaKind` 变体 + 新增 `platform` 实现即可，**不影响已有分支**。 |
+| **catalog 审批流** | ❌ 同上（WatchParty `server/media/catalog-*.ts`） |
+| **目录浏览 / 海报缓存** | ❌ 同上（WatchParty `server/media/library-browser.ts`） |
+| **React UI 移植** | ❌ 前端用 Vue 重写 |
 
 ---
 
@@ -506,7 +529,9 @@ type Platform interface {
 | **P1-C** | 前端重写（并行） | P1-B 稳定后 | 独立工作流 |
 | **P1-D** | Step 4（前端播放器） | P1-C | 并入重写 |
 | **P1-E** | Step 5（MKV 移植） | P1-C | 可并行 |
-| **P1-F** | Step 6（WatchParty 媒体库下沉） | P1-E | **独立立项** |
+| **P1-F** | Step 6（访客只读 + 字幕） | P1-E | 可并行 |
+
+> **不在排期内**：OpenList 媒体库 / catalog 审批 / 目录浏览 —— 后续处理播放源时单独立项。
 
 ---
 
@@ -536,7 +561,7 @@ type Platform interface {
 | 3 | `kind` 字段名 | `kind`（与 WatchParty 对齐） | 前端契约 |
 | 4 | 视频流是否限制房间人数 | 建议限制（如 ≤4 人） | 带宽 |
 | 5 | `preferredStream` 命名 | `preferredStream` | 契约 |
-| 6 | WatchParty 媒体库是否本阶段做 | **独立立项** | 工作量 |
+| 6 | ~~WatchParty 媒体库是否本阶段做~~ | ✅ **已定：不并入主线** | 后续处理播放源时单独立项 |
 | 7 | MKV 移植是否等前端重写 | 并行做（框架无关） | 进度 |
 | 8 | **新类型命名**（避免与 `platform.MediaSource` 冲突） | **`media.Source`** | Go 代码可读性 |
 | 9 | `mediaKind` 是否也进契约 | 是（`kind` 字段） | 契约宽度 |
