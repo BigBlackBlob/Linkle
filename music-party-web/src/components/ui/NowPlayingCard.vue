@@ -24,7 +24,7 @@
           {{ !connected ? '连接已断开' : (title || '等待播放') }}
         </h2>
         <p class="truncate text-xs font-medium text-[var(--text-secondary)]">
-          {{ !connected ? '正在重连...' : (artist || 'Music Party') }}
+          {{ !connected ? '正在重连...' : (artist || 'Linkle') }}
         </p>
       </div>
     </div>

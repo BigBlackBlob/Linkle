@@ -10,7 +10,7 @@ async function enterAsGuest(page: Page, name = 'E2E Guest') {
   await page.getByRole('button', { name: '以访客身份进入' }).click()
   await page.getByLabel('昵称').fill(name)
   await page.getByRole('button', { name: '立即进入' }).click()
-  await expect(page.getByRole('heading', { name: '欢迎来到 MusicParty' })).toBeHidden()
+  await expect(page.getByRole('heading', { name: '欢迎来到 Linkle' })).toBeHidden()
   await expect(page.locator('.brand-lockup').first()).toBeVisible()
 }
 

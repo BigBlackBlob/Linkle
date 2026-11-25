@@ -14,8 +14,7 @@
       <div class="brand-lockup" aria-hidden="true">
         <span class="material-symbols-outlined brand-lockup__mark">graphic_eq</span>
         <span class="brand-lockup__type">
-          <span class="brand-lockup__overline">MUSIC</span>
-          <span class="brand-lockup__name">PARTY</span>
+          <span class="brand-lockup__name">Linkle</span>
         </span>
       </div>
       <div class="w-full max-w-md border-y border-[var(--border-default)] py-5">

@@ -645,12 +645,6 @@ html[data-page-hidden] .animate-bounce {
   gap: 2px;
   line-height: 1;
 }
-.brand-lockup__overline {
-  color: var(--text-secondary);
-  font-size: 10px;
-  font-weight: 600;
-  line-height: 1;
-}
 .brand-lockup__name {
   color: var(--text-primary);
   font-size: 24px;

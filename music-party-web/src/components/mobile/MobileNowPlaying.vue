@@ -7,7 +7,7 @@
       </div>
       <div class="flex-1 flex flex-col items-center justify-center min-w-0">
         <span class="font-micro text-micro text-text-muted uppercase tracking-widest">{{ t('player.nowPlaying') }}</span>
-        <span class="font-compact text-compact text-text-primary font-semibold truncate max-w-[180px] w-full text-center">{{ roomStore.currentRoom?.name || 'Music Party' }}</span>
+        <span class="font-compact text-compact text-text-primary font-semibold truncate max-w-[180px] w-full text-center">{{ roomStore.currentRoom?.name || 'Linkle' }}</span>
       </div>
       <div class="flex-1 flex items-center justify-end">
         <button 
