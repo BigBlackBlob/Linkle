@@ -1,0 +1,546 @@
+# Phase 1 · 媒体源与播放层抽象方案
+
+> 生成日期：2026-11-25
+> 前置：Phase 0 Commit 1 已完成（commit `cf59d57`，branding → Linkle）
+> 目标：把「一起听」扩展为「一起听 + 一起看」，并抽出统一的播放层，使 YouTube 等源可选**音频流**或**视频流**
+> 范围：`D:\NRT-GIT\musicparty\MusicParty` + `D:\NRT-GIT\watchparty`（WatchParty 作为能力来源，不整体合并）
+
+---
+
+## 0. 执行摘要
+
+### 0.1 最重要的发现：**MusicParty 已经有播放层抽象了**
+
+初看之下需要从零设计，但实际扫描后发现 MusicParty 已经具备一套**可用的播放器引擎分派机制**：
+
+```go
+// backend-go/internal/platform/model.go:19-23
+// PlayerType distinguishes native audio from embed players.
+PlayerType string `json:"playerType,omitempty"`
+// EmbedID is the platform-native video/track ID used to construct the embed.
+EmbedID    string `json:"embedId,omitempty"`
+```
+
+现有取值（实测自 `internal/realtime/runtime.go:1318-1389`）：
+
+| PlayerType | 含义 | URL | EmbedID |
+|---|---|---|---|
+| `audio` | 原生 `<audio>` 流 | `/api/{platform}/stream/{id}` | 空 |
+| `youtube-embed` | YouTube IFrame 嵌入 | 空 | YouTube videoId |
+| `soundcloud-widget` | SoundCloud Widget | 空 | SoundCloud trackId |
+
+> ⚠️ **顺带发现一处陈旧注释**：`internal/platform/model.go:21,24` 的文档注释写的是 `"audio-url"`，但代码实际用的是 `"audio"`（全仓 17 处 `"audio"` vs 2 处 `"audio-url"`，后者**只存在于注释里**）。Phase 1 Step 2 顺手修正这两行注释，避免后来者踩坑。
+
+前端分派在 `music-party-web/src/components/AudioEngine.vue`：
+
+```vue
+<YouTubePlayerAdapter v-if="useEmbed" />
+<SoundCloudPlayerAdapter v-else-if="runtime.nowPlaying?.music.playerType === 'soundcloud-widget'" />
+<NativeAudioPlayerAdapter v-else @youtube-fallback="useYouTubeFallback" />
+```
+
+**这意味着 Phase 1 不是「新建抽象」，而是「把已有的三档扩展成完整的媒体种类体系」**。工作量和风险都远低于预期。
+
+### 0.2 方案要点
+
+1. **保留 `playerType`**，扩展为受控枚举；新增 `video-embed` / `video-stream` 两档。
+2. **新增 `mediaKind` 判别联合**，与 `playerType` 正交：
+   - `mediaKind` = **这个源是什么**（音轨 / 视频 / 本地文件 / OpenList 目录项）
+   - `playerType` = **用什么引擎播**（原生音频 / iframe 嵌入 / 原生视频 / MKV 解码）
+3. **YouTube 音频/视频二选一**做成**用户可表达的意图**，落在 `MediaSource` 上，而非运行时猜测。
+4. **契约兼容策略**：现有 `playerType` / `embedId` / `url` 字段**全部保留**，只做**增量扩展**，旧客户端不受影响。
+
+### 0.3 与 WatchParty 的关系
+
+WatchParty 的 `MediaSource`（`server/core/protocol.ts:3-11`）是一个干净的 tagged union：
+
+```typescript
+export type MediaSource =
+  | { kind: "openlist"; mediaId: string; title: string; container: string; displayPath?: string }
+  | { kind: "http"; url: string; title?: string }
+  | { kind: "hls"; url: string; title?: string }
+  | { kind: "youtube"; videoId: string; title?: string };
+```
+
+**建议：把这个 union 的形状引入 MusicParty，但用 `mediaKind` 命名以避免与 WatchParty 的 `kind` 冲突**，并把 MusicParty 现有的音乐平台塞进同一个 union。
+
+---
+
+## 1. 现状盘点
+
+### 1.1 后端媒体模型
+
+```go
+// backend-go/internal/store/sqlite/models.go:74-96
+type Music struct {
+	ID         string   `json:"id"`
+	Name       string   `json:"name"`
+	Artists    []string `json:"artists"`
+	Duration   int64    `json:"duration"`
+	Platform   string   `json:"platform"`
+	CoverURL   string   `json:"coverUrl"`
+	PlayerType string   `json:"playerType,omitempty"`
+	EmbedID    string   `json:"embedId,omitempty"`
+}
+
+type PlayableMusic struct {
+	// ... 同上
+	URL        string `json:"url"`
+	NeedsProxy bool   `json:"needsProxy"`
+	PlayerType string `json:"playerType,omitempty"`
+	EmbedID    string `json:"embedId,omitempty"`
+}
+```
+
+### 1.2 现有平台
+
+`internal/platform/` 下：`netease` / `bilibili` / `qq` / `soundcloud` / `youtube` / `subsonic` / `local`。
+
+平台接口（`internal/platform/model.go`）实际有两个，都叫 `MediaSource` 的那个容易和本文档的概念混淆：
+
+```go
+// internal/platform/model.go:72-75 —— 注意：这是「上游平台」的接口，不是本文档的媒体源模型
+type MediaSource interface {
+	StreamURL(context.Context, string) (string, error)
+	CoverURL(context.Context, string) (string, error)
+}
+
+// internal/platform/model.go:74-79 —— 搜索/歌单/歌词等能力
+type Service interface {
+	Name() string
+	Available() bool
+	Search(context.Context, string, int, int) ([]Music, error)
+	// ...
+}
+```
+
+> ⚠️ **命名冲突提醒**：`platform.MediaSource`（上游取流接口）与本文档建议的 `media.MediaSource`（媒体源描述）**同名不同义**。落地时建议把新的那个命名为 **`media.Source`** 或 **`media.MediaRef`**，避免 import 后产生混淆。这是 Step 1 落地前必须定名的一个决策点。
+
+### 1.3 现有流端点
+
+```go
+// backend-go/internal/httpapi/media.go:66-74
+r.Get("/api/youtube/stream/{videoId}", Adapt(api.youtubeStream))
+r.Get("/api/soundcloud/stream/{trackId}", Adapt(api.soundCloudStream))
+r.Get("/api/qq/stream/{songId}", Adapt(api.qqStream))
+r.Get("/api/navidrome/stream/{songId}", Adapt(api.navidromeStream))
+r.Get("/api/local/media/{songId}", Adapt(api.localMedia))
+```
+
+### 1.4 前端适配器
+
+| 组件 | 职责 |
+|---|---|
+| `AudioEngine.vue` | 引擎分派（3 路） |
+| `NativeAudioPlayerAdapter.vue` | 原生 `<audio>` |
+| `YouTubePlayerAdapter.vue` | YouTube IFrame API |
+| `SoundCloudPlayerAdapter.vue` | SoundCloud Widget API |
+| `utils/audioEngine.ts` | `shouldUseYouTubeEmbed()` 判定 |
+
+### 1.5 WatchParty 可复用的能力
+
+| 能力 | 位置 | 规模 | 复用方式 |
+|---|---|---|---|
+| 浏览器 MKV 解码 | `web/lib/mkv/*` | ~950 行 | **移植**（框架无关） |
+| OpenList 媒体库 | `server/media/*` | 大 | **移植到 Go** |
+| 房间 PIN / 访客只读 | `server/core/guest-access.ts` | 中 | 移植 |
+| MPV handoff | `server/core/http/mpv-routes.ts` | 中 | 移植 |
+| 字幕存储 | `server/media/subtitle-store.ts` | 中 | 移植 |
+| 前端 UI | `web/components/room-player.tsx` | 1625 行 | ❌ **不移植**（React → Vue 重写） |
+
+---
+
+## 2. 目标架构
+
+### 2.1 两个正交维度
+
+当前 `playerType` 把「源类型」和「播放引擎」混在一起：
+
+```go
+// runtime.go:1384 —— 硬编码推导
+if music.Platform == "youtube" {
+    playerType, embedID = "youtube-embed", music.ID
+}
+```
+
+问题：同一个 YouTube 源既可能走音频流也可能走视频流，但 `playerType` 只能表达「这是 YouTube」，无法表达「我要看视频」。
+
+**方案：拆成两个正交字段。**
+
+```
+┌─────────────────────────────────────────────────────────┐
+│ mediaKind —— 源是什么（业务语义）                        │
+│   audio_track | video_track | media_file | catalog_item │
+├─────────────────────────────────────────────────────────┤
+│ playerType —— 用什么引擎播（技术实现）                   │
+│   audio | video-embed | audio-embed | native-video |    │
+│   mkv-video | hls-video | external-video                │
+└─────────────────────────────────────────────────────────┘
+```
+
+### 2.2 判别联合
+
+```go
+// backend-go/internal/media/source.go（新增）
+
+// MediaKind 标识媒体源的业务类别。
+type MediaKind string
+
+const (
+	MediaKindAudioTrack MediaKind = "audio_track"  // 音乐平台的音轨
+	MediaKindVideoTrack MediaKind = "video_track"  // 视频平台的视频（YouTube 等）
+	MediaKindMediaFile  MediaKind = "media_file"   // 本地/远程媒体文件（MKV、MP4…）
+	MediaKindCatalogItem MediaKind = "catalog_item" // 媒体库条目（OpenList）
+)
+
+// MediaSource 是统一的媒体源描述。
+//
+// 现有 Music / PlayableMusic 字段保持不变；新增字段全部 omitempty，
+// 保证旧客户端解析新消息时不报错。
+type MediaSource struct {
+	// ---- 身份（必填）----
+	Kind      MediaKind `json:"kind"`
+	Platform  string    `json:"platform,omitempty"` // netease / youtube / openlist / local …
+	ID        string    `json:"id,omitempty"`
+
+	// ---- 展示信息 ----
+	Title       string   `json:"title,omitempty"`
+	Artists     []string `json:"artists,omitempty"`
+	DurationMs  int64    `json:"durationMs,omitempty"`
+	CoverURL    string   `json:"coverUrl,omitempty"`
+	Container   string   `json:"container,omitempty"` // mkv / mp4 …
+	DisplayPath string   `json:"displayPath,omitempty"`
+
+	// ---- 播放意图（新增，本次核心）----
+	// PreferredStream 表达用户的点播意图，在源本身支持多种流时消歧。
+	//   ""    = 由服务端按既有规则推导（向后兼容）
+	//   "audio" = 强制音频流
+	//   "video" = 强制视频流
+	PreferredStream string `json:"preferredStream,omitempty"`
+
+	// ---- 引擎解析结果（服务端下发）----
+	PlayerType string `json:"playerType,omitempty"`
+	EmbedID    string `json:"embedId,omitempty"`
+	URL        string `json:"url,omitempty"`
+	NeedsProxy bool   `json:"needsProxy,omitempty"`
+}
+```
+
+### 2.3 扩展后的 PlayerType 枚举
+
+| PlayerType | 引擎 | 适用源 | URL | EmbedID |
+|---|---|---|---|---|
+| `audio` | 原生 `<audio>` | 所有音轨源 | `/api/{platform}/stream/{id}` | — |
+| `youtube-embed` | YouTube IFrame | YouTube 音轨/视频 | — | videoId |
+| `soundcloud-widget` | SoundCloud Widget | SoundCloud 音轨 | — | trackId |
+| **`video-embed`** | **通用 HTML5 video + iframe** | **视频流（首选）** | **可选直链** | **可选** |
+| **`native-video`** | **原生 `<video>`** | **直链视频（HLS/MP4）** | **`/api/{platform}/stream/{id}`** | **—** |
+| **`mkv-video`** | **libav.js + WebCodecs** | **MKV 文件** | **`/api/local/media/{id}`** | **—** |
+| **`hls-video`** | **hls.js** | **HLS 流** | **直链** | **—** |
+| `external-video` | 外链播放器 | 兜底 | 直链 | — |
+
+> **兼容性**：前三档**保持原有字符串不变**，旧客户端行为不变。
+
+### 2.4 YouTube 音频/视频二选一
+
+这是用户提的核心诉求。设计如下：
+
+#### 点播时携带意图
+
+```typescript
+// 前端点播 YouTube 链接
+enqueue({
+  platform: 'youtube',
+  id: 'dQw4w9WgXcQ',
+  title: '...',
+  preferredStream: 'video',   // 用户选了「看视频」
+})
+```
+
+#### 服务端消歧
+
+```go
+// internal/media/source.go
+func (s *Resolver) Resolve(ctx context.Context, src MediaSource) (MediaSource, error) {
+	resolved := src
+	switch src.Kind {
+	case MediaKindVideoTrack:
+		// 用户明确要看视频 → 优先视频流
+		if src.PreferredStream == "video" {
+			resolved.PlayerType = "video-embed"
+			resolved.EmbedID = src.ID
+			resolved.URL = ""
+			return resolved, nil
+		}
+		// 否则走既有逻辑（音频流 / IFrame 嵌入）
+		return s.resolveTrack(src)
+	}
+	// ...
+}
+```
+
+#### 前端表达
+
+点播时给用户一个二选一开关：
+
+```
+┌─────────────────────────────────────┐
+│  YouTube: Never Gonna Give You Up   │
+│                                     │
+│  ○ 听音频    ● 看视频               │
+│                                     │
+│         [ 加入队列 ]                │
+└─────────────────────────────────────┘
+```
+
+**建议默认「听音频」**——因为 MusicParty 的主场景是音乐派对，看视频是新增能力。
+
+#### 状态同步
+
+`preferredStream` 存在 `QueueItem` 里（因为是**点的哪一项**，属于队列状态），通过既有 `queue.patch` / `player.state` 消息下发，不新增消息类型。
+
+---
+
+## 3. 契约影响分析
+
+### 3.1 契约是生成物
+
+```
+backend-go/internal/contractspec/frontend.go  →  contracts/go/*.schema.json
+backend-go/internal/contractspec/generate.go  →  contracts/ws/*.json, contracts/http/openapi.yaml
+                                              →  music-party-web/src/contracts/generated/*.ts
+```
+
+**契约永远不能手改**。改动路径：
+
+```
+1. 改 Go 源码（models.go / contractspec/frontend.go）
+2. go run ./cmd/contractgen -repo ..
+3. go run ./cmd/contractgen -check -repo ..   # 验证无漂移
+4. go test ./internal/contractspec ./integration
+```
+
+### 3.2 具体改动点
+
+| 位置 | 改动 | 影响 |
+|---|---|---|
+| `internal/store/sqlite/models.go` | `Music` / `PlayableMusic` 增加 `PreferredStream`、`Kind` | 新增字段 |
+| `internal/contractspec/frontend.go:253` | `PlayableMusic` 契约行同步 | 生成 TS 同步 |
+| `internal/httpapi/queue_payload.go` | `QueueItem` payload 增加 `preferredStream` | 队列契约 |
+| `contracts/ws/*.schema.json` | 自动重生成 | — |
+| `music-party-web/src/contracts/generated/models.ts` | 自动重生成 | — |
+
+### 3.3 向后兼容策略
+
+| 保障手段 | 说明 |
+|---|---|
+| `omitempty` | 所有新字段可选，旧客户端忽略 |
+| `playerType` 旧值不变 | `audio` / `youtube-embed` / `soundcloud-widget` 语义不变 |
+| `kind` 可选 | 缺失时按 `platform` 推导（见 §4.1） |
+| `preferredStream` 可选 | 缺失时 = 服务端既有推导逻辑 |
+| **不做 breaking change** | WS 消息类型、HTTP 路由**不新增不删除** |
+
+---
+
+## 4. 落地步骤
+
+### 4.1 Step 1 · 引入 `MediaSource`（纯增量，零行为变化）
+
+**目标**：建立类型，不改变任何现有行为。
+
+```
+新增 backend-go/internal/media/source.go：
+  - MediaKind 常量
+  - Source 结构体（注意命名，见 §9 决策点 8）
+  - DeriveKind(platform string) MediaKind   // 无 kind 时按 platform 推导
+```
+
+```
+修改 internal/store/sqlite/models.go：
+  - Music 增加 Kind MediaKind `json:"kind,omitempty"`
+  - PlayableMusic 增加 Kind + PreferredStream
+```
+
+```
+修改 internal/httpapi/queue_payload.go / music_payload.go：
+  - 输出新增字段（omitempty）
+```
+
+验证：`go build ./...` + 既有测试全绿 + `contractgen -check` 通过。
+
+**风险**：极低。
+
+### 4.2 Step 2 · 扩展 PlayerType 枚举
+
+```
+修改 internal/realtime/runtime.go:playableMusic()
+  - 增加 "video-embed" / "native-video" / "mkv-video" 分支
+  - 保持前三个旧值不变
+```
+
+**注意**：`playableMusic()` 目前是**大 switch**，建议同时重构为「平台注册表」模式，避免继续膨胀：
+
+```go
+// 现状：runtime.go:1362-1382
+switch {
+case music.Platform == "netease": ...
+case music.Platform == "bilibili": ...
+// 每加一个平台就多一个 case
+```
+
+```go
+// 建议：平台自注册流 URL 构造器
+type Platform interface {
+    // ...
+    StreamPath(id string) string   // 新增：返回 /api/xxx/stream/{id}
+}
+```
+
+> 这也是移植 WatchParty OpenList 源的前置条件——否则又要加 case。
+
+验证：`go test ./internal/realtime` 全绿。
+
+### 4.3 Step 3 · YouTube 音频/视频二选一（后端）
+
+```
+新增 internal/media/resolve.go：
+  - Resolver.Resolve(ctx, MediaSource) (MediaSource, error)
+  - 处理 PreferredStream == "video" → video-embed
+```
+
+```
+修改 internal/httpapi/... enqueue 路径：
+  - 接受 preferredStream 入参
+  - 存入 QueueItem
+```
+
+验证：新增 Go 测试覆盖「视频意图 → video-embed」「无意图 → 保持旧行为」。
+
+### 4.4 Step 4 · 前端表达与渲染
+
+```
+修改 music-party-web/src/components/AudioEngine.vue：
+  - 新增分支：video-embed → VideoEmbedPlayerAdapter
+  - 新增分支：native-video → NativeVideoPlayerAdapter
+```
+
+```
+新增 components/VideoEmbedPlayerAdapter.vue
+新增 components/NativeVideoPlayerAdapter.vue
+```
+
+```
+修改 点播弹窗 / 搜索结果：
+  - YouTube 条目增加「听音频 / 看视频」开关
+```
+
+> ⚠️ 前端 UI 将整体重写，**这一步在重写中一并实现**即可，不必单独排期。
+
+### 4.5 Step 5 · WatchParty MKV 播放器移植
+
+```
+移植 web/lib/mkv/* → music-party-web/src/lib/mkv/     （~950 行，框架无关）
+移植 web/components/mkv-player-adapter.tsx → Vue 组件
+```
+
+验证：浏览器端 MKV 播放（需要真实 WebCodecs 环境）。
+
+### 4.6 Step 6 · WatchParty 媒体库下沉（可选，最重）
+
+```
+移植 server/media/openlist.ts        → internal/platform/openlist/
+移植 server/media/library-*.ts       → internal/platform/library/
+移植 server/media/subtitle-store.ts   → internal/media/subtitle/
+移植 server/core/guest-access.ts      → 访客只读
+```
+
+> 这一步工作量最大，建议**独立立项**，不与 Phase 1 前 5 步混在一起。
+
+---
+
+## 5. 风险与权衡
+
+| # | 风险 | 等级 | 对策 |
+|---|---|---|---|
+| 1 | 契约变更连锁（生成物扩散） | 中 | 严格走 `contractgen` 流程，禁手改 |
+| 2 | `playableMusic()` 大 switch 继续膨胀 | 中 | Step 2 顺带重构为注册表 |
+| 3 | 视频流带宽/内存压力（大文件） | 中 | 视频流默认只在小房间开放；大文件走 MKV 直连 |
+| 4 | YouTube IFrame 嵌入被禁（error 100/101/150） | 中 | 已有 `YOUTUBE_PLAYBACK_CAPABILITIES` 错误码体系，沿用 |
+| 5 | `playEpoch` 语义冲突 | 低 | 视频/音频是同一队列项的引擎切换，**不新增 epoch**，复用 `playEpoch` |
+| 6 | 前端重写与 Phase 1 抢人 | 中 | Step 4 合并进前端重写 |
+| 7 | 旧客户端收到新 playerType | 低 | 前端对未知 playerType 降级到 `audio` |
+
+### 关于 `playEpoch` 的关键决策
+
+切换播放引擎（同一首歌从「音频流」换到「视频」）**必须 bump `playEpoch`**，让所有客户端重新 seek 到新位置。否则客户端会保留旧引擎的时间轴，导致不同步。
+
+```go
+// internal/realtime/runtime.go:951 已有类似逻辑
+// Every seek bumps the epoch so every client re-seeks.
+```
+
+**这是 Phase 1 最容易出错的地方**——必须写测试覆盖「引擎切换后所有客户端重新对齐」。
+
+---
+
+## 6. 与前端重写的协同
+
+前端将用 Vue 重写。建议的**契约先行**顺序：
+
+```
+1. Phase 1 Step 1-3（后端 + 契约）先落地并稳定
+2. 前端重写基于稳定契约开发
+3. 前端重写完成后，Step 4-5 一次性补齐
+```
+
+这样前端重写不会踩到「契约还在变」的坑。
+
+---
+
+## 7. 建议排期
+
+| 阶段 | 内容 | 依赖 | 说明 |
+|---|---|---|---|
+| **P1-A** | Step 1 + Step 2（`MediaSource` + PlayerType 枚举） | 无 | 纯增量，可立即做 |
+| **P1-B** | Step 3（YouTube 音频/视频二选一，后端） | P1-A | 需先定契约 |
+| **P1-C** | 前端重写（并行） | P1-B 稳定后 | 独立工作流 |
+| **P1-D** | Step 4（前端播放器） | P1-C | 并入重写 |
+| **P1-E** | Step 5（MKV 移植） | P1-C | 可并行 |
+| **P1-F** | Step 6（WatchParty 媒体库下沉） | P1-E | **独立立项** |
+
+---
+
+## 8. 给执行 Agent 的注意事项
+
+1. **契约禁手改**。所有 `contracts/**` 和 `music-party-web/src/contracts/generated/**` 都由 `contractgen` 生成。改 Go 源码 → 重跑生成器 → 校验。
+2. **先跑基线**。改动前先执行：
+   ```powershell
+   cd backend-go
+   go build ./... && go test ./internal/realtime ./internal/httpapi ./internal/contractspec
+   go run ./cmd/contractgen -check -repo ..
+   ```
+3. **新字段一律 `omitempty`**，保证旧客户端不受影响。
+4. **不要改 `playerType` 已有三个取值**（`audio` / `youtube-embed` / `soundcloud-widget`）。
+5. **引擎切换必须 bump `playEpoch`**，并写测试验证多客户端重新对齐。
+6. **`playableMusic()` 的大 switch 是既有技术债**，Step 2 顺手重构，但**不要扩大改动范围**。
+7. 前端 UI 正在重写，**Step 4 不要投入太多**——留给重写阶段。
+
+---
+
+## 9. 待确认决策
+
+| # | 决策点 | 建议 | 影响 |
+|---|---|---|---|
+| 1 | YouTube 默认模式 | 默认「听音频」 | 点播体验 |
+| 2 | `MediaSource` 是否替换现有 `Music`/`PlayableMusic` | **不替换**，并存 | 替换会波及整个契约 |
+| 3 | `kind` 字段名 | `kind`（与 WatchParty 对齐） | 前端契约 |
+| 4 | 视频流是否限制房间人数 | 建议限制（如 ≤4 人） | 带宽 |
+| 5 | `preferredStream` 命名 | `preferredStream` | 契约 |
+| 6 | WatchParty 媒体库是否本阶段做 | **独立立项** | 工作量 |
+| 7 | MKV 移植是否等前端重写 | 并行做（框架无关） | 进度 |
+| 8 | **新类型命名**（避免与 `platform.MediaSource` 冲突） | **`media.Source`** | Go 代码可读性 |
+| 9 | `mediaKind` 是否也进契约 | 是（`kind` 字段） | 契约宽度 |
+
+---
+
+*文档由 Cursor 生成，基于 2026-11-25 的实际代码扫描（`cf59d57` 之后的工作区状态）。*
