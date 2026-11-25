@@ -11,7 +11,7 @@ export interface ControlSeekClientEnvelope { type: "control.seek"; requestId?: s
 export interface ControlTogglePauseClientEnvelope { type: "control.toggle-pause"; requestId?: string | null; roomId?: string | null; payload: { clientTime: number; idempotencyScopeId?: string; mutationId?: string; playEpoch: number; positionMs: number; queueId: string; stateVersion: number; } }
 export interface ControlToggleShuffleClientEnvelope { type: "control.toggle-shuffle"; requestId?: string | null; roomId?: string | null; payload: { idempotencyScopeId?: string; mutationId?: string; } }
 export interface ControlUnlikeClientEnvelope { type: "control.unlike"; requestId?: string | null; roomId?: string | null; payload: { expectedPlayEpoch?: number; idempotencyScopeId?: string; mutationId?: string; } }
-export interface EnqueueClientEnvelope { type: "enqueue"; requestId?: string | null; roomId?: string | null; payload: { musicId: string; mutationId: string; platform: string; } }
+export interface EnqueueClientEnvelope { type: "enqueue"; requestId?: string | null; roomId?: string | null; payload: { musicId: string; mutationId: string; platform: string; preferredStream?: string; } }
 export interface EnqueueAlbumClientEnvelope { type: "enqueue.album"; requestId?: string | null; roomId?: string | null; payload: { albumId: string; mutationId: string; platform: string; } }
 export interface EnqueuePlaylistClientEnvelope { type: "enqueue.playlist"; requestId?: string | null; roomId?: string | null; payload: { mutationId: string; platform: string; playlistId: string; } }
 export interface EnqueueRoomPlaylistClientEnvelope { type: "enqueue.room-playlist"; requestId?: string | null; roomId?: string | null; payload: { mutationId: string; playlistId: string; } }

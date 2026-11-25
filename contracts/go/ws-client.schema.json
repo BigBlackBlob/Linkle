@@ -574,6 +574,9 @@
             },
             "platform": {
               "type": "string"
+            },
+            "preferredStream": {
+              "type": "string"
             }
           },
           "required": [
