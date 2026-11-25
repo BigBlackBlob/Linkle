@@ -426,6 +426,20 @@ CLI 帮助文本，见 §3.2。
 
 ## 8. 执行顺序（建议的 5 个提交）
 
+### 进度总览
+
+| Commit | 内容 | 改动量 | 线上可见 | 状态 |
+|---|---|---|---|---|
+| **1** | i18n 与 UI 文案 | 15 处 / 12 文件 | ✅ 是 | ✅ **已完成** `cf59d57` |
+| **2** | 运行时品牌配置 | **2 行** | ✅ **是（最高优先）** | ⬜ 待做 |
+| **3** | 生成产物重生成 | 7 处源头 + 4 手改 | ❌ 否 | ⬜ 待做 |
+| **4** | 文档 | ~90 处 / 15 文件 | ❌ 否 | ⬜ 待做 |
+| **5** | 部署标识 | ~15 处 | ❌ 否 | ⬜ 待做（需协调） |
+
+> **建议顺序**：2 → 3 → 4 → 5。Commit 2 是剩余改动中唯一影响线上页面的，且只有 2 行；Commit 3 依赖 Commit 2 改了 `APP_BACK_WORDS` 默认值后的契约重生成。
+
+---
+
 ### Commit 1 — i18n 与 UI 文案（最安全）
 ```powershell
 # A 类 §2.1 - §2.5, §2.8
@@ -435,49 +449,193 @@ CLI 帮助文本，见 §3.2。
 
 **验证**：`pnpm --filter music-party-web typecheck` + `pnpm build` + 手动检查登录页/Now Playing 页 + `pnpm test:e2e`
 
+**✅ 已完成** — commit `cf59d57`
+
+> 实际改动 15 处 / 12 文件（清单初版记为 13 处 / 10 文件，差额来自 §2.12 的 E2E 断言）。
+> 另发现并修正一处初扫遗漏：`brand-lockup` 把品牌拆成 `MUSIC` + `PARTY` 两行（跨行导致 `MUSIC PARTY` 模式匹配不到），已改为单词标 `Linkle` 并删除孤立的 `.brand-lockup__overline` 样式。
+> 验证：typecheck ✅ / build ✅ / 270/270 单测 ✅ / 构建产物 `<title>Linkle</title>` 且旧文案 0 处。
+> ⚠️ E2E 未能本地实跑（`playwright install chromium` 被拦截），改用构建产物字符串比对验证。CI 上会真正执行。
+
 ---
 
-### Commit 2 — 运行时品牌配置
+### Commit 2 — 运行时品牌配置（**线上可见，优先级最高**）
+
+这是剩余改动中**唯一影响生产环境页面**的一项。
+
+#### 改动清单（2 行）
+
+| 文件 | 行 | 当前 | 改为 |
+|---|---|---|---|
+| `docker-compose.yml` | 58 | `APP_BACK_WORDS=MUSIC PARTY` | `APP_BACK_WORDS=LINKLE` |
+| `backend-go/internal/config/config.go` | 250 | `r.string("APP_BACK_WORDS", "THORNEX")` | `r.string("APP_BACK_WORDS", "LINKLE")` |
+
+> ⚠️ **两处不一致**：Go 默认值是 `THORNEX`，compose 覆盖成 `MUSIC PARTY`。**生产环境生效的是 compose 的值**，所以 compose 那行是关键。Go 默认值也要改，否则本地无 compose 启动时会显示 `THORNEX`。
+
+#### 同步影响
+
+`APP_BACK_WORDS` 在 `contracts/config/environment.yaml` 第 27 行有注册条目。改默认值后**该生成产物会漂移**，需在 Commit 3 一并重生成（或在本 commit 后立刻跑一次 `contractgen`）。
+
+#### `APP_AUTHOR_NAME` 决策
+
+| 选项 | 说明 |
+|---|---|
+| **保留 `ThorNex`** ✅ 推荐 | 作者署名 ≠ 产品品牌，与 §4.2 的处理原则一致 |
+| 改为 `Linkle` | 若认为不应混用两个品牌 |
+
+若改，需同步 `docker-compose.yml:57` + `config.go:249`。
+
+#### 验证
+
 ```powershell
-# §5.2
-# docker-compose.yml:58 的 APP_BACK_WORDS=MUSIC PARTY -> LINKLE
-# config.go:250 的 APP_BACK_WORDS 默认值 "THORNEX" -> "LINKLE"
+cd backend-go
+go test ./internal/config ./internal/httpapi
+go run ./cmd/contractgen -check -repo ..   # 若默认值已改，此处会报漂移 → 正常，走 Commit 3
 ```
 
-**验证**：`go test ./internal/config ./internal/httpapi`
+**人工确认**：启动后端，页面中间背景装饰字应显示 `LINKLE` 而非 `MUSIC PARTY`。
 
 ---
 
 ### Commit 3 — 生成产物重生成
+
+#### 步骤 1：改 7 处源头（见 §3.2 完整表）
+
+| 文件 | 行 | 改动 |
+|---|---|---|
+| `internal/contractspec/generate.go` | 124 | `"MusicParty Go HTTP API"` → `"Linkle Go HTTP API"` |
+| `internal/contractspec/generate.go` | 167 | `"MusicParty Go runtime configuration"` → `"Linkle Go runtime configuration"` |
+| `internal/contractspec/generate.go` | 59 | `"MusicParty Go WebSocket client messages"` → `"Linkle ..."` |
+| `internal/contractspec/generate.go` | 60 | `"MusicParty Go WebSocket server messages"` → `"Linkle ..."` |
+| `internal/contractspec/frontend.go` | 27 | 同上（client） |
+| `internal/contractspec/frontend.go` | 28 | 同上（server） |
+| `cmd/contractgen/main.go` | 14 | `"MusicParty repository root"` → `"Linkle repository root"` |
+
+#### 步骤 2：重生成 + 校验
+
 ```powershell
-# §3.2 改 7 处源头，然后：
 cd backend-go
 go run ./cmd/contractgen -repo ..
-go run ./cmd/contractgen -check -repo ..
+go run ./cmd/contractgen -check -repo ..     # 应输出: contract assets verified: 14 files
 go test ./internal/contractspec ./integration
 ```
 
-**验证**：契约漂移检查通过 + `contracts/` 全部重新生成 + `music-party-web/src/contracts/generated/` 同步更新
+#### 预期产物变化
+
+| 产物 | 变化 |
+|---|---|
+| `contracts/config/environment.yaml` | **118 处** `description` 全部变为 `Linkle Go runtime configuration` |
+| `contracts/http/openapi.yaml` | `info.title` 变更 |
+| `contracts/ws/{client,server}-messages.schema.json` | `title` 变更 |
+| `contracts/go/ws-{client,server}.schema.json` | `title` 变更 |
+| `music-party-web/src/contracts/generated/*.ts` | 由 Go 侧重新生成（通常无品牌字面量，内容可能不变） |
+
+> ✅ **环境变量名完全不受影响** —— 118 处全是 `description` 文本重复，变量名本身是 `DB_PATH` / `APP_BACK_WORDS` 这类通用名。零部署破坏。
+
+#### 步骤 3：手改 4 个非生成源文件（见 §3.5）
+
+`contracts/README.md`（3 处）、`contracts/db/README.md`（1 处）、`contracts/desktop/api.html`（2 处）
+
+> ⚠️ `contracts/desktop/api.html` 里「原生播放、Rust WS 和 TLS 实机联调由 WatchParty 负责」这句会因合并推进而失效，**建议重写而非替换**。Phase 0 可暂只做品牌词替换。
 
 ---
 
 ### Commit 4 — 文档
-```powershell
-# §7
-# README.md / backend-go/README.md / deploy/README.md / contracts/*/README.md
+
+#### 改动范围（按 §7.2 分级）
+
+**应改**（面向人的活文档）：
+
+| 文件 | 命中数 | 备注 |
+|---|---|---|
+| `README.md` | 13 | 标题 `# MusicParty NRT`（中英各一处） |
+| `docs/navidrome-rclone.md` | 12 | |
+| `docs/spotify-embed-playback-plan.md` | 14 | |
+| `DESIGN.md` | 5 | |
+| `backend-go/deploy/README.md` | 5 | |
+| `backend-go/README.md` | 4 | |
+| `docs/release-process.md` | 4 | |
+| `docs/architecture.md` / `docs/operations.md` / `docs/repository-history-scrub.md` | 2 each | |
+| `CONTRIBUTING.md` | 2 | |
+| `ROADMAP.md` | 2 | |
+| `music-party-web/README.md` | 2 | |
+| `docs/java-retirement.md` / `docs/migration-archive-summary.md` | 1 each | 历史归档，酌情 |
+| `qq-music-sidecar/README.md` / `tools/spotify-probe/README.md` | 1 each | |
+
+**不改**（历史存档，改写会失真）：
+
+- `.superpowers/sdd/task-*.md`（~39 处）
+- `.claude/plan.md`
+- `.impeccable/critique/*.md`
+
+#### ⚠️ README 中的 URL 与徽章保持原样
+
+```markdown
+[![CI](https://github.com/BigBlackBlob/MusicParty/actions/workflows/ci.yml/badge.svg?branch=NRT-Base)](...)
 ```
 
-**验证**：无残留（保留 URL 类）
+`github.com/BigBlackBlob/MusicParty` 是**仓库地址**，`BigBlackBlob` 是 **GitHub owner**——与产品品牌无关。**除非真的迁移仓库，否则不要改 URL 和徽章**，只改产品名描述（§4.1 同源原则）。
+
+#### 验证
+
+```powershell
+# 活文档应无残留
+Select-String -Path README.md,DESIGN.md,CONTRIBUTING.md,ROADMAP.md,docs\*.md,backend-go\*.md,backend-go\deploy\README.md,music-party-web\README.md -Pattern "MusicParty|Music Party" -CaseSensitive:$false
+```
 
 ---
 
-### Commit 5 — 部署标识（可选，需协调）
-```powershell
-# §5.1 容器名 + 网络名 + §5.2 docker-compose 变量别名
-# ⚠️ 需同步 .env / CI secret / 运维文档
+### Commit 5 — 部署标识（**需协调，谨慎**）
+
+> ⚠️ **本 commit 建议单独排期**，且需先确认运维/发布流程能配合。
+
+#### 5.1a 安全的部分（可做）
+
+| 文件 | 改动 | 影响 |
+|---|---|---|
+| `docker-compose.yml` | `container_name: music-party-netease` → `linkle-netease` | 需 `docker compose down` 再 up，否则旧容器残留 |
+| `docker-compose.yml` | `container_name: music-party-app` → `linkle-app` | 同上 |
+| `docker-compose.yml` | `networks: music-net` → `linkle-net`（含 3 处引用） | 网络名变化 |
+| `docker-compose.yml` | `# 2. MusicParty Go 主应用` 注释 | 无影响 |
+
+#### 5.1b 需要兼容别名的部分（**破坏性**）
+
+`MUSIC_PARTY_*` 前缀改动会破坏现有部署（`.env`、CI secret、运维脚本、监控告警）。
+
+**做法**：新增 `LINKLE_*` 优先，旧名保留为回退：
+
+```yaml
+image: ${LINKLE_IMAGE:-${MUSIC_PARTY_IMAGE:?set LINKLE_IMAGE or MUSIC_PARTY_IMAGE}}
+pull_policy: ${LINKLE_PULL_POLICY:-${MUSIC_PARTY_PULL_POLICY:-missing}}
+user: "${LINKLE_RUNTIME_UID:-${MUSIC_PARTY_RUNTIME_UID:-10001}}:${LINKLE_RUNTIME_GID:-${MUSIC_PARTY_RUNTIME_GID:-10001}}"
+ports:
+  - "${LINKLE_PORT:-${MUSIC_PARTY_PORT:-8848}}:8080"
 ```
 
-**验证**：`docker compose config` 通过 + 本地起容器确认
+| 变量 | 新名 | 旧名（保留） |
+|---|---|---|
+| 镜像 | `LINKLE_IMAGE` | `MUSIC_PARTY_IMAGE` |
+| 拉取策略 | `LINKLE_PULL_POLICY` | `MUSIC_PARTY_PULL_POLICY` |
+| 运行 UID | `LINKLE_RUNTIME_UID` | `MUSIC_PARTY_RUNTIME_UID` |
+| 运行 GID | `LINKLE_RUNTIME_GID` | `MUSIC_PARTY_RUNTIME_GID` |
+| 端口 | `LINKLE_PORT` | `MUSIC_PARTY_PORT` |
+
+> 等所有部署环境迁移完成（**一个发布周期**）后，再删除旧名。
+
+#### 5.1c 同步点（**最容易漏**）
+
+| 位置 | 改动 | 漏改后果 |
+|---|---|---|
+| `.github/workflows/ci.yml:399` | `echo "MUSIC_PARTY_IMAGE=$digest"` → `LINKLE_IMAGE` | **CI 产出的变量名与 compose 消费的名字对不上 → 镜像拉取失败** |
+| `.github/workflows/ci.yml:48-51` | 镜像名 `ghcr.io/bigblackblob/musicparty` | 见 §5.4.1，**建议本 commit 不改** |
+| `docker-compose.yml:39` | `DB_PATH=/app/data/musicparty.db` | ⛔ **不改**（§4.2，改则丢数据） |
+
+#### 验证
+
+```powershell
+docker compose config          # 变量插值正常
+docker compose down && docker compose up -d
+docker ps                     # 容器名正确
+```
 
 ---
 
@@ -486,7 +644,9 @@ go test ./internal/contractspec ./integration
 - §4.2 DB 文件名（需数据迁移）
 - §6 Subsonic salt / client
 - §5.4.1 镜像名（需 GHCR/ACR 侧同步建仓库）
+- §5.4.2 CI 内部标识（`musicparty-ci` tag / 临时文件前缀等）
 - §2.9 Linkle 视觉资产（需设计）
+- **OpenList 媒体库 / catalog 审批** — 不并入主线，后续处理播放源时单独立项
 
 ---
 
