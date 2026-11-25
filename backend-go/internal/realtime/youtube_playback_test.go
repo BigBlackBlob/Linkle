@@ -73,3 +73,21 @@ func TestYouTubePlaybackSelectsEngineAtTrackStart(t *testing.T) {
 		})
 	}
 }
+
+func TestYouTubeVideoPreferenceWinsOverReadyAudioCache(t *testing.T) {
+	manager := NewManager(realtimeStore(t), 10, time.Second, time.Hour, nil)
+	t.Cleanup(manager.Close)
+	manager.SetYouTubeCache(func(string) bool { return true }, nil)
+	room, err := manager.Room(context.Background(), "lounge")
+	require.NoError(t, err)
+
+	track := room.startingMusic(storesqlite.Music{
+		ID: "0Ojarj6nTM4", Platform: "youtube",
+		PreferredStream: "video",
+	})
+	require.Equal(t, "video_track", string(track.Kind))
+	require.Equal(t, "video", string(track.PreferredStream))
+	require.Equal(t, "video-embed", track.PlayerType)
+	require.Equal(t, "0Ojarj6nTM4", track.EmbedID)
+	require.Empty(t, track.URL)
+}

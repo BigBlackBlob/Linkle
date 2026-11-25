@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/BigBlackBlob/MusicParty/backend-go/internal/domain/account"
+	mediasource "github.com/BigBlackBlob/MusicParty/backend-go/internal/domain/media"
 	"github.com/BigBlackBlob/MusicParty/backend-go/internal/platform"
 	storesqlite "github.com/BigBlackBlob/MusicParty/backend-go/internal/store/sqlite"
 	"github.com/google/uuid"
@@ -1314,7 +1315,7 @@ func prioritizedTrack(queue []storesqlite.QueueItem) (index int, priority int64)
 
 func (r *RoomRuntime) startingMusic(music storesqlite.Music) *storesqlite.PlayableMusic {
 	track := playableMusic(music)
-	if track.Platform == "youtube" && r.youtubeReady != nil && r.youtubeReady(track.ID) {
+	if track.Platform == "youtube" && track.PreferredStream != mediasource.PreferredStreamVideo && r.youtubeReady != nil && r.youtubeReady(track.ID) {
 		track.PlayerType = "audio"
 		track.URL = "/api/youtube/stream/" + url.PathEscape(track.ID)
 	}
@@ -1381,14 +1382,22 @@ func playableMusic(music storesqlite.Music) *storesqlite.PlayableMusic {
 	playerType := music.PlayerType
 	embedID := music.EmbedID
 	if music.Platform == "youtube" {
-		playerType, embedID = "youtube-embed", music.ID
+		if music.PreferredStream == mediasource.PreferredStreamVideo {
+			playerType, embedID = "video-embed", music.ID
+		} else {
+			playerType, embedID = "youtube-embed", music.ID
+		}
 	} else if playerType == "" && music.Platform == "soundcloud" {
 		playerType, embedID = "soundcloud-widget", music.ID
 	}
-	if playerType == "youtube-embed" || playerType == "soundcloud-widget" {
+	if playerType == "youtube-embed" || playerType == "video-embed" || playerType == "soundcloud-widget" {
 		streamURL = ""
 	}
-	return &storesqlite.PlayableMusic{ID: music.ID, Name: music.Name, Artists: slices.Clone(music.Artists), Duration: music.Duration, Platform: music.Platform, URL: streamURL, CoverURL: music.CoverURL, PlayerType: playerType, EmbedID: embedID}
+	kind := music.Kind
+	if kind == "" {
+		kind = mediasource.DeriveKind(music.Platform)
+	}
+	return &storesqlite.PlayableMusic{ID: music.ID, Name: music.Name, Artists: slices.Clone(music.Artists), Duration: music.Duration, Platform: music.Platform, URL: streamURL, CoverURL: music.CoverURL, Kind: kind, PreferredStream: music.PreferredStream, PlayerType: playerType, EmbedID: embedID}
 }
 
 func clonePlaybackState(state storesqlite.PlaybackState) storesqlite.PlaybackState {
@@ -1832,7 +1841,9 @@ func (r *RoomRuntime) prepareNextTrack() {
 	}()
 }
 
-// An idle room starts immediately. Warm the missed track for a later replay.
+// prepareStartedYouTube warms the YouTube audio cache for currently playing tracks.
+// video-embed tracks are intentionally excluded because their iframe playback does
+// not need a cached audio stream; only youtube-embed tracks use that cache.
 func (r *RoomRuntime) prepareStartedYouTube() {
 	if track := r.state.CurrentMusic; r.prepareYouTube != nil && track != nil && track.PlayerType == "youtube-embed" {
 		r.prepareYouTube(r.ctx, track.ID)

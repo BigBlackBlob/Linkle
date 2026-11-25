@@ -4,7 +4,7 @@ export function shouldUseYouTubeEmbed(input: {
   playbackKey: string
   fallbackKey: string
 }) {
-  return input.playerType === 'youtube-embed' || (
+  return input.playerType === 'youtube-embed' || input.playerType === 'video-embed' || (
     input.platform === 'youtube' && input.fallbackKey !== '' && input.fallbackKey === input.playbackKey
   )
 }
