@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/BigBlackBlob/MusicParty/backend-go/internal/domain/account"
+	mediasource "github.com/BigBlackBlob/MusicParty/backend-go/internal/domain/media"
 	"github.com/BigBlackBlob/MusicParty/backend-go/internal/realtime"
 )
 
@@ -73,6 +74,15 @@ func validateQueuePayload(kind string, raw json.RawMessage) error {
 		var value string
 		if json.Unmarshal(fields[key], &value) != nil || strings.TrimSpace(value) == "" {
 			return realtime.ErrMutationInvalid
+		}
+	}
+	if kind == "enqueue" {
+		if rawPreferredStream, exists := fields["preferredStream"]; exists {
+			var preferredStream string
+			if json.Unmarshal(rawPreferredStream, &preferredStream) != nil ||
+				(preferredStream != string(mediasource.PreferredStreamAudio) && preferredStream != string(mediasource.PreferredStreamVideo)) {
+				return realtime.ErrMutationInvalid
+			}
 		}
 	}
 	return nil

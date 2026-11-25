@@ -1,5 +1,7 @@
 package sqlite
 
+import mediasource "github.com/BigBlackBlob/MusicParty/backend-go/internal/domain/media"
+
 type Room struct {
 	ID              string
 	Name            string
@@ -71,27 +73,31 @@ func (invite RoomInvite) Active(now int64) bool {
 }
 
 type Music struct {
-	ID         string   `json:"id"`
-	Name       string   `json:"name"`
-	Artists    []string `json:"artists"`
-	Duration   int64    `json:"duration"`
-	Platform   string   `json:"platform"`
-	CoverURL   string   `json:"coverUrl"`
-	PlayerType string   `json:"playerType,omitempty"`
-	EmbedID    string   `json:"embedId,omitempty"`
+	ID              string                      `json:"id"`
+	Name            string                      `json:"name"`
+	Artists         []string                    `json:"artists"`
+	Duration        int64                       `json:"duration"`
+	Platform        string                      `json:"platform"`
+	CoverURL        string                      `json:"coverUrl"`
+	Kind            mediasource.MediaKind       `json:"kind,omitempty"`
+	PreferredStream mediasource.PreferredStream `json:"preferredStream,omitempty"`
+	PlayerType      string                      `json:"playerType,omitempty"`
+	EmbedID         string                      `json:"embedId,omitempty"`
 }
 
 type PlayableMusic struct {
-	ID         string   `json:"id"`
-	Name       string   `json:"name"`
-	Artists    []string `json:"artists"`
-	Duration   int64    `json:"duration"`
-	Platform   string   `json:"platform"`
-	URL        string   `json:"url"`
-	CoverURL   string   `json:"coverUrl"`
-	NeedsProxy bool     `json:"needsProxy"`
-	PlayerType string   `json:"playerType,omitempty"`
-	EmbedID    string   `json:"embedId,omitempty"`
+	ID              string                      `json:"id"`
+	Name            string                      `json:"name"`
+	Artists         []string                    `json:"artists"`
+	Duration        int64                       `json:"duration"`
+	Platform        string                      `json:"platform"`
+	URL             string                      `json:"url"`
+	CoverURL        string                      `json:"coverUrl"`
+	NeedsProxy      bool                        `json:"needsProxy"`
+	Kind            mediasource.MediaKind       `json:"kind,omitempty"`
+	PreferredStream mediasource.PreferredStream `json:"preferredStream,omitempty"`
+	PlayerType      string                      `json:"playerType,omitempty"`
+	EmbedID         string                      `json:"embedId,omitempty"`
 }
 
 type UserSummary struct {

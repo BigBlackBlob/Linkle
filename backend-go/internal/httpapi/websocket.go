@@ -11,6 +11,7 @@ import (
 
 	"github.com/BigBlackBlob/MusicParty/backend-go/internal/config"
 	"github.com/BigBlackBlob/MusicParty/backend-go/internal/domain/account"
+	mediasource "github.com/BigBlackBlob/MusicParty/backend-go/internal/domain/media"
 	roomdomain "github.com/BigBlackBlob/MusicParty/backend-go/internal/domain/room"
 	"github.com/BigBlackBlob/MusicParty/backend-go/internal/platform"
 	"github.com/BigBlackBlob/MusicParty/backend-go/internal/realtime"
@@ -551,7 +552,10 @@ func (api *WebSocketAPI) enqueueRoomPlaylist(ctx context.Context, client *wsrunt
 func (api *WebSocketAPI) enqueue(ctx context.Context, client *wsruntime.Client, runtime *realtime.RoomRuntime, envelope inboundEnvelope) {
 	session := client.SessionSnapshot()
 	request, err := decodePayload[struct {
-		Platform, MusicID, MutationID string
+		Platform        string                      `json:"platform"`
+		MusicID         string                      `json:"musicId"`
+		MutationID      string                      `json:"mutationId"`
+		PreferredStream mediasource.PreferredStream `json:"preferredStream,omitempty"`
 	}](envelope.Payload)
 	if err != nil {
 		api.nack(client, "enqueue.nack", request.MutationID, err)
@@ -568,7 +572,7 @@ func (api *WebSocketAPI) enqueue(ctx context.Context, client *wsruntime.Client, 
 	if playable.Platform == "" {
 		playable.Platform = request.Platform
 	}
-	music := storesqlite.Music{ID: playable.ID, Name: playable.Name, Artists: playable.Artists, Duration: playable.Duration, Platform: playable.Platform, CoverURL: playable.CoverURL, PlayerType: playable.PlayerType, EmbedID: playable.EmbedID}
+	music := storesqlite.Music{ID: playable.ID, Name: playable.Name, Artists: playable.Artists, Duration: playable.Duration, Platform: playable.Platform, CoverURL: playable.CoverURL, Kind: mediasource.DeriveKind(playable.Platform), PreferredStream: request.PreferredStream, PlayerType: playable.PlayerType, EmbedID: playable.EmbedID}
 	item, err := runtime.Enqueue(ctx, session, music, queueMutationID(session, request.MutationID))
 	if err != nil {
 		api.nack(client, "enqueue.nack", request.MutationID, err)
