@@ -1150,6 +1150,6 @@
       "type": "object"
     }
   ],
-  "title": "MusicParty Go WebSocket server messages",
+  "title": "Linkle Go WebSocket server messages",
   "version": "2.0.0"
 }

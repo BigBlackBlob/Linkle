@@ -11,7 +11,7 @@ import (
 
 func main() {
 	check := flag.Bool("check", false, "fail when generated contract assets differ from the working tree")
-	repository := flag.String("repo", "..", "MusicParty repository root")
+	repository := flag.String("repo", "..", "Linkle repository root")
 	flag.Parse()
 	root, err := filepath.Abs(*repository)
 	if err != nil {

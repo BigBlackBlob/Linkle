@@ -24,8 +24,8 @@ func goFrontendFiles() []GeneratedFile {
 	server := serverMessageSpecs()
 	return []GeneratedFile{
 		jsonGeneratedFile("contracts/go/http-contract.json", httpContract()),
-		jsonGeneratedFile("contracts/go/ws-client.schema.json", websocketSchema("MusicParty Go WebSocket client messages", client)),
-		jsonGeneratedFile("contracts/go/ws-server.schema.json", websocketSchema("MusicParty Go WebSocket server messages", server)),
+		jsonGeneratedFile("contracts/go/ws-client.schema.json", websocketSchema("Linkle Go WebSocket client messages", client)),
+		jsonGeneratedFile("contracts/go/ws-server.schema.json", websocketSchema("Linkle Go WebSocket server messages", server)),
 		textGeneratedFile("music-party-web/src/contracts/generated/models.ts", generatedModels()),
 		textGeneratedFile("music-party-web/src/contracts/generated/http.ts", generatedHTTP()),
 		textGeneratedFile("music-party-web/src/contracts/generated/websocket.ts", generatedWebSocket(client, server)),
