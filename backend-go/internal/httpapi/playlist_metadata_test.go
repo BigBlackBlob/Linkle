@@ -152,3 +152,74 @@ func TestPlaylistTrackNotesUpdates(t *testing.T) {
 		})
 	}
 }
+
+// The liked-songs list is a system playlist. Its track notes used to be
+// rejected because the ownership check excluded system playlists, so the
+// UPDATE matched no row and the handler answered 404. The notes belong to the
+// owning member just like in a personal list, so they must be writable.
+func TestPlaylistTrackNotesOnLikedSongs(t *testing.T) {
+	store := httpStore(t)
+	accounts := account.New(store)
+	cfg := testConfig(t)
+	insertStage5User(t, store, "owner-token", "owner", "MEMBER")
+	insertStage5User(t, store, "other-token", "other", "MEMBER")
+	api := NewPlaylistAPI(cfg, store, accounts, roomdomain.New(store, accounts), NewPlatformAPI(cfg))
+	handler := NewHandler(cfg, slog.Default(), observability.NewHealth(), observability.NewMetrics(), api)
+
+	request := func(method, path, body, token string, status int) []byte {
+		t.Helper()
+		response := batch2Request(handler, method, path, body, token, "")
+		require.Equal(t, status, response.Code, response.Body.String())
+		return response.Body.Bytes()
+	}
+
+	// Like a song, which materialises the liked-songs system playlist.
+	body, err := json.Marshal(map[string]any{
+		"name": "Liked Song", "artists": []string{"Artist"},
+		"duration": 180, "coverUrl": "",
+	})
+	require.NoError(t, err)
+	request(http.MethodPut, "/api/me/liked-songs/netease/liked-1", string(body), "owner-token", http.StatusOK)
+
+	// Read the system playlist back to learn its id and the track id.
+	var playlists []playlistView
+	require.NoError(t, json.Unmarshal(request(http.MethodGet, "/api/me/playlists", "", "owner-token", http.StatusOK), &playlists))
+	var liked playlistView
+	for _, playlist := range playlists {
+		if playlist.SystemKey != nil && *playlist.SystemKey == "liked-songs" {
+			liked = playlist
+			break
+		}
+	}
+	require.NotEmpty(t, liked.ID, "liked-songs system playlist must be listed")
+
+	var tracks []trackView
+	require.NoError(t, json.Unmarshal(request(http.MethodGet, "/api/me/liked-songs", "", "owner-token", http.StatusOK), &tracks))
+	require.Len(t, tracks, 1)
+	trackID := tracks[0].ID
+	require.NotEmpty(t, trackID)
+
+	notesPath := "/api/me/playlists/" + liked.ID + "/tracks/" + trackID + "/notes"
+
+	// The owner may write notes on a system playlist.
+	notes := "循环一百遍"
+	body, err = json.Marshal(map[string]string{"notes": notes})
+	require.NoError(t, err)
+	request(http.MethodPatch, notesPath, string(body), "owner-token", http.StatusOK)
+
+	// The note has to be readable back from the liked-songs endpoint.
+	var read []trackView
+	require.NoError(t, json.Unmarshal(request(http.MethodGet, "/api/me/liked-songs", "", "owner-token", http.StatusOK), &read))
+	require.Len(t, read, 1)
+	require.Equal(t, notes, read[0].Notes)
+
+	// Another member must not touch it.
+	request(http.MethodPatch, notesPath, `{"notes":"x"}`, "other-token", http.StatusNotFound)
+
+	// Clearing the note has to work as well and must survive a re-read.
+	request(http.MethodPatch, notesPath, `{"notes":""}`, "owner-token", http.StatusOK)
+	var cleared []trackView
+	require.NoError(t, json.Unmarshal(request(http.MethodGet, "/api/me/liked-songs", "", "owner-token", http.StatusOK), &cleared))
+	require.Len(t, cleared, 1)
+	require.Empty(t, cleared[0].Notes)
+}
