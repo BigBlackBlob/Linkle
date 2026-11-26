@@ -29,7 +29,7 @@ export const useUiStore = defineStore('ui', () => {
     const lyricAlignment = ref(localStorage.getItem('mp_lyric_alignment') || 'center');
 
     const authorName = ref('ThorNex');
-    const backWords = ref('THORNEX');
+    const backWords = ref('LINKLE');
     const dynamicAccent = ref(null);
     const lastAccentCoverUrl = ref('');
 

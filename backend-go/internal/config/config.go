@@ -247,7 +247,7 @@ func Load(lookup LookupEnv) (Config, error) {
 			BaseURL:                r.string("BASE_URL", "http://localhost:8080"),
 			AllowedOrigins:         r.list("ALLOWED_ORIGINS"),
 			AuthorName:             r.string("APP_AUTHOR_NAME", "ThorNex"),
-			BackWords:              r.string("APP_BACK_WORDS", "THORNEX"),
+			BackWords:              r.string("APP_BACK_WORDS", "LINKLE"),
 			LogLevel:               r.string("LOG_LEVEL", "INFO"),
 			LegacyAdminPassword:    r.string("ADMIN_PASSWORD", ""),
 			BootstrapAdminUsername: r.string("BOOTSTRAP_ADMIN_USERNAME", ""),
