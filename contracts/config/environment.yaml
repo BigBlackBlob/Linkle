@@ -6,14 +6,14 @@
       "required": false,
       "secret": true,
       "deprecated": true,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "ALLOWED_ORIGINS",
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "APP_AUTHOR_NAME",
@@ -21,22 +21,22 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "APP_BACK_WORDS",
-      "default": "THORNEX",
+      "default": "LINKLE",
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "APP_ENV",
       "required": false,
       "secret": false,
       "deprecated": true,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "APP_MODE",
@@ -44,7 +44,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "AUTH_BLOCK_DURATION",
@@ -52,7 +52,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "AUTH_MAX_ATTEMPTS",
@@ -60,7 +60,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "AUTH_MAX_TRACKED_IPS",
@@ -68,7 +68,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "AUTH_RATE_LIMIT_ENABLED",
@@ -76,7 +76,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "AUTH_SECURE_COOKIES",
@@ -84,7 +84,7 @@
       "required": false,
       "secret": true,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "AUTH_WINDOW_SECONDS",
@@ -92,7 +92,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "BASE_URL",
@@ -100,7 +100,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "BILIBILI_DOWNLOAD_CONCURRENCY",
@@ -108,28 +108,28 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "BILIBILI_SESSDATA",
       "required": false,
       "secret": true,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "BOOTSTRAP_ADMIN_PASSWORD",
       "required": false,
       "secret": true,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "BOOTSTRAP_ADMIN_USERNAME",
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "CACHE_MAX_SIZE",
@@ -137,7 +137,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "CHAT_HISTORY_LIMIT",
@@ -145,7 +145,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "CHAT_MAX_LENGTH",
@@ -153,7 +153,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "CHAT_MIN_INTERVAL",
@@ -161,7 +161,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "COVER_COLOR_CACHE_SIZE",
@@ -169,7 +169,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "COVER_COLOR_MAX_CONCURRENT",
@@ -177,7 +177,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "DB_CONNECTION_TIMEOUT_MS",
@@ -185,7 +185,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "DB_ENABLED",
@@ -193,7 +193,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "DB_INIT_SCHEMA",
@@ -201,7 +201,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "DB_MAX_POOL_SIZE",
@@ -209,7 +209,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "DB_MIN_IDLE",
@@ -217,7 +217,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "DB_PATH",
@@ -225,7 +225,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "DB_READ_QUEUE_CAPACITY",
@@ -233,7 +233,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "DB_READ_THREADS",
@@ -241,7 +241,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "DB_WRITE_QUEUE_CAPACITY",
@@ -249,7 +249,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "DOWNLOAD_MAX_ACTIVE_TASKS",
@@ -257,7 +257,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "DOWNLOAD_MAX_FILE_BYTES",
@@ -265,7 +265,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "DOWNLOAD_MAX_QUEUED_TASKS",
@@ -273,7 +273,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "DOWNLOAD_MAX_RETRIES",
@@ -281,7 +281,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "DOWNLOAD_RESERVATION_BYTES",
@@ -289,7 +289,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "DOWNLOAD_RETRY_INITIAL_DELAY_MS",
@@ -297,7 +297,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "DOWNLOAD_RETRY_MAX_DELAY_MS",
@@ -305,7 +305,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "DOWNLOAD_TASK_TTL_MS",
@@ -313,14 +313,14 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "ENV",
       "required": false,
       "secret": false,
       "deprecated": true,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "FILE_IO_QUEUE_CAPACITY",
@@ -328,7 +328,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "FILE_IO_THREADS",
@@ -336,7 +336,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "HTTP_IDLE_TIMEOUT_MS",
@@ -344,7 +344,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "HTTP_READ_HEADER_TIMEOUT_MS",
@@ -352,7 +352,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "IMAGE_CPU_QUEUE_CAPACITY",
@@ -360,7 +360,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "IMAGE_CPU_THREADS",
@@ -368,7 +368,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "LOCAL_DOWNLOAD_CONCURRENCY",
@@ -376,14 +376,14 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "LOCAL_LIBRARY_ALLOWED_USERS",
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "LOCAL_LIBRARY_ENABLED",
@@ -391,7 +391,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "LOCAL_LIBRARY_MAX_EMBEDDED_COVER_BYTES",
@@ -399,7 +399,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "LOCAL_LIBRARY_MAX_UPLOAD_BYTES",
@@ -407,7 +407,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "LOCAL_LIBRARY_PATH",
@@ -415,7 +415,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "LOG_LEVEL",
@@ -423,7 +423,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "MULTIPART_MAX_FILE_SIZE",
@@ -431,7 +431,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "MULTIPART_MAX_REQUEST_SIZE",
@@ -439,14 +439,14 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "NAVIDROME_ALLOWED_USERS",
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "NAVIDROME_API_VERSION",
@@ -454,7 +454,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "NAVIDROME_BASE_URL",
@@ -462,7 +462,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "NAVIDROME_CLIENT",
@@ -470,7 +470,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "NAVIDROME_ENABLED",
@@ -478,21 +478,21 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "NAVIDROME_PASSWORD",
       "required": false,
       "secret": true,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "NAVIDROME_USERNAME",
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "NETEASE_API_URL",
@@ -500,14 +500,14 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "NETEASE_COOKIE",
       "required": false,
       "secret": true,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "NETEASE_DOWNLOAD_CONCURRENCY",
@@ -515,7 +515,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "NETEASE_QUALITY",
@@ -523,14 +523,14 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "NODE_ENV",
       "required": false,
       "secret": false,
       "deprecated": true,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "PLAYLIST_IMPORT_LIMIT",
@@ -538,7 +538,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "QQ_MUSIC_ENABLED",
@@ -546,7 +546,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "QQ_SIDECAR_URL",
@@ -554,7 +554,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "QUEUE_HISTORY_SIZE",
@@ -562,7 +562,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "QUEUE_MAX_SIZE",
@@ -570,7 +570,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "QUEUE_MAX_USER_SONGS",
@@ -578,14 +578,14 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "ROOM_ACCESS_TOKEN_SECRET",
       "required": false,
       "secret": true,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "ROOM_ACCESS_TOKEN_TTL_MS",
@@ -593,7 +593,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "ROOM_COMMAND_QUEUE_CAPACITY",
@@ -601,7 +601,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "ROOM_COMMAND_QUEUE_TIMEOUT_MS",
@@ -609,7 +609,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "ROOM_EVICTION_IDLE_MS",
@@ -617,7 +617,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "SERVER_PORT",
@@ -625,7 +625,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "SHUTDOWN_TIMEOUT_MS",
@@ -633,7 +633,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "SOUNDCLOUD_CACHE_ENTRY_TTL_MS",
@@ -641,7 +641,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "SOUNDCLOUD_CACHE_MAX_SIZE",
@@ -649,21 +649,21 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "SOUNDCLOUD_CLIENT_ID",
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "SOUNDCLOUD_CLIENT_SECRET",
       "required": false,
       "secret": true,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "SOUNDCLOUD_DOWNLOAD_CONCURRENCY",
@@ -671,7 +671,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "SOUNDCLOUD_ENABLED",
@@ -679,7 +679,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "SOUNDCLOUD_FFMPEG_PATH",
@@ -687,7 +687,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "SOUNDCLOUD_YTDLP_PATH",
@@ -695,14 +695,14 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "SPRING_PROFILES_ACTIVE",
       "required": false,
       "secret": false,
       "deprecated": true,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "SQLITE_BUSY_TIMEOUT_MS",
@@ -710,7 +710,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "SQUIDIFY_ALLOWED_USERS",
@@ -718,7 +718,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "SQUIDIFY_API_VERSION",
@@ -726,14 +726,14 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "SQUIDIFY_BASE_URL",
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "SQUIDIFY_CLIENT",
@@ -741,7 +741,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "SQUIDIFY_ENABLED",
@@ -749,7 +749,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "SQUIDIFY_ID",
@@ -757,7 +757,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "SQUIDIFY_LABEL",
@@ -765,21 +765,21 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "SQUIDIFY_PASSWORD",
       "required": false,
       "secret": true,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "SQUIDIFY_USERNAME",
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "SUBPROCESS_QUEUE_CAPACITY",
@@ -787,7 +787,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "SUBPROCESS_THREADS",
@@ -795,14 +795,14 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "TRUSTED_PROXY_CIDRS",
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "UPSTREAM_CIRCUIT_OPEN_MS",
@@ -810,7 +810,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "UPSTREAM_FAILURE_THRESHOLD",
@@ -818,7 +818,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "UPSTREAM_MAX_CONCURRENT",
@@ -826,7 +826,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "WEBSOCKET_CLIENT_QUEUE_CAPACITY",
@@ -834,7 +834,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "WEB_CLIENT_MAX_CONNECTIONS",
@@ -842,7 +842,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "WEB_CLIENT_PENDING_ACQUIRE_MAX",
@@ -850,7 +850,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "WEB_CLIENT_PENDING_ACQUIRE_TIMEOUT_MS",
@@ -858,14 +858,14 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "YOUTUBE_API_KEY",
       "required": false,
       "secret": true,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "YOUTUBE_DOWNLOAD_CONCURRENCY",
@@ -873,7 +873,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "YOUTUBE_ENABLED",
@@ -881,7 +881,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "YOUTUBE_SEARCH_LIMIT",
@@ -889,7 +889,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     },
     {
       "name": "YTDLP_PATH",
@@ -897,7 +897,7 @@
       "required": false,
       "secret": false,
       "deprecated": false,
-      "description": "MusicParty Go runtime configuration"
+      "description": "Linkle Go runtime configuration"
     }
   ],
   "version": 2

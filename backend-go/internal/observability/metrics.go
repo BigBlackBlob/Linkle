@@ -13,7 +13,7 @@ func NewMetrics() *Metrics {
 	registry := prometheus.NewRegistry()
 	requests := prometheus.NewCounterVec(prometheus.CounterOpts{
 		Name: "http_server_requests_total",
-		Help: "Total HTTP requests handled by the MusicParty Go backend.",
+		Help: "Total HTTP requests handled by the Linkle Go backend.",
 	}, []string{"method", "uri", "status", "outcome"})
 	duration := prometheus.NewHistogramVec(prometheus.HistogramOpts{
 		Name:    "http_server_requests_seconds",

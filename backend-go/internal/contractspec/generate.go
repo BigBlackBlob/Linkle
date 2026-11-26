@@ -56,8 +56,8 @@ func Generate(repositoryRoot string) ([]GeneratedFile, error) {
 		jsonGeneratedFile("contracts/http/routes.json", map[string]any{"version": 2, "runtime": "go", "routeCount": len(routes), "routes": routes}),
 		jsonGeneratedFile("contracts/http/openapi.yaml", openAPI(routes)),
 		jsonGeneratedFile("contracts/http/golden/scenarios.json", goHTTPScenarios()),
-		jsonGeneratedFile("contracts/ws/client-messages.schema.json", websocketSchema("MusicParty Go WebSocket client messages", client)),
-		jsonGeneratedFile("contracts/ws/server-messages.schema.json", websocketSchema("MusicParty Go WebSocket server messages", server)),
+		jsonGeneratedFile("contracts/ws/client-messages.schema.json", websocketSchema("Linkle Go WebSocket client messages", client)),
+		jsonGeneratedFile("contracts/ws/server-messages.schema.json", websocketSchema("Linkle Go WebSocket server messages", server)),
 		jsonGeneratedFile("contracts/ws/scenarios/catalog.json", goWebSocketScenarios()),
 		jsonGeneratedFile("contracts/config/environment.yaml", map[string]any{"version": 2, "runtime": "go", "variables": environment}),
 	}
@@ -121,7 +121,7 @@ func openAPI(routes []route) map[string]any {
 	}
 	return map[string]any{
 		"openapi": "3.1.0",
-		"info":    map[string]any{"title": "MusicParty Go HTTP API", "version": frontendContractVersion},
+		"info":    map[string]any{"title": "Linkle Go HTTP API", "version": frontendContractVersion},
 		"paths":   paths,
 		"components": map[string]any{
 			"schemas": map[string]any{
@@ -164,7 +164,7 @@ func inspectGoEnvironment(repositoryRoot string) ([]environmentVariable, error) 
 		deprecated := name == "APP_ENV" || name == "ENV" || name == "NODE_ENV" || name == "SPRING_PROFILES_ACTIVE" || name == "ADMIN_PASSWORD"
 		byName[name] = environmentVariable{
 			Name: name, Default: fallback, Required: false, Secret: secret, Deprecated: deprecated,
-			Description: "MusicParty Go runtime configuration",
+			Description: "Linkle Go runtime configuration",
 		}
 	}
 	variables := make([]environmentVariable, 0, len(byName))
