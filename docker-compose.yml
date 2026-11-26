@@ -55,7 +55,7 @@ services:
       - BOOTSTRAP_ADMIN_USERNAME=${BOOTSTRAP_ADMIN_USERNAME:?set in .env before first start}
       - BOOTSTRAP_ADMIN_PASSWORD=${BOOTSTRAP_ADMIN_PASSWORD:?set in .env before first start}
       - APP_AUTHOR_NAME=ThorNex      # 页面左上角显示的作者名
-      - APP_BACK_WORDS=MUSIC PARTY    # 中间背景装饰文字
+      - APP_BACK_WORDS=LINKLE    # 中间背景装饰文字
       
       # [可选迁移] 平台凭证。新版建议在设置页保存到数据库持久化配置。
       - BILIBILI_SESSDATA=""         # B站 SESSDATA
