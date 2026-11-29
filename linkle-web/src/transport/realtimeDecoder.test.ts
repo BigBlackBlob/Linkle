@@ -39,6 +39,7 @@ describe('decodeServerEnvelope', () => {
     const nowPlaying = {
       music, currentPosition: 0, enqueuedById: 'user', enqueuedByName: null,
       likedUserIds: [], likeMarkers: [], playEpoch: 2, positionUpdatedAt: 100,
+      queueId: 'queue-1', sessionState: 'playing' as const,
     }
 
     const emptyPayload = { ...base, nowPlaying: null } satisfies PlayerStateServerEnvelope['payload']

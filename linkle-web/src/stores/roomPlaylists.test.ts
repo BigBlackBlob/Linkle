@@ -21,7 +21,7 @@ describe('room playlist query and commands', () => {
   })
 
   it('reads list and selected tracks from the room-scoped Query Cache', async () => {
-    vi.mocked(playlistsApi.list).mockResolvedValue([{ id: 'room-p1', name: 'Room mix' }])
+    vi.mocked(playlistsApi.list).mockResolvedValue([{ id: 'room-p1', name: 'Room mix', systemKey: null, trackCount: 0, createdAt: 0, updatedAt: 0 }])
     vi.mocked(playlistsApi.tracks).mockResolvedValue([{ id: 't1', music: { id: 'song', name: 'Song' } } as never])
     const store = useRoomPlaylistsStore()
 
@@ -34,7 +34,7 @@ describe('room playlist query and commands', () => {
   })
 
   it('switches list scope with the active room and drops the old selection', async () => {
-    vi.mocked(playlistsApi.list).mockImplementation(async roomId => [{ id: `${roomId}-playlist`, name: roomId }])
+    vi.mocked(playlistsApi.list).mockImplementation(async roomId => [{ id: `${roomId}-playlist`, name: roomId, systemKey: null, trackCount: 0, createdAt: 0, updatedAt: 0 }])
     const store = useRoomPlaylistsStore()
     const room = useRoomStore()
     await store.loadPlaylists()

@@ -14,7 +14,9 @@
     "test:run": "node ./scripts/run-vitest.mjs run",
     "test:e2e": "playwright test",
     "reliability:matrix": "node ./scripts/run-reliability-matrix.mjs",
-    "typecheck": "vue-tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json && vue-tsc --noEmit -p tsconfig.vitest.json",
+    "typecheck:app": "vue-tsc --noEmit -p tsconfig.app.json",
+    "typecheck:tests": "vue-tsc --noEmit -p tsconfig.vitest.json",
     "benchmark:queue-state": "node ./scripts/queue-state-benchmark.mjs"
   },
   "dependencies": {

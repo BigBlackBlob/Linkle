@@ -125,6 +125,25 @@ go run golang.org/x/vuln/cmd/govulncheck@v1.6.0 ./...
 pnpm exec playwright test e2e/visual.spec.ts --update-snapshots --workers=1
 ```
 
+### 类型检查覆盖范围
+
+`pnpm typecheck` 跑三个项目，缺一不可：
+
+| 项目 | 覆盖 |
+|---|---|
+| `tsconfig.app.json` | 应用源码（**排除** `src/**/*.test.*`） |
+| `tsconfig.node.json` | 构建配置（vite / vitest / playwright） |
+| `tsconfig.vitest.json` | **测试文件 + 它们导入的源码** |
+
+前两个项目历史上把测试排除在外，导致测试夹具可以与契约悄悄漂移而不被发现：
+夹具少写 `Music.duration`、`NowPlaying.queueId`，或者用 `queue: undefined`
+冒充「服务端省略该字段」，都能通过检查。
+
+`tsconfig.vitest.json` 补上了这一层。它用 `allowJs: true` + `checkJs: false`
+与应用项目保持一致，所以还没迁移的 JS 文件不会因为这一步而报错。
+新增测试夹具必须满足生成契约；用 `as never` 或 `as any` 绕过检查等于把
+漂移藏起来。
+
 ## 视觉约束
 
 Go-first 重构可以调整入口、房间流程和设置的信息架构，但不得借此改变主要视觉语言、自由布局、移动端和 Lite Mode 的既有使用方式。视觉变更应由 Playwright 基线和人工截图审查共同确认。

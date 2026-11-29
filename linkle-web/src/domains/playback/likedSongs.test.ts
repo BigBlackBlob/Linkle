@@ -4,12 +4,20 @@ import { useLikedSongsStore } from './likedSongs'
 import { personalPlaylistsApi, type LikedSongTrack } from '../../api/personalPlaylists'
 import { queryClient } from '../../app/providers'
 import { likedSongsKey } from './likedSongsService'
+import type { Music } from '../../contracts/generated/models'
 
 vi.mock('../../api/personalPlaylists', () => ({
   personalPlaylistsApi: { likedSongs: vi.fn(), likeSong: vi.fn(), unlikeSong: vi.fn() },
 }))
 
-const song = (id: string) => ({ id, platform: 'netease', name: id, artists: [] })
+const song = (id: string): Music => ({
+  id,
+  platform: 'netease',
+  name: id,
+  artists: [],
+  duration: 180000,
+  coverUrl: '',
+})
 const track = (id: string): LikedSongTrack => ({ id, playlistId: 'likes', music: song(id), createdAt: 1, sortOrder: 0 })
 
 describe('server-authoritative liked songs', () => {

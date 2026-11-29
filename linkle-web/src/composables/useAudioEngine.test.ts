@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createApp, h, nextTick, ref, type Ref } from 'vue'
+import { createApp, h, nextTick, ref, type App, type Ref } from 'vue'
 import { useAudioEngine, type NativeAudioEngine } from './useAudioEngine'
 import type { PlaybackEngineHost, PlaybackEventPayload, PlaybackEventType } from '../domains/playback/playbackEngine'
+import type { NowPlaying } from '../contracts/generated/models'
 
-let app
+let app: App | undefined
 
 afterEach(() => {
   app?.unmount()
@@ -29,15 +30,34 @@ function fakeAudioElement() {
   }
 }
 
-function engine(userVolume?: Ref<number | undefined>, offsetDb?: Ref<number | undefined>) {
-  const reportPlayback = vi.fn()
-  const audio = fakeAudioElement()
-  const player = {
-    nowPlaying: {
-      playEpoch: 7,
-      queueId: 'queue-7',
-      music: { id: 'local-7', url: '/api/local/media/local-7', artists: [], platform: 'local' },
+/** The track the fake room is playing. */
+function fakeNowPlaying(): NowPlaying {
+  return {
+    music: {
+      id: 'local-7',
+      name: 'Local Track',
+      url: '/api/local/media/local-7',
+      artists: [],
+      duration: 180000,
+      platform: 'local',
+      coverUrl: '',
+      needsProxy: false,
     },
+    currentPosition: 0,
+    likedUserIds: [],
+    likeMarkers: [],
+    playEpoch: 7,
+    positionUpdatedAt: 0,
+    queueId: 'queue-7',
+    sessionState: 'playing',
+  }
+}
+
+function engine(userVolume?: Ref<number | undefined>, offsetDb?: Ref<number | undefined>) {
+  const reportPlayback = vi.fn<(type: PlaybackEventType, payload: PlaybackEventPayload) => void>()
+  const audio = fakeAudioElement()
+  const player: PlaybackEngineHost = {
+    nowPlaying: fakeNowPlaying(),
     isPaused: false,
     isBuffering: false,
     isErrorState: false,
@@ -53,7 +73,7 @@ function engine(userVolume?: Ref<number | undefined>, offsetDb?: Ref<number | un
     playPrevious: vi.fn(),
     tryReconnect: vi.fn(),
     requestSyncRefresh: vi.fn(),
-  } satisfies PlaybackEngineHost & { reportPlayback: ReturnType<typeof vi.fn> }
+  }
   const audioRef = ref(audio as unknown as HTMLAudioElement | null)
   let controls: NativeAudioEngine | undefined
   app = createApp({

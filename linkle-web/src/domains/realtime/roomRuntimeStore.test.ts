@@ -6,7 +6,7 @@ import { useRoomRuntimeStore } from './roomRuntimeStore'
 const queueItem = (queueId: string, status = 'PENDING'): QueueItem => ({
   queueId,
   status,
-  music: { id: queueId, name: queueId, artists: [], duration: 1, platform: 'test', coverUrl: '' },
+  music: { id: queueId, name: queueId, artists: [], duration: 1, platform: 'test', coverUrl: '', url: '', needsProxy: false },
   enqueuedBy: { publicId: 'user', name: 'User', isGuest: false }
 })
 

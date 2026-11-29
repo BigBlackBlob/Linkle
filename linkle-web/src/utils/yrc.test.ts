@@ -10,10 +10,10 @@ describe('parseYrc', () => {
   it('parses line headers and word segments with absolute timings', () => {
     const lines = parseYrc(CLING_CLING_SAMPLE)
     expect(lines).toHaveLength(2)
-    expect(lines[0].start).toBe(3580)
-    expect(lines[0].end).toBe(7180)
-    expect(lines[0].text).toBe('Cling Cling cling')
-    expect(lines[0].segments).toEqual([
+    expect(lines[0]!.start).toBe(3580)
+    expect(lines[0]!.end).toBe(7180)
+    expect(lines[0]!.text).toBe('Cling Cling cling')
+    expect(lines[0]!.segments).toEqual([
       { start: 3580, dur: 490, end: 4070, text: 'Cling ' },
       { start: 4070, dur: 2750, end: 6820, text: 'Cling cling' }
     ])
@@ -21,9 +21,9 @@ describe('parseYrc', () => {
 
   it('keeps zero-duration segments so word indexes stay verbatim', () => {
     const lines = parseYrc(CLING_CLING_SAMPLE)
-    const second = lines[1]
+    const second = lines[1]!
     expect(second.segments[0]).toEqual({ start: 7180, dur: 0, end: 7180, text: '[0]' })
-    expect(second.segments[1].text).toBe('Kimi no') // row trim drops line-final whitespace only
+    expect(second.segments[1]!.text).toBe('Kimi no') // row trim drops line-final whitespace only
   })
 
   it('skips credit JSON lines, blank rows and non-YRC text', () => {
@@ -35,7 +35,7 @@ describe('parseYrc', () => {
 
   it('treats header-only lines as one whole-line segment', () => {
     const lines = parseYrc('[1000,4000]plain line')
-    expect(lines[0].segments).toEqual([{ start: 1000, dur: 4000, end: 5000, text: 'plain line' }])
+    expect(lines[0]!.segments).toEqual([{ start: 1000, dur: 4000, end: 5000, text: 'plain line' }])
   })
 
   it('accepts colon-timestamp LRC rows served inside word fields', () => {
@@ -43,10 +43,10 @@ describe('parseYrc', () => {
     // ytlrc arrives as plain LRC, not segmented YRC.
     const lines = parseYrc('[by:DarkFantasyMaid]\n[00:03.580]Cling Cling 牵起手\n[00:07.21]你和我的开怀心情')
     expect(lines).toHaveLength(2)
-    expect(lines[0].start).toBe(3580)
-    expect(lines[0].end).toBe(3580)
-    expect(lines[1].start).toBe(7210) // 2-digit fraction = hundredths
-    expect(lines[0].text).toBe('Cling Cling 牵起手')
+    expect(lines[0]!.start).toBe(3580)
+    expect(lines[0]!.end).toBe(3580)
+    expect(lines[1]!.start).toBe(7210) // 2-digit fraction = hundredths
+    expect(lines[0]!.text).toBe('Cling Cling 牵起手')
   })
 
   it('pairs colon-LRC extras into segmented mains by time window', () => {

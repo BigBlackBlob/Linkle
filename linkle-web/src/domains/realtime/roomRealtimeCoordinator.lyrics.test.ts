@@ -43,6 +43,8 @@ describe('room realtime lyrics coordination', () => {
       likeMarkers: [],
       playEpoch: 1,
       positionUpdatedAt: 0,
+      queueId: 'queue-1',
+      sessionState: 'playing',
     }
 
     await vi.waitFor(() => {

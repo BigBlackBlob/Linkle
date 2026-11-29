@@ -19,6 +19,17 @@ vi.mock('../../api/personalPlaylists', () => ({
 }))
 
 const music: Music = { id: 'track', name: 'Track', artists: [], duration: 1000, platform: 'local', coverUrl: '' }
+const playableMusic = { ...music, url: '', needsProxy: false }
+const nowPlaying = {
+  music: playableMusic,
+  currentPosition: 0,
+  likedUserIds: [] as string[],
+  likeMarkers: [] as number[],
+  playEpoch: 1,
+  positionUpdatedAt: Date.now(),
+  queueId: 'queue-1',
+  sessionState: 'playing' as const,
+}
 
 describe('liked song control confirmation', () => {
   beforeEach(async () => {
@@ -36,7 +47,7 @@ describe('liked song control confirmation', () => {
       queueVersion: 1, stateVersion: 1, playEpoch: 1, serverTimestamp: Date.now(), queue: [],
       isShuffle: false, isPaused: true, isPauseLocked: false, isSkipLocked: false,
       isShuffleLocked: false, isLoading: false, historyCursor: 0,
-      nowPlaying: { music: { ...music, url: '', needsProxy: false }, currentPosition: 0, likedUserIds: [], likeMarkers: [], playEpoch: 1, positionUpdatedAt: Date.now() },
+      nowPlaying: { ...nowPlaying, positionUpdatedAt: Date.now() },
     })
   })
   afterEach(() => vi.useRealTimers())
@@ -66,7 +77,7 @@ describe('liked song control confirmation', () => {
   it('restores the previous room state after a rejected unlike', async () => {
     const commands = useRoomCommandStore()
     const runtime = useRoomRuntimeStore()
-    runtime.nowPlaying = { music: { ...music, url: '', needsProxy: false }, currentPosition: 0, likedUserIds: ['member'], likeMarkers: [], playEpoch: 1, positionUpdatedAt: Date.now() }
+    runtime.nowPlaying = { ...nowPlaying, likedUserIds: ['member'], positionUpdatedAt: Date.now() }
     await commands.toggleLike(music)
     const envelope = vi.mocked(realtimeClient.sendEnvelope).mock.lastCall?.[0]
     if (!envelope || !('mutationId' in envelope.payload)) throw new Error('Missing like mutation ID')
@@ -185,8 +196,8 @@ describe('liked song control confirmation', () => {
     const commands = useRoomCommandStore()
     const runtime = useRoomRuntimeStore()
     runtime.queue = [
-      { queueId: 'a', status: 'PENDING', music, enqueuedBy: { publicId: 'member', name: 'Member', isGuest: false } },
-      { queueId: 'b', status: 'PENDING', music: { ...music, id: 'track-2' }, enqueuedBy: { publicId: 'member', name: 'Member', isGuest: false } }
+      { queueId: 'a', status: 'PENDING', music: playableMusic, enqueuedBy: { publicId: 'member', name: 'Member', isGuest: false } },
+      { queueId: 'b', status: 'PENDING', music: { ...playableMusic, id: 'track-2' }, enqueuedBy: { publicId: 'member', name: 'Member', isGuest: false } }
     ]
     expect(commands.reorderQueue(0, 1, 'a', 'b', 'after')).toBe(true)
     const original = vi.mocked(realtimeClient.sendEnvelope).mock.calls[0]?.[0]
@@ -225,8 +236,8 @@ describe('liked song control confirmation', () => {
 
 describe('offline command gating', () => {
   const items = () => [
-    { queueId: 'a', status: 'PENDING' as const, music, enqueuedBy: { publicId: 'member', name: 'Member', isGuest: false } },
-    { queueId: 'b', status: 'PENDING' as const, music: { ...music, id: 'track-2' }, enqueuedBy: { publicId: 'member', name: 'Member', isGuest: false } },
+    { queueId: 'a', status: 'PENDING' as const, music: playableMusic, enqueuedBy: { publicId: 'member', name: 'Member', isGuest: false } },
+    { queueId: 'b', status: 'PENDING' as const, music: { ...playableMusic, id: 'track-2' }, enqueuedBy: { publicId: 'member', name: 'Member', isGuest: false } },
   ]
 
   beforeEach(() => {

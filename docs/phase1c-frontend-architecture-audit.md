@@ -255,9 +255,20 @@ ack 之前无法知道写入是否落地，因此需要一层在途状态。这�
    `PlaybackEngineHost` / `PlaybackEventType` / `PlaybackErrorCode`，
    两个引擎经由 `useAudioPlayerAdapter()` 共用同一契约。
 
-2. `stores/ui.js` → `ui.ts`
+2. ~~`stores/ui.js` → `ui.ts`~~ ✅ 已完成 2026-11-29
+   UI store 有 25 个消费者，且被播放引擎、音量、主题、歌词对齐共用，
+   是前端第二大的共享状态面。→ 迁移后新增 `UiLocale` / `MobileActiveTab` /
+   `MobileNowDensity` / `LyricAlignment` / `CoverTheme` 类型；
+   `constants/keys.js` 与 `stores/toast.js` 同步转成 TS，
+   避免 `any` 顺着导入链漏进 store。
 3. `composables/useSearchLogic.js` → `useSearchLogic.ts`
 4. 其余按调用面大小依次处理
+
+> **测试文件此前不在类型检查范围内。** `tsconfig.app.json` 排除了
+> `src/**/*.test.*`，所以 29 个 `.ts` 测试文件从未被 `vue-tsc` 检查过。
+> 2026-11-29 新增 `tsconfig.vitest.json` 并接入 `pnpm typecheck`，
+> 一次性暴露并修复了 47 处测试夹具与契约的漂移（缺失 `Music.duration`、
+> `NowPlaying.queueId`、用 `queue: undefined` 冒充「服务端省略字段」等）。
 
 > 注意 `tsconfig.app.json` 设置了 `"allowJs": true, "checkJs": false`，
 > 意味着 **JS 文件里的类型错误不会被 `vue-tsc` 发现**。迁移到 TS 是唯一能恢复类型检查的手段。
@@ -277,7 +288,7 @@ ack 之前无法知道写入是否落地，因此需要一层在途状态。这�
 | P0 | ~~`useLikedSongsStore` 迁入 Vue Query~~ | 边界整改 | ✅ 已完成 2026-11-29，见 §1.5 |
 | P0 | ~~删除死代码（5 个文件）~~ | 清理 | ✅ 已完成 2026-11-29，见 §2.1 |
 | P1 | ~~`useAudio.js` → `useAudioEngine.ts`~~ | TS 迁移 | ✅ 已完成 2026-11-29，见 §2.3 |
-| P1 | `stores/ui.js` → `ui.ts` | TS 迁移 | §2.3 |
+| P1 | ~~`stores/ui.js` → `ui.ts`~~ | TS 迁移 | ✅ 已完成 2026-11-29，见 §2.3 |
 | P2 | ~~`go-first-frontend.md` 补「曲目附属数据」边界~~ | 文档 | ✅ 已完成 2026-11-29 |
 | P2 | `searchService` / `playlistService` 的 `fetchQuery` 封装统一 | 结构 | 分散在多个 domain |
 | P3 | `socketHandler.ts` 宽接口收窄 | 结构 | §2.2（收益小于成本） |

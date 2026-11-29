@@ -11,11 +11,25 @@ vi.mock('../../transport/realtimeClient', () => ({ realtimeClient: { send: vi.fn
 const state = (queueEpoch: string, queueVersion: number): PlayerStateServerEnvelope['payload'] => ({
   queueEpoch, queueVersion, stateVersion: 0, playEpoch: 0, serverTimestamp: 1000,
   queue: [{ queueId: queueEpoch, status: 'PENDING',
-    music: { id: 'track', name: 'Track', artists: [], duration: 0, platform: 'local', coverUrl: '' },
+    music: { id: 'track', name: 'Track', artists: [], duration: 0, platform: 'local', coverUrl: '', url: '', needsProxy: false },
     enqueuedBy: { publicId: 'user', name: 'User', isGuest: false } }],
   isShuffle: false, isPaused: true, isPauseLocked: false, isSkipLocked: false,
   isShuffleLocked: false, isLoading: false, historyCursor: 0,
 })
+
+/**
+ * A compact update: the same snapshot without the queue.
+ *
+ * The server omits `queue` on compact updates, so the field is dropped rather
+ * than set to `undefined`.
+ */
+const compact = (
+  payload: PlayerStateServerEnvelope['payload'],
+  overrides: Partial<PlayerStateServerEnvelope['payload']> = {},
+): PlayerStateServerEnvelope['payload'] => {
+  const { queue: _queue, ...rest } = payload
+  return { ...rest, ...overrides }
+}
 
 describe('runtime generation recovery', () => {
   beforeEach(() => { setActivePinia(createPinia()); vi.clearAllMocks() })
@@ -60,7 +74,7 @@ describe('runtime generation recovery', () => {
     const runtime = useRoomRuntimeStore()
     sync.syncState(state('room', 1))
     const queue = runtime.queue
-    sync.syncState({ ...state('room', 1), queue: undefined, stateVersion: 1, isPaused: false })
+    sync.syncState(compact(state('room', 1), { stateVersion: 1, isPaused: false }))
     expect(runtime.queue).toBe(queue)
     expect(runtime.isPaused).toBe(false)
     expect(realtimeClient.send).not.toHaveBeenCalled()
@@ -69,12 +83,12 @@ describe('runtime generation recovery', () => {
   it('requires a full baseline before accepting compact updates for a generation', () => {
     const sync = useRoomStateSynchronizer()
     const runtime = useRoomRuntimeStore()
-    sync.syncState({ ...state('room', 1), queue: undefined })
+    sync.syncState(compact(state('room', 1)))
     expect(runtime.queueEpoch).toBe('')
     expect(realtimeClient.send).toHaveBeenCalledWith('player.resync', {})
     sync.syncState(state('room', 1))
     vi.clearAllMocks()
-    sync.syncState({ ...state('rebuilt', 1), queue: undefined })
+    sync.syncState(compact(state('rebuilt', 1)))
     expect(runtime.queueEpoch).toBe('room')
     expect(realtimeClient.send).toHaveBeenCalledWith('player.resync', {})
   })
@@ -85,7 +99,7 @@ describe('runtime generation recovery', () => {
       const sync = useRoomStateSynchronizer()
       const runtime = useRoomRuntimeStore()
       sync.scheduleSyncState(state('room', 1))
-      sync.scheduleSyncState({ ...state('room', 1), queue: undefined, stateVersion: 1, isPaused: false })
+      sync.scheduleSyncState(compact(state('room', 1), { stateVersion: 1, isPaused: false }))
       vi.runAllTimers()
       expect(runtime.queue.map(item => item.queueId)).toEqual(['room'])
       expect(runtime.isPaused).toBe(false)
@@ -99,13 +113,13 @@ describe('runtime generation recovery', () => {
       const sync = useRoomStateSynchronizer()
       const runtime = useRoomRuntimeStore()
       sync.syncState(state('room', 1))
-      sync.scheduleSyncState({ ...state('room', 2), queue: undefined, stateVersion: 1 })
+      sync.scheduleSyncState(compact(state('room', 2), { stateVersion: 1 }))
       sync.scheduleQueuePatch({ operation: 'clear', queueEpoch: 'room', queueVersion: 2 })
       vi.runAllTimers()
       expect(runtime.queue).toEqual([])
       expect(runtime.lastQueueVersion).toBe(2)
       expect(realtimeClient.send).not.toHaveBeenCalled()
-      sync.syncState({ ...state('room', 3), queue: undefined, stateVersion: 2 })
+      sync.syncState(compact(state('room', 3), { stateVersion: 2 }))
       vi.runAllTimers()
       expect(realtimeClient.send).toHaveBeenCalledWith('player.resync', {})
     } finally { vi.useRealTimers() }
