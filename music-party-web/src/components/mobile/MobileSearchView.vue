@@ -92,6 +92,10 @@
         </button>
       </div>
 
+      <div v-if="platformSupportsVideo(platform)" class="flex justify-end">
+        <StreamModeToggle />
+      </div>
+
     </header>
 
     <!-- Scrollable Results Area -->
@@ -334,6 +338,8 @@ import { DialogRoot, DialogPortal, DialogOverlay, DialogContent, DialogTitle, Di
 import { useRoomCommandStore } from '../../domains/realtime/roomCommandStore';
 import { useSearchLogic } from '../../composables/useSearchLogic';
 import CoverImage from '../CoverImage.vue';
+import StreamModeToggle from '../ui/StreamModeToggle.vue';
+import { platformSupportsVideo } from '../../domains/playback/streamPreference';
 import {
   addAlbumSelections,
   clearAlbumSelections,

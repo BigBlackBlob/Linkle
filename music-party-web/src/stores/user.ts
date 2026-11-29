@@ -20,6 +20,7 @@ export interface Capabilities {
 
 export const useUserStore = defineStore('user', () => {
   const status = ref<SessionStatus>('loading')
+  const sessionEpoch = ref(0)
   const account = ref<Session | null>(null)
   const bindings = ref<Record<string, string>>(
     safeJsonStorage.read(STORAGE_KEYS.BINDINGS, {}, { validate: isPlainObject }) as Record<string, string>
@@ -78,6 +79,8 @@ export const useUserStore = defineStore('user', () => {
     // Clear synchronously. Cancellation prevents old responses from filling the cache.
     void queryClient.cancelQueries()
     queryClient.clear()
+    // Query observers stay bound to removed queries; key session-wide resources by epoch.
+    sessionEpoch.value += 1
   }
 
   function initAccount(session: Session): void {
@@ -165,7 +168,7 @@ export const useUserStore = defineStore('user', () => {
   }
 
   return {
-    status, account, bindings, showNameModal,
+    status, account, bindings, showNameModal, sessionEpoch: computed(() => sessionEpoch.value),
     publicId, role, isGuest, isAdmin, currentUser, accountLastLoginAt,
     hasDisplayName, accountType, capabilities, isAuthPassed, isSignedIn,
     canManageRooms, canCreatePlaylists, capabilitiesForRoom,

@@ -5,5 +5,6 @@ export const STORAGE_KEYS = {
     VOLUME: 'mp_volume',
     PLATFORM_VOLUME_OFFSETS: 'mp_platform_volume_offsets',
     LYRIC_TRANSLATION: 'mp_lyric_translation',
-    LYRIC_ROMANIZATION: 'mp_lyric_romanization'
+    LYRIC_ROMANIZATION: 'mp_lyric_romanization',
+    PREFERRED_STREAM: 'mp_preferred_stream'
 };

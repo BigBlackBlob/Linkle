@@ -456,10 +456,11 @@ func (api *WebSocketAPI) scheduleResync(ctx context.Context, client *wsruntime.C
 func (api *WebSocketAPI) enqueueRemoteCollection(ctx context.Context, client *wsruntime.Client, runtime *realtime.RoomRuntime, envelope inboundEnvelope, album bool) {
 	session := client.SessionSnapshot()
 	request, err := decodePayload[struct {
-		Platform   string `json:"platform"`
-		PlaylistID string `json:"playlistId"`
-		AlbumID    string `json:"albumId"`
-		MutationID string `json:"mutationId"`
+		Platform        string                      `json:"platform"`
+		PlaylistID      string                      `json:"playlistId"`
+		AlbumID         string                      `json:"albumId"`
+		MutationID      string                      `json:"mutationId"`
+		PreferredStream mediasource.PreferredStream `json:"preferredStream,omitempty"`
 	}](envelope.Payload)
 	if err != nil {
 		api.nack(client, "enqueue.nack", request.MutationID, err)
@@ -486,7 +487,12 @@ func (api *WebSocketAPI) enqueueRemoteCollection(ctx context.Context, client *ws
 	}
 	musics := make([]storesqlite.Music, 0, len(values))
 	for _, value := range values {
-		musics = append(musics, storesqlite.Music{ID: value.ID, Name: value.Name, Artists: value.Artists, Duration: value.Duration, Platform: value.Platform, CoverURL: value.CoverURL})
+		music := storesqlite.Music{ID: value.ID, Name: value.Name, Artists: value.Artists, Duration: value.Duration, Platform: value.Platform, CoverURL: value.CoverURL}
+		// A provider track carries no intent of its own, so the request decides.
+		if request.PreferredStream != "" {
+			music.PreferredStream = request.PreferredStream
+		}
+		musics = append(musics, music)
 	}
 	items, err := runtime.EnqueueMany(ctx, session, musics, queueMutationID(session, request.MutationID), canonical(envelope.Type), request.Platform, request.PlaylistID, request.AlbumID)
 	if err != nil {
@@ -525,8 +531,9 @@ func playlistImportSongs(ctx context.Context, service platform.Service, playlist
 func (api *WebSocketAPI) enqueueRoomPlaylist(ctx context.Context, client *wsruntime.Client, runtime *realtime.RoomRuntime, envelope inboundEnvelope) {
 	session := client.SessionSnapshot()
 	request, err := decodePayload[struct {
-		PlaylistID string `json:"playlistId"`
-		MutationID string `json:"mutationId"`
+		PlaylistID      string                      `json:"playlistId"`
+		MutationID      string                      `json:"mutationId"`
+		PreferredStream mediasource.PreferredStream `json:"preferredStream,omitempty"`
 	}](envelope.Payload)
 	if err != nil {
 		api.nack(client, "enqueue.nack", request.MutationID, err)
@@ -540,6 +547,10 @@ func (api *WebSocketAPI) enqueueRoomPlaylist(ctx context.Context, client *wsrunt
 	musics := make([]storesqlite.Music, len(tracks))
 	for i := range tracks {
 		musics[i] = tracks[i].Music
+		// A stored track keeps its own intent unless the request overrides it.
+		if request.PreferredStream != "" {
+			musics[i].PreferredStream = request.PreferredStream
+		}
 	}
 	items, err := runtime.EnqueueMany(ctx, session, musics, queueMutationID(session, request.MutationID), "room-playlist", request.PlaylistID)
 	if err != nil {

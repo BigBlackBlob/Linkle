@@ -1,5 +1,5 @@
 <template>
-  <div class="youtube-player-host">
+  <div class="youtube-player-host" :class="{ 'youtube-player-host--video': showVideoPanel }">
     <div id="yt-player-container"></div>
   </div>
   <button
@@ -62,6 +62,9 @@ const ui = useUiStore();
 const effectiveVolume = computed(() => getWidgetVolume(ui.volume, ui.getPlatformVolumeOffset(player.nowPlaying?.music?.platform)));
 const toast = useToastStore();
 const needsUserGesture = ref(false);
+// The engine is mounted for both hidden audio and visible video; only the
+// video-embed engine should show the picture.
+const showVideoPanel = computed(() => player.nowPlaying?.music?.playerType === 'video-embed');
 let ytPlayer;
 let ready = false;
 let destroyed = false;
@@ -288,5 +291,25 @@ onUnmounted(() => {
   opacity: 0;
   pointer-events: none;
   overflow: hidden;
+}
+
+.youtube-player-host--video {
+  position: fixed;
+  right: 16px;
+  bottom: 96px;
+  z-index: 30;
+  width: 320px;
+  height: 180px;
+  opacity: 1;
+  pointer-events: auto;
+  border-radius: var(--radius-md, 12px);
+  background: #000;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+.youtube-player-host--video :deep(iframe) {
+  width: 100%;
+  height: 100%;
+  border: 0;
 }
 </style>
