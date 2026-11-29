@@ -234,7 +234,7 @@ export default {
       sourceIdPlaceholder: '来源 ID，例如 home',
       sourceLabelPlaceholder: '显示名称',
       navidromeUrlPlaceholder: '服务器地址，例如 https://music.example.com',
-      navidromeHostPlaceholder: '服务器域名或 IP，例如 squidify.org',
+      navidromeHostPlaceholder: '服务器域名或 IP，例如 music.example.com',
       navidromePortPlaceholder: '端口',
       navidromeUsernamePlaceholder: '用户名',
       navidromePasswordPlaceholder: '密码',
@@ -503,7 +503,6 @@ export default {
     youtube: 'YouTube',
     qq: 'QQ 音乐',
     soundcloud: 'SoundCloud',
-    squidify: 'Squidify',
     navidrome: 'Navidrome',
     local: '本地'
   }

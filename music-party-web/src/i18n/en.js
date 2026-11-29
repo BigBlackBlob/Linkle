@@ -234,7 +234,7 @@ export default {
       sourceIdPlaceholder: 'Source ID, e.g. home',
       sourceLabelPlaceholder: 'Display name',
       navidromeUrlPlaceholder: 'Server URL, e.g. https://music.example.com',
-      navidromeHostPlaceholder: 'Server host or IP, e.g. squidify.org',
+      navidromeHostPlaceholder: 'Server host or IP, e.g. music.example.com',
       navidromePortPlaceholder: 'Port',
       navidromeUsernamePlaceholder: 'Username',
       navidromePasswordPlaceholder: 'Password',
@@ -504,7 +504,6 @@ export default {
     youtube: 'YouTube',
     qq: 'QQ Music',
     soundcloud: 'SoundCloud',
-    squidify: 'Squidify',
     navidrome: 'Navidrome',
     local: 'Local'
   }

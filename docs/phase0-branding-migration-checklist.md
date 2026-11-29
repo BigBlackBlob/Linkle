@@ -383,7 +383,6 @@ github.com/BigBlackBlob/MusicParty/backend-go/...
 |---|---|---|
 | `README.md` | 13 | 标题 `# MusicParty NRT`（中英各一次）、CI 徽章 URL、clone URL、镜像路径、目录说明 |
 | `docs/navidrome-rclone.md` | 12 | Navidrome 运维文档 |
-| `docs/spotify-embed-playback-plan.md` | 14 | Spotify 播放方案 |
 | `DESIGN.md` | 5 | 设计文档 |
 | `backend-go/deploy/README.md` | 5 | 部署文档 |
 | `backend-go/README.md` | 4 | 后端说明 |
@@ -393,7 +392,7 @@ github.com/BigBlackBlob/MusicParty/backend-go/...
 | `ROADMAP.md` | 2 | 路线图 |
 | `music-party-web/README.md` | 2 | 前端说明 |
 | `docs/java-retirement.md` / `docs/migration-archive-summary.md` | 1 each | 历史归档文档 |
-| `qq-music-sidecar/README.md` / `tools/spotify-probe/README.md` | 1 each | 工具说明 |
+| `qq-music-sidecar/README.md` | 1 | 工具说明 |
 | `.claude/plan.md` | 1 | 内部计划 |
 | `.impeccable/critique/2026-11-09T02-39-09Z__music-party-web-src.md` | 1 | 设计评审存档 |
 | `.superpowers/sdd/task-{1..8}-brief.md` / `task-6-report.md` | ~39 | **历史任务存档** |
@@ -549,7 +548,6 @@ go test ./internal/contractspec ./integration
 |---|---|---|
 | `README.md` | 13 | 标题 `# MusicParty NRT`（中英各一处） |
 | `docs/navidrome-rclone.md` | 12 | |
-| `docs/spotify-embed-playback-plan.md` | 14 | |
 | `DESIGN.md` | 5 | |
 | `backend-go/deploy/README.md` | 5 | |
 | `backend-go/README.md` | 4 | |
@@ -559,7 +557,7 @@ go test ./internal/contractspec ./integration
 | `ROADMAP.md` | 2 | |
 | `music-party-web/README.md` | 2 | |
 | `docs/java-retirement.md` / `docs/migration-archive-summary.md` | 1 each | 历史归档，酌情 |
-| `qq-music-sidecar/README.md` / `tools/spotify-probe/README.md` | 1 each | |
+| `qq-music-sidecar/README.md` | 1 | |
 
 **不改**（历史存档，改写会失真）：
 

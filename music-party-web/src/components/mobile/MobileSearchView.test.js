@@ -12,7 +12,6 @@ const mockPlatforms = ref([
   { id: 'youtube', label: 'YouTube', supportsAlbumSearch: false, subsonic: false },
   { id: 'soundcloud', label: 'SoundCloud', supportsAlbumSearch: false, subsonic: false },
   { id: 'qq', label: 'QQ Music', supportsAlbumSearch: false, subsonic: false },
-  { id: 'squidify', label: 'Squidify', supportsAlbumSearch: true, subsonic: false },
   { id: 'local', label: 'Local', supportsAlbumSearch: false, subsonic: false },
   { id: 'navidrome', label: 'Navidrome', supportsAlbumSearch: true, subsonic: true },
   { id: 'subsonic-home', label: 'Home NAS', supportsAlbumSearch: true, subsonic: true }
@@ -147,7 +146,7 @@ describe('MobileSearchView source capsule rail & grouped drawer', () => {
     await nextTick();
 
     const trigger = root.querySelector('[data-testid="source-drawer-trigger"]');
-    expect(trigger?.textContent?.trim()).toBe('全部 (9)');
+    expect(trigger?.textContent?.trim()).toBe('全部 (8)');
 
     trigger?.click();
     await nextTick();
@@ -162,7 +161,7 @@ describe('MobileSearchView source capsule rail & grouped drawer', () => {
 
     const streamingButtons = streamingGroup?.querySelectorAll('[data-drawer-platform-id]') ?? [];
     const selfHostedButtons = selfHostedGroup?.querySelectorAll('[data-drawer-platform-id]') ?? [];
-    expect(streamingButtons).toHaveLength(6);
+    expect(streamingButtons).toHaveLength(5);
     expect(selfHostedButtons).toHaveLength(3);
 
     const customSubsonicBtn = selfHostedGroup?.querySelector('[data-drawer-platform-id="subsonic-home"]');

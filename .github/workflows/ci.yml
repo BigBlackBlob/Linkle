@@ -230,7 +230,6 @@ jobs:
           NETEASE_API_URL: http://127.0.0.1:9
           YOUTUBE_ENABLED: 'false'
           NAVIDROME_ENABLED: 'false'
-          SQUIDIFY_ENABLED: 'false'
           E2E_BASE_URL: http://127.0.0.1:18081
           UPDATE_VISUAL_BASELINES: ${{ inputs.update_visual_baselines && 'true' || 'false' }}
         run: |
@@ -343,7 +342,6 @@ jobs:
             -e ROOM_ACCESS_TOKEN_SECRET=ci-room-access-secret-32-bytes \
             -e YOUTUBE_ENABLED=false \
             -e NAVIDROME_ENABLED=false \
-            -e SQUIDIFY_ENABLED=false \
             "$image_ref"
           trap 'docker rm -f musicparty-ci-smoke >/dev/null 2>&1 || true' EXIT
           for _ in {1..30}; do

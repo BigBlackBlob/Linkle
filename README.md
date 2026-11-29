@@ -242,7 +242,9 @@ Netease / Bilibili / YouTube / SoundCloud / Local / Subsonic
 
 ## License
 
-上游项目说明为 MIT License，但当前仓库根目录尚未包含独立 `LICENSE` 文件。在补齐许可证文件前，请不要把 README 中的说明视为完整的法律授权文本。
+本项目以 MIT License 发布，许可证全文见仓库根目录的 [`LICENSE`](LICENSE)。
+
+上游 `PluvIIter/MusicParty` 与 `EveElseIf/MusicParty` 均未提供 `LICENSE` 文件，仅在 README 中声明 MIT；本仓库补齐了许可证全文以满足 MIT 的署名义务。血缘链与各部分归属的完整说明见 [`NOTICE`](NOTICE)。
 
 ---
 
@@ -484,4 +486,6 @@ The current maintenance branch is `NRT-Base`. The Java backend, Maven build, and
 
 ## License
 
-The upstream project states that it is licensed under the MIT License, but this repository currently has no separate root `LICENSE` file. Until one is added, do not treat this README statement as a complete legal grant.
+This project is released under the MIT License. The full license text is in [`LICENSE`](LICENSE) at the repository root.
+
+The upstream repositories `PluvIIter/MusicParty` and `EveElseIf/MusicParty` shipped no `LICENSE` file and only stated MIT in their READMEs. This repository adds the missing license text to satisfy the MIT attribution requirement. The full lineage and the attribution of each part are documented in [`NOTICE`](NOTICE).

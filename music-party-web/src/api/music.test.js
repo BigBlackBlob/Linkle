@@ -32,9 +32,9 @@ describe('musicApi album endpoints', () => {
         }
     });
 
-    musicApi.searchAlbums('subsonic-squidify', 'blue', 'room-1');
+    musicApi.searchAlbums('subsonic-home', 'blue', 'room-1');
 
-    expect(get).toHaveBeenLastCalledWith('/api/album/search/subsonic-squidify', {
+    expect(get).toHaveBeenLastCalledWith('/api/album/search/subsonic-home', {
         params: {
             keyword: 'blue',
             roomId: 'room-1'
@@ -60,9 +60,9 @@ describe('musicApi album endpoints', () => {
         }
     });
 
-    musicApi.getAlbumSongs('subsonic-squidify', 'album-1', 'room-1');
+    musicApi.getAlbumSongs('subsonic-home', 'album-1', 'room-1');
 
-    expect(get).toHaveBeenLastCalledWith('/api/album/songs/subsonic-squidify/album-1', {
+    expect(get).toHaveBeenLastCalledWith('/api/album/songs/subsonic-home/album-1', {
         params: {
             roomId: 'room-1'
         }

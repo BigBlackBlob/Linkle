@@ -133,8 +133,7 @@ try {
     ROOM_ACCESS_TOKEN_SECRET: 'reliability-isolated-room-secret-32-bytes',
     NETEASE_API_URL: 'http://127.0.0.1:9',
     YOUTUBE_ENABLED: 'false',
-    NAVIDROME_ENABLED: 'false',
-    SQUIDIFY_ENABLED: 'false'
+    NAVIDROME_ENABLED: 'false'
   }
   server = spawn(serverPath, [], { cwd: backendRoot, env: serverEnv, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
   server.stdout.pipe(serverOut)
