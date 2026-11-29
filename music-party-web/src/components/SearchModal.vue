@@ -69,6 +69,10 @@
                 :style="tabIndicatorStyle"
               />
             </div>
+
+            <div v-if="platformSupportsVideo(platform)" class="mt-3 flex justify-end">
+              <StreamModeToggle />
+            </div>
           </div>
 
           <!-- Main Results Area -->
@@ -281,6 +285,8 @@ import { useSearchLogic } from '../composables/useSearchLogic';
 import { useToast } from '../composables/useToast';
 import { DialogRoot, DialogPortal, DialogOverlay, DialogContent } from 'reka-ui';
 import CoverImage from './CoverImage.vue';
+import StreamModeToggle from './ui/StreamModeToggle.vue';
+import { platformSupportsVideo } from '../domains/playback/streamPreference';
 import {
   addAlbumSelections,
   clearAlbumSelections,

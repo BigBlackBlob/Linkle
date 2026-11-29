@@ -625,6 +625,9 @@
             },
             "platform": {
               "type": "string"
+            },
+            "preferredStream": {
+              "type": "string"
             }
           },
           "required": [
@@ -673,6 +676,9 @@
             },
             "playlistId": {
               "type": "string"
+            },
+            "preferredStream": {
+              "type": "string"
             }
           },
           "required": [
@@ -717,6 +723,9 @@
               "type": "string"
             },
             "playlistId": {
+              "type": "string"
+            },
+            "preferredStream": {
               "type": "string"
             }
           },

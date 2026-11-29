@@ -76,7 +76,9 @@ func validateQueuePayload(kind string, raw json.RawMessage) error {
 			return realtime.ErrMutationInvalid
 		}
 	}
-	if kind == "enqueue" {
+	// The stream intent is optional on every enqueue kind. It only selects the
+	// playback engine, so an omitted value keeps the legacy behaviour.
+	if kind == "enqueue" || kind == "enqueue.playlist" || kind == "enqueue.album" {
 		if rawPreferredStream, exists := fields["preferredStream"]; exists {
 			var preferredStream string
 			if json.Unmarshal(rawPreferredStream, &preferredStream) != nil ||

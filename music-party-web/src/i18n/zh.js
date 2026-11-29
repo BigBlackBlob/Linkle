@@ -3,6 +3,13 @@ export default {
     lounge: 'Lounge',
     brand: 'Linkle'
   },
+  streamPreference: {
+    label: '播放模式',
+    audio: '听音频',
+    video: '看视频',
+    audioHint: '只播放音频',
+    videoHint: '边听边看视频画面'
+  },
   common: {
     close: '关闭',
     refresh: '刷新',

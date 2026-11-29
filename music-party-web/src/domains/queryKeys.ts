@@ -1,6 +1,7 @@
 export const queryKeys = {
   rooms: {
-    all: ['rooms'] as const
+    all: ['rooms'] as const,
+    list: (sessionEpoch: number) => ['rooms', 'list', sessionEpoch] as const
   },
   platforms: {
     byRoom: (roomId: string) => ['platforms', roomId] as const

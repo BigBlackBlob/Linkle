@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { isCancelledError } from '@tanstack/vue-query'
+import { isCancelledError, useQuery } from '@tanstack/vue-query'
 import { computed, ref, watch } from 'vue'
 import type { RoomSummary, RoomUpdateInput } from '../contracts/generated/models'
 import { roomApi } from '../api/rooms'
@@ -36,11 +36,17 @@ const loungeFallback: RoomSummary = {
 }
 
 export const useRoomStore = defineStore('room', () => {
-  const cacheRevision = ref(0)
-  queryClient.getQueryCache().subscribe(() => { cacheRevision.value += 1 })
+  const user = useUserStore()
+  // Vue Query owns the room list; this observer only exposes it. The key follows the
+  // session epoch so a cache clear on identity change rebinds the observer.
+  const roomsKey = computed(() => queryKeys.rooms.list(user.sessionEpoch))
+  const roomsQuery = useQuery(computed(() => ({
+    queryKey: roomsKey.value,
+    queryFn: ({ signal }: { signal: AbortSignal }) => roomApi.list(signal),
+    enabled: false
+  })), queryClient)
   const rooms = computed(() => {
-    cacheRevision.value
-    const cached = queryClient.getQueryData<RoomSummary[]>(queryKeys.rooms.all)
+    const cached = roomsQuery.data.value
     return cached?.length ? cached : [loungeFallback]
   })
   const currentRoomId = ref(localStorage.getItem(STORAGE_KEYS.ROOM_ID) || DEFAULT_ROOM_ID)
@@ -48,7 +54,6 @@ export const useRoomStore = defineStore('room', () => {
   const isLoading = ref(false)
   const createError = ref('')
 
-  const user = useUserStore()
   // Identity changes clear the query cache; reload access flags for the new session.
   watch(() => [user.status, user.publicId, user.role], () => {
     if (user.isSignedIn) void fetchRooms().catch(error => console.warn('Failed to reload rooms after sign-in', error))
@@ -60,7 +65,7 @@ export const useRoomStore = defineStore('room', () => {
     isLoading.value = true
     try {
       const data = await queryClient.fetchQuery({
-        queryKey: queryKeys.rooms.all,
+        queryKey: roomsKey.value,
         queryFn: ({ signal: querySignal }) => roomApi.list(signal ?? querySignal),
         staleTime: 0
       })
@@ -76,7 +81,7 @@ export const useRoomStore = defineStore('room', () => {
 
   function setRooms(nextRooms: RoomSummary[]): void {
     const normalized = nextRooms.length ? nextRooms : [loungeFallback]
-    queryClient.setQueryData(queryKeys.rooms.all, normalized)
+    queryClient.setQueryData(roomsKey.value, normalized)
     ensureCurrentRoom(normalized)
   }
 
@@ -108,7 +113,7 @@ export const useRoomStore = defineStore('room', () => {
   const isPrivateRoom = (roomId: string) => Boolean(findRoom(roomId)?.privateRoom)
 
   function setRoomAccessGranted(roomId: string, granted: boolean): void {
-    queryClient.setQueryData<RoomSummary[]>(queryKeys.rooms.all, (current = [loungeFallback]) => current.map((room) =>
+    queryClient.setQueryData<RoomSummary[]>(roomsKey.value, (current = [loungeFallback]) => current.map((room) =>
       room.roomId === (roomId || DEFAULT_ROOM_ID) ? { ...room, accessGranted: granted } : room))
   }
 

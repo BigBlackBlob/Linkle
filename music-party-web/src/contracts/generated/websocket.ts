@@ -12,9 +12,9 @@ export interface ControlTogglePauseClientEnvelope { type: "control.toggle-pause"
 export interface ControlToggleShuffleClientEnvelope { type: "control.toggle-shuffle"; requestId?: string | null; roomId?: string | null; payload: { idempotencyScopeId?: string; mutationId?: string; } }
 export interface ControlUnlikeClientEnvelope { type: "control.unlike"; requestId?: string | null; roomId?: string | null; payload: { expectedPlayEpoch?: number; idempotencyScopeId?: string; mutationId?: string; } }
 export interface EnqueueClientEnvelope { type: "enqueue"; requestId?: string | null; roomId?: string | null; payload: { musicId: string; mutationId: string; platform: string; preferredStream?: string; } }
-export interface EnqueueAlbumClientEnvelope { type: "enqueue.album"; requestId?: string | null; roomId?: string | null; payload: { albumId: string; mutationId: string; platform: string; } }
-export interface EnqueuePlaylistClientEnvelope { type: "enqueue.playlist"; requestId?: string | null; roomId?: string | null; payload: { mutationId: string; platform: string; playlistId: string; } }
-export interface EnqueueRoomPlaylistClientEnvelope { type: "enqueue.room-playlist"; requestId?: string | null; roomId?: string | null; payload: { mutationId: string; playlistId: string; } }
+export interface EnqueueAlbumClientEnvelope { type: "enqueue.album"; requestId?: string | null; roomId?: string | null; payload: { albumId: string; mutationId: string; platform: string; preferredStream?: string; } }
+export interface EnqueuePlaylistClientEnvelope { type: "enqueue.playlist"; requestId?: string | null; roomId?: string | null; payload: { mutationId: string; platform: string; playlistId: string; preferredStream?: string; } }
+export interface EnqueueRoomPlaylistClientEnvelope { type: "enqueue.room-playlist"; requestId?: string | null; roomId?: string | null; payload: { mutationId: string; playlistId: string; preferredStream?: string; } }
 export interface HistoryListClientEnvelope { type: "history.list"; requestId?: string | null; roomId?: string | null; payload: { limit?: number; offset?: number; } }
 export interface PlayerResyncClientEnvelope { type: "player.resync"; requestId?: string | null; roomId?: string | null; payload: { } }
 export interface PlaybackStartedClientEnvelope { type: "playback.started"; requestId?: string | null; roomId?: string | null; payload: { clientTime: number; durationMs: number; playEpoch: number; positionMs: number; queueId: string; } }

@@ -8,6 +8,7 @@ import { applyQueueReorder } from '../../utils/queueReorder'
 import { realtimeClient } from '../../transport/realtimeClient'
 import { useUserStore } from '../../stores/user'
 import { useLikedSongsStore } from '../playback/likedSongs'
+import { useStreamPreferenceStore } from '../playback/streamPreference'
 import { useRealtimeConnectionStore } from './realtimeConnectionStore'
 import { useRoomCommandBus, type QueueMutationKind } from './roomCommandBus'
 import { useRoomRuntimeStore } from './roomRuntimeStore'
@@ -27,6 +28,7 @@ export const useRoomCommandStore = defineStore('room-commands', () => {
   const mutationBus = useRoomCommandBus()
   const user = useUserStore()
   const likedSongs = useLikedSongsStore()
+  const streamPreference = useStreamPreferenceStore()
   const { queue } = storeToRefs(runtime)
   const { connected, canOperate, lastResyncSentAt } = storeToRefs(connection)
   const lastControlTime = ref(0)
@@ -40,6 +42,13 @@ export const useRoomCommandStore = defineStore('room-commands', () => {
 
   function notifyFailure(message: string, type: 'warning' | 'error' = 'warning'): void {
     useToast().show({ title: '操作未生效', message, type, duration: 2200 })
+  }
+
+  // Spreading the resolved intent keeps the field absent when the platform has
+  // no video rendition, so the server keeps its legacy behaviour.
+  function streamIntent(platform: string): { preferredStream?: string } {
+    const resolved = streamPreference.resolvePreferredStream(platform)
+    return resolved ? { preferredStream: resolved } : {}
   }
 
   function requireAuth(): boolean {
@@ -435,10 +444,24 @@ export const useRoomCommandStore = defineStore('room-commands', () => {
     return true
   }
 
-  const enqueue = (platform: string, musicId: string): boolean => sendEnqueue('enqueue', mutationId => ({ type: 'enqueue', payload: { platform, musicId, mutationId } }))
-  const enqueuePlaylist = (platform: string, playlistId: string): boolean => sendEnqueue('enqueue-playlist', mutationId => ({ type: 'enqueue.playlist', payload: { platform, playlistId, mutationId } }))
-  const enqueueAlbum = (platform: string, albumId: string): boolean => sendEnqueue('enqueue-album', mutationId => ({ type: 'enqueue.album', payload: { platform, albumId, mutationId } }))
-  const enqueueRoomPlaylist = (playlistId: string): boolean => sendEnqueue('enqueue-room-playlist', mutationId => ({ type: 'enqueue.room-playlist', payload: { playlistId, mutationId } }))
+  // The stream intent travels with the enqueue so the runtime can pick the
+  // playback engine. It is omitted for platforms without a video rendition.
+  const enqueue = (platform: string, musicId: string): boolean => sendEnqueue('enqueue', mutationId => ({
+    type: 'enqueue',
+    payload: { platform, musicId, mutationId, ...streamIntent(platform) },
+  }))
+  const enqueuePlaylist = (platform: string, playlistId: string): boolean => sendEnqueue('enqueue-playlist', mutationId => ({
+    type: 'enqueue.playlist',
+    payload: { platform, playlistId, mutationId, ...streamIntent(platform) },
+  }))
+  const enqueueAlbum = (platform: string, albumId: string): boolean => sendEnqueue('enqueue-album', mutationId => ({
+    type: 'enqueue.album',
+    payload: { platform, albumId, mutationId, ...streamIntent(platform) },
+  }))
+  const enqueueRoomPlaylist = (playlistId: string): boolean => sendEnqueue('enqueue-room-playlist', mutationId => ({
+    type: 'enqueue.room-playlist',
+    payload: { playlistId, mutationId },
+  }))
 
   function sendQueueMutation(
     kind: Extract<QueueMutationKind, 'top' | 'remove' | 'batch-top' | 'batch-remove'>,

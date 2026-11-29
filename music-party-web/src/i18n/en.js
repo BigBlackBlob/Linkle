@@ -3,6 +3,13 @@ export default {
     lounge: 'Lounge',
     brand: 'Linkle'
   },
+  streamPreference: {
+    label: 'Playback mode',
+    audio: 'Audio',
+    video: 'Video',
+    audioHint: 'Listen to the audio only',
+    videoHint: 'Watch the video alongside the audio'
+  },
   common: {
     close: 'Close',
     refresh: 'Refresh',
