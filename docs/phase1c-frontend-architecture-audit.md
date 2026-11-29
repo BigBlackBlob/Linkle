@@ -1,0 +1,296 @@
+# Phase 1-C 前端架构边界审计
+
+**审计日期**：2026-11-29
+**审计范围**：`music-party-web/`（Vue 3 前端）
+**基准文档**：`docs/go-first-frontend.md`
+**性质**：只读审计。本轮**未修改任何产品代码**，未创建 PR。
+
+---
+
+## 0. 执行摘要
+
+### 0.1 核心结论：P1-C 的任务名与仓库实际状态不符
+
+`phase1-media-source-abstraction-plan.md` 把 P1-C 写作「前端：Vue 重写」。但本仓库的
+`music-party-web/` **早已是 Vue 3 应用**（Vue 3 + Vite + Pinia + TanStack Vue Query），
+不存在 React → Vue 的迁移余量。
+
+审计复核了 `temp-html/phase1-c-preparation.html`（2026-11-25 的前期审计）的结论，
+**该结论仍然成立**：
+
+> 不能按「从 React 新建或迁移到 Vue」直接开工。先把 P1-C 的名称与完成标准对齐到现有代码，
+> 避免重复重写。
+
+### 0.2 本轮做了什么
+
+按「架构收尾」范围执行**只读审计**，逐条核对 `go-first-frontend.md` 的七条边界，
+产出带代码证据的符合性判定与缺口清单。**未改动任何产品代码。**
+
+### 0.3 审计结论速览
+
+| 边界 | 判定 | 说明 |
+|---|---|---|
+| HTTP 单一入口 | ✅ 符合 | 仅 `transport/httpClient.ts` 使用 axios |
+| WebSocket 单一入口 | ✅ 符合 | 仅 `transport/realtimeClient.ts` 构造 socket |
+| 生成契约唯一来源 | ✅ 符合 | `contractgen -check` 14 files verified，36 处消费方全部从 `contracts/generated` 导入 |
+| 会话与权限 | ✅ 符合 | 仅 HttpOnly Cookie，无 token 兼容代码 |
+| Vue Query / Pinia 分工 | ⚠️ **1 处缺口** | `useLikedSongsStore` 持有服务端资源的 Pinia 副本 |
+| 实时播放职责分离 | ✅ 符合 | runtime / command / audio / coordinator 四者边界清晰 |
+| 视觉语言约束 | ✅ 未越界 | 本轮无 UI 改动 |
+
+---
+
+## 1. 逐条边界核对
+
+### 1.1 HTTP 边界 ✅
+
+`go-first-frontend.md`：「`src/transport/httpClient.ts`：Cookie session、CSRF、超时、取消和 `APIError`。」
+
+| 检查 | 结果 |
+|---|---|
+| `axios` 的引用点 | 仅 `src/transport/httpClient.ts`（`axios.create` + CSRF 拦截器 + `APIError` 归一） |
+| 裸 `fetch(` | 仅 1 处：`composables/useAudio.js:452` |
+| 其他 HTTP 客户端 | 无 |
+
+**关于唯一的裸 `fetch`**：它探测媒体流的 HTTP 状态码以区分 `stream-trial-only` /
+`stream-unavailable`。代码注释已说明动机：
+
+```js
+// Media elements do not expose an HTTP status/body. Probe only after a
+// real media error, cancel the body, and ignore results for old epochs.
+```
+
+这不是 HTTP 资源访问，而是媒体元素的错误诊断，且刻意绕开 API 错误信封（媒体流返回的是
+字节流而非 JSON 信封）。**判定为合理例外，不需整改。**
+
+### 1.2 WebSocket 边界 ✅
+
+`go-first-frontend.md`：「`src/transport/realtimeClient.ts`：唯一的 WebSocket 连接与发送入口。」
+
+| 检查 | 结果 |
+|---|---|
+| `new WebSocket(` | 仅 `src/transport/realtimeClient.ts:90` |
+| `realtimeClient.send` 的调用方 | `domains/realtime/*`、`services/socketHandler.ts`、`stores/chat.ts`、`stores/room.ts`、`composables/useAudioPlayerAdapter.ts` —— 全部经由导出的单例 |
+
+无旁路发送实现。
+
+### 1.3 生成契约边界 ✅
+
+| 检查 | 命令/位置 | 结果 |
+|---|---|---|
+| 契约漂移 | `go run ./cmd/contractgen -check -repo ..` | ✅ `contract assets verified: 14 files` |
+| 前端类型来源 | `src/contracts/generated/{models,websocket}.ts` | 36 处消费方全部从此导入 |
+| 逆向推导 | 在 `src/` 下搜索 `contracts/generated` | 无手写副本 |
+
+### 1.4 会话与权限边界 ✅
+
+| 要求 | 实际 |
+|---|---|
+| 仅 HttpOnly Cookie | `httpClient` 使用 `withCredentials: true`；`src/transport/` 下无 token 读写 |
+| 无旧 payload 兼容代码 | `src/preferences/legacyStorage.ts` 只做**删除**过时 key（9 个），不读旧结构 |
+| 按 capability 决定 UI | `stores/user.ts` 的 `capabilities` / `capabilitiesForRoom()`；`App.vue` 用 `canManageRoom(room)` |
+
+`legacyStorage.ts` 的存在恰好是「不写兼容代码」的正面证据：过时键被清理而非解析。
+
+### 1.5 Vue Query / Pinia 分工 ⚠️ 1 处缺口
+
+`go-first-frontend.md`：
+> Pinia：会话、当前房间上下文、实时房间快照、命令、音频和本地偏好；**不得复制 Vue Query 的服务端缓存**。
+
+逐个 store 核对结果：
+
+| Store | 服务端资源持有方式 | 判定 |
+|---|---|---|
+| `stores/room.ts` | `useQuery` + `queryClient.setQueryData` | ✅ 符合 |
+| `stores/roomPlaylists.ts` | `useQuery`（`listQuery.data.value`） | ✅ 符合 |
+| `stores/userPlaylists.ts` | `useQuery`（`listQuery.data.value`） | ✅ 符合 |
+| `stores/chat.ts` | WebSocket 推送的实时消息 | ✅ 符合（非 HTTP 资源） |
+| `stores/user.ts` | WebSocket `user.me` 推送的会话 | ✅ 符合（会话，非 HTTP 资源） |
+| `domains/playback/lyrics.ts` | HTTP 资源，但有独立的 10 条 LRU 缓存 | ⚠️ 边界模糊，见 §2.1 |
+| **`domains/playback/likedSongs.ts`** | **HTTP 资源直接存进 Pinia `tracks` ref** | ❌ **违规** |
+
+#### ❌ 缺口 1：`useLikedSongsStore` 复制了服务端资源
+
+`personalPlaylistsApi.likedSongs()` 是一个 HTTP 服务端资源（个人点赞歌单），
+但 `domains/playback/likedSongs.ts` 把它存进 Pinia：
+
+```ts
+export const useLikedSongsStore = defineStore('liked-songs', () => {
+  const tracks = ref<LikedSongTrack[]>([])   // ← 服务端资源的 Pinia 副本
+  ...
+  const loaded = await personalPlaylistsApi.likedSongs()
+  if (version === loadVersion) tracks.value = [...loaded].reverse()
+```
+
+而 `src/domains/queryKeys.ts` 里**没有任何 liked 相关的 query key**——即该资源完全不在
+Vue Query 的管辖范围内。
+
+**性质**：违反「Pinia 不得复制 Vue Query 的服务端缓存」。同时该 store 自行实现了
+`pending` 乐观更新 map、`loadVersion` 版本号、`generation` 世代控制——这些机制
+Vue Query 的 `queryClient.setQueryData` + `invalidateQueries` 已经提供。
+
+**修复方向（后续项，本轮不做）**：
+1. 在 `queryKeys.ts` 增加 `playlists.liked(publicId)`
+2. 用 `useQuery` 持有列表数据
+3. 乐观更新改用 `queryClient.setQueryData` + `invalidateQueries`
+4. 保留 `stageLike` / `toggle` 的**语义**（房间控制与服务端点赞的双通道），
+   只替换数据存放方式
+
+#### ⚠️ 边界模糊项：歌词缓存
+
+`domains/playback/lyrics.ts` 用一个 `Map` 缓存 10 条歌词详情（服务端资源）。
+它没有走 Vue Query。
+
+**判定**：边界模糊，但**不作为违规处理**。理由：歌词是**按曲目即取即用**的流式请求，
+缓存目的是避免同一首歌反复请求，而非提供可复用的服务端资源视图；且带独立的
+`requestId` 竞态保护。改成 Vue Query 会把「单曲歌词」塞进全局资源缓存，
+反而模糊了「服务端资源」与「曲目附属数据」的分界。
+
+**建议**：在 `go-first-frontend.md` 中补一条明确「曲目附属数据（歌词、封面主题色）
+不属于 Vue Query 管辖范围」，把这条边界写死，避免后续 agent 反复争论。
+
+### 1.6 实时播放职责分离 ✅
+
+`go-first-frontend.md` 要求四者分离：
+
+| 职责 | 实现 | 判定 |
+|---|---|---|
+| 服务端权威播放状态与版本 | `domains/realtime/roomRuntimeStore.ts` | ✅ |
+| mutation ID、ack/nack、超时、回滚、resync | `domains/realtime/roomCommandStore.ts` | ✅ |
+| 浏览器本地音频状态 | `domains/playback/audioPlaybackStore.ts` | ✅ |
+| 房间连接、心跳、重连、可见性恢复、房间切换 | `domains/realtime/roomRealtimeCoordinator.ts` | ✅ |
+
+**验证要点**：
+- `roomStateSynchronizer.ts` 的 `syncState()` 全部写入 `runtime`，不自行持有播放状态
+- `audioPlaybackStore` 只存 `isBuffering` / `bufferedMs` / `isErrorState` / `forceNextSyncSeek` 等本地量
+- `roomCommandStore` 持有 mutation 生命周期，且 `resetQueueGeneration()` 与
+  `idempotencyScopeId` 绑定
+
+### 1.7 视觉语言约束 ✅
+
+本轮为只读审计，无任何 UI 改动。视觉基线（Playwright）未触碰。
+
+---
+
+## 2. 遗留代码与迁移缺口
+
+### 2.1 死代码（有明确证据）
+
+| 文件 | 证据 | 建议 |
+|---|---|---|
+| `components/HelloWorld.vue` | 全仓仅自引用；无入口引用 | 删除 |
+| `pages/DevPreview.vue` | 全仓仅自引用；无路由（应用无 vue-router） | 删除 |
+| `components/SearchRedesign.vue` | 仅被死代码 `DevPreview.vue` 引用；内容是**硬编码假数据**（"Neon Signal" / "Digital Chain"）、无交互 | 删除 |
+| `composables/usePlaylistLogic.js` | 无任何生产代码引用，仅文件自身存在 | 删除 |
+| `logic/AudioVisualizer.js` | 仅 `logic/AudioVisualizer.test.js` 引用，无生产引用 | 删除或接入 |
+
+> `SearchRedesign.vue` 是一份**静态设计稿**被误留在源码目录里。它不参与构建产物逻辑，
+> 但会污染组件清单、误导后续 agent 以为存在两个搜索实现。
+
+### 2.2 `services/socketHandler.ts` 的宽接口
+
+`services/socketHandler.ts` 通过 `SocketHandlerStores` 接口知道 **5 个 store 的内部方法**
+（`player` / `userStore` / `presence` / `chatStore` / `roomStore`），共 20+ 个可选回调。
+
+**判定**：可接受，但偏宽。理由：
+- 它的职责是**协议消息 → 领域 store 的路由表**，天然需要知道多个目标
+- 回调全是**可选**（`?`），未提供即不触发，不产生强制耦合
+- `roomRealtimeCoordinator.ts` 是唯一的组装点，耦合被限制在那一处
+
+**建议**：不作为本轮整改项。若后续要收窄，可把「路由表」改为「显式的 handler 注册表」，
+但收益小于改动成本。**记入后续项，不作为缺口。**
+
+### 2.3 JS → TS 迁移缺口
+
+仓库已向 TS 迁移（`domains/` 全 TS、`transport/` 全 TS、`api/` 全 TS），
+`stores/` 与 `composables/` 仍有 JS：
+
+| 文件 | 引用方 | 备注 |
+|---|---|---|
+| `composables/useAudio.js` | 仅 `components/NativeAudioPlayerAdapter.vue` | 23.4 KB，**唯一的遗留播放引擎** |
+| `stores/ui.js` | 多个组件 | 18 KB，视觉/音量/主题状态 |
+| `stores/layout.js` | 7 个布局组件 | 模块布局状态 |
+| `stores/toast.js` | 全局 | 小 |
+| `composables/useSearchLogic.js` | `SearchModal.vue` + `MobileSearchView.vue` | 双端共用搜索逻辑 |
+| `composables/useVirtualQueue.js` / `useQueueSelection.js` | 队列视图 | 虚拟滚动 / 选择 |
+| `composables/useShortcuts.js` / `useToast.js` | | |
+| `utils/*.js`（10 个） | | `format` / `parser` / `selection` / `safeJsonStorage` 等纯函数 |
+| `i18n/*.js`、`constants/keys.js`、`layouts/moduleManifest.js`、`domains/playlists/playlistSort.js` | | 数据/配置，非逻辑 |
+
+**建议的迁移优先级**：
+
+1. **`composables/useAudio.js` → `useAudioEngine.ts`**
+   这是最有价值的一项。P1-D 刚把 YouTube 引擎抽成 TS 的 `useYouTubeIframeEngine.ts`，
+   原生音频引擎却仍是 23 KB 的 JS。这导致两套播放引擎**没有共同的类型边界**，
+   而 `useAudioPlayerAdapter.ts` 正是它们的公共适配面——这个适配面是 TS 的，
+   它的两个实现却是 JS 与 TS 混合，类型检查对 JS 侧完全失效
+   （`tsconfig.app.json` 的 `allowJs: true` + `checkJs: false`）。
+
+2. `stores/ui.js` → `ui.ts`
+3. `composables/useSearchLogic.js` → `useSearchLogic.ts`
+4. 其余按调用面大小依次处理
+
+> 注意 `tsconfig.app.json` 设置了 `"allowJs": true, "checkJs": false`，
+> 意味着 **JS 文件里的类型错误不会被 `vue-tsc` 发现**。迁移到 TS 是唯一能恢复类型检查的手段。
+
+---
+
+## 3. P1-C 的建议定义
+
+基于本次审计，P1-C 建议**重新定义为**：
+
+> **确认并收尾前端迁移，使现有 Vue 应用满足 Go-first 边界，并为 P1-D 提供稳定接入点。**
+
+在这个定义下，剩余工作按优先级：
+
+| 优先级 | 工作项 | 类型 | 依据 |
+|---|---|---|---|
+| P0 | `useLikedSongsStore` 迁入 Vue Query | 边界整改 | §1.5 缺口 1 |
+| P0 | 删除死代码（5 个文件） | 清理 | §2.1 |
+| P1 | `useAudio.js` → `useAudioEngine.ts` | TS 迁移 | §2.3 |
+| P1 | `stores/ui.js` → `ui.ts` | TS 迁移 | §2.3 |
+| P2 | `go-first-frontend.md` 补「曲目附属数据」边界 | 文档 | §1.5 边界模糊项 |
+| P2 | `searchService` / `playlistService` 的 `fetchQuery` 封装统一 | 结构 | 分散在多个 domain |
+| P3 | `socketHandler.ts` 宽接口收窄 | 结构 | §2.2（收益小于成本） |
+
+**不在 P1-C 范围内**（已在 P1-D 完成或另有归属）：
+
+- 媒体播放 UI、视频适配器、音视频切换 → **P1-D 已完成**（见 `phase1d-completion-and-next-steps.md`）
+- MKV 播放器移植 → P1-E
+- 视觉改版 → 需单独审批，`go-first-frontend.md` 明确禁止借重构改视觉语言
+- Go API / WebSocket 契约变更 → 需单独提出
+
+---
+
+## 4. 本轮验证记录
+
+| 检查 | 命令 | 结果 |
+|---|---|---|
+| 契约漂移 | `go run ./cmd/contractgen -check -repo ..` | ✅ `contract assets verified: 14 files` |
+| 前端类型 | `pnpm typecheck` | ✅ 通过（上一轮选项 C 后已跑通，本轮无代码改动） |
+| 前端 lint | `pnpm lint` | ✅ 0 errors / 11 warnings（全为既有） |
+| 前端单测 | `pnpm test:run` | ✅ 284 passed / 58 files |
+| Go 构建与测试 | `go build ./... && go test ./internal/realtime ./internal/httpapi ./internal/contractspec` | ✅ 全绿 |
+
+> 本轮未改动代码，故未重复执行全部前端门禁；上表前端结果引用自同日的选项 C 验证，
+> 契约与 Go 检查为本轮实跑。
+
+---
+
+## 5. 遗留清单（不在本轮，供后续 agent 接手）
+
+| # | 项 | 位置 | 类型 |
+|---|---|---|---|
+| 1 | `useLikedSongsStore` 绕过 Vue Query | `domains/playback/likedSongs.ts` | P0 边界整改 |
+| 2 | 死代码 5 个文件 | 见 §2.1 | P0 清理 |
+| 3 | `useAudio.js` → TS | `composables/useAudio.js` | P1 |
+| 4 | `stores/ui.js` → TS | `stores/ui.js` | P1 |
+| 5 | 歌词缓存边界未写死 | `docs/go-first-frontend.md` | P2 文档 |
+| 6 | `fetchQuery` 封装分散 | `domains/search`、`domains/playlists` | P2 结构 |
+| 7 | `socketHandler` 宽接口 | `services/socketHandler.ts` | P3 结构 |
+| 8 | `music-party-web/` 目录是否改名 | 仓库根 | 待决策（Phase 0 §11 决策 2） |
+| 9 | CI 静态检查钉住的 staticcheck v0.7.0 与 Go 1.27 不兼容 | `backend-go/ci/verify.ps1` | 工具链 |
+
+---
+
+*本审计由 Cursor 生成，基于 2026-11-29 `0bb4ce44` 的实际代码扫描（`music-party-web/` 140 个源文件、845 KB）。*

@@ -80,9 +80,15 @@ export type MediaSource =
 | **Phase 1-A** | 后端：模型抽象 | ✅ 完成 2026-11-25 | 新增 media domain、队列字段与契约 |
 | **Phase 1-B** | 后端：YouTube 音视频分离 | ✅ 完成 2026-11-25 | 意图落队列、运行时选引擎，视频意图不被音频缓存覆盖 |
 | **Phase 1-B2** | 前端：兜底 + 决策文档 | ✅ 完成 2026-11-25 | `video-embed` 走 YouTube embed 分派；设计决策已记录 |
-| **Phase 1-C** | 前端：Vue 重写 | ⏳ 待开始 | P1-B2 完成后可开始 |
+| **Phase 1-C** | 前端：架构边界审计 | ✅ 审计完成 2026-11-29 | 前端早已是 Vue 3，不存在 React→Vue 迁移；审计产出缺口清单，**代码整改待排期** |
 | **Phase 1-D** | 前端：播放器 + UI | ✅ 完成 2026-11-29 | 音视频切换 UI + 独立的 `VideoEmbedPlayerAdapter` / `NativeVideoPlayerAdapter` |
 | **Phase 1-E** | MKV 移植 | ⏳ 待开始 | 可与 P1-C 并行 |
+
+> **Phase 1-C 完成说明**：P1-C 原写作「前端：Vue 重写」，但审计确认前端早已是 Vue 3
+> （Vue 3 + Vite + Pinia + Vue Query），不存在 React → Vue 的迁移余量。P1-C 已重新定义为
+> 「确认并收尾前端迁移，使现有 Vue 应用满足 Go-first 边界」。本轮完成**只读审计**，
+> 七条边界中六条符合，发现 1 处真实缺口（`useLikedSongsStore` 绕过 Vue Query）
+> 与 5 个死代码文件。整改代码尚未实施，见 `docs/phase1c-frontend-architecture-audit.md`。
 
 > **Phase 1-D 完成说明**：P1-D 已落地（commit `0b997bb` + 结构对齐提交）。前端现在按
 > `playerType` 分派到五个独立引擎（`youtube-embed` / `video-embed` / `native-video` /
@@ -598,15 +604,17 @@ YouTube 是当前唯一支持视频嵌入的平台，`native-video`（直链视�
 
 ## 6. 与前端重写的协同
 
-前端将用 Vue 重写。建议的**契约先行**顺序：
+> ⚠️ **本节原写作「前端将用 Vue 重写」，已过时。** 2026-11-29 审计确认前端早已是 Vue 3，
+> 不存在 React → Vue 迁移。实际执行顺序如下：
 
 ```
-1. Phase 1 Step 1-3（后端 + 契约）先落地并稳定
-2. 前端重写基于稳定契约开发
-3. 前端重写完成后，Step 4-5 一次性补齐
+1. Phase 1 Step 1-3（后端 + 契约）先落地并稳定        ✅ 已完成
+2. 前端按 playerType 契约分派播放引擎                 ✅ 已完成（P1-D）
+3. 前端架构边界审计（Go-first 七条边界）             ✅ 已完成 2026-11-29
+4. 边界缺口整改 + JS→TS 迁移                         ⏳ 待排期
 ```
 
-这样前端重写不会踩到「契约还在变」的坑。
+这样前端工作不会踩到「契约还在变」的坑——契约在第 1 步后已冻结。
 
 ---
 
@@ -616,8 +624,8 @@ YouTube 是当前唯一支持视频嵌入的平台，`native-video`（直链视�
 |---|---|---|---|
 | **P1-A** | Step 1 + Step 2（`MediaSource` + PlayerType 枚举） | 无 | 纯增量，可立即做 |
 | **P1-B** | Step 3（YouTube 音频/视频二选一，后端） | P1-A | 需先定契约 |
-| **P1-C** | 前端重写（并行） | P1-B 稳定后 | 独立工作流 |
-| **P1-D** | Step 4（前端播放器） | P1-C | 并入重写 |
+| **P1-C** | 前端架构边界审计 + 整改 | P1-B 稳定后 | 已完成审计，整改待排期 |
+| **P1-D** | Step 4（前端播放器） | P1-C | ✅ 已完成 2026-11-29 |
 | **P1-E** | Step 5（MKV 移植） | P1-C | 可并行 |
 | **P1-F** | Step 6（访客只读 + 字幕） | P1-E | 可并行 |
 
