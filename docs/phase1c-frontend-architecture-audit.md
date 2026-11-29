@@ -34,7 +34,7 @@
 | WebSocket 单一入口 | ✅ 符合 | 仅 `transport/realtimeClient.ts` 构造 socket |
 | 生成契约唯一来源 | ✅ 符合 | `contractgen -check` 14 files verified，36 处消费方全部从 `contracts/generated` 导入 |
 | 会话与权限 | ✅ 符合 | 仅 HttpOnly Cookie，无 token 兼容代码 |
-| Vue Query / Pinia 分工 | ⚠️ **1 处缺口** | `useLikedSongsStore` 持有服务端资源的 Pinia 副本 |
+| Vue Query / Pinia 分工 | ✅ **已符合** | 缺口 1（`useLikedSongsStore`）已于 2026-11-29 整改，见 §1.5 |
 | 实时播放职责分离 | ✅ 符合 | runtime / command / audio / coordinator 四者边界清晰 |
 | 视觉语言约束 | ✅ 未越界 | 本轮无 UI 改动 |
 
@@ -135,6 +135,32 @@ Vue Query 的 `queryClient.setQueryData` + `invalidateQueries` 已经提供。
 3. 乐观更新改用 `queryClient.setQueryData` + `invalidateQueries`
 4. 保留 `stageLike` / `toggle` 的**语义**（房间控制与服务端点赞的双通道），
    只替换数据存放方式
+
+#### ✅ 缺口 1 已整改（2026-11-29）
+
+按上表执行完毕，实际落地方式与原设想有一处**刻意不同**：
+
+| 原设想 | 实际落地 | 原因 |
+|---|---|---|
+| `queryKeys.playlists.liked(publicId)` | `queryKeys.playlists.likedSongs(publicId)` | 与 `playlistService` 的命名对齐 |
+| `useQuery` 持有列表 | `useLikedSongsStore` 内 `useQuery` + `likedSongsService` | 服务与 store 分层，store 仍是唯一消费入口 |
+| 乐观更新用 `setQueryData` | 乐观状态留在 Pinia 的 `pending` map，**不写入缓存** | 见下 |
+| — | 新增 `docs/go-first-frontend.md`「跨通道协调边界」一节 | 把例外写死，防止后来者重新越界 |
+
+**为什么乐观状态不写进 Vue Query 缓存**：房间点赞经由 WebSocket 的 `control.like`，
+后端 `CommitRoomLike` 在**同一个 SQLite 事务**里提交房间标记和个人歌单。客户端在收到
+ack 之前无法知道写入是否落地，因此需要一层在途状态。这层状态必须同时被
+`roomCommandStore` 和点赞列表读到 —— 这正是「Pinia 不复制 Vue Query 缓存」规则的唯一例外。
+
+缓存保持为服务端的镜像：失败回滚靠**丢弃乐观层条目**，而不是把缓存改回去。这样
+`queryClient` 的缓存永远不需要理解乐观语义，跨通道的复杂度被限制在一个 store 内。
+
+**跨通道不变式（有测试锁定）**：
+
+- 房间点赞**不得**再发 HTTP 点赞请求 —— 会与房间通道的事务重复写入。
+  `roomCommandStore.test.ts` 断言 `personalPlaylistsApi.likeSong` 不被调用；
+  `likedSongs.test.ts` 断言 `stageLike` 落定后仍无 HTTP 写入。
+- 访客没有个人歌单可写，`toggle` 与 `stageLike` 都拒绝无 `accountId` 的调用。
 
 #### ⚠️ 边界模糊项：歌词缓存
 
@@ -245,7 +271,7 @@ Vue Query 的 `queryClient.setQueryData` + `invalidateQueries` 已经提供。
 
 | 优先级 | 工作项 | 类型 | 依据 |
 |---|---|---|---|
-| P0 | `useLikedSongsStore` 迁入 Vue Query | 边界整改 | §1.5 缺口 1 |
+| P0 | ~~`useLikedSongsStore` 迁入 Vue Query~~ | 边界整改 | ✅ 已完成 2026-11-29，见 §1.5 |
 | P0 | 删除死代码（5 个文件） | 清理 | §2.1 |
 | P1 | `useAudio.js` → `useAudioEngine.ts` | TS 迁移 | §2.3 |
 | P1 | `stores/ui.js` → `ui.ts` | TS 迁移 | §2.3 |
@@ -281,15 +307,15 @@ Vue Query 的 `queryClient.setQueryData` + `invalidateQueries` 已经提供。
 
 | # | 项 | 位置 | 类型 |
 |---|---|---|---|
-| 1 | `useLikedSongsStore` 绕过 Vue Query | `domains/playback/likedSongs.ts` | P0 边界整改 |
+| 1 | ~~`useLikedSongsStore` 绕过 Vue Query~~ | `domains/playback/likedSongs.ts` | ✅ 已完成 2026-11-29 |
 | 2 | 死代码 5 个文件 | 见 §2.1 | P0 清理 |
 | 3 | `useAudio.js` → TS | `composables/useAudio.js` | P1 |
 | 4 | `stores/ui.js` → TS | `stores/ui.js` | P1 |
 | 5 | 歌词缓存边界未写死 | `docs/go-first-frontend.md` | P2 文档 |
 | 6 | `fetchQuery` 封装分散 | `domains/search`、`domains/playlists` | P2 结构 |
 | 7 | `socketHandler` 宽接口 | `services/socketHandler.ts` | P3 结构 |
-| 8 | `linkle-web/` 目录是否改名 | 仓库根 | 待决策（Phase 0 §11 决策 2） |
-| 9 | CI 静态检查钉住的 staticcheck v0.7.0 与 Go 1.27 不兼容 | `backend-go/ci/verify.ps1` | 工具链 |
+| 8 | ~~`linkle-web/` 目录是否改名~~ | 仓库根 | ✅ 已改名 2026-11-29（`music-party-web/` → `linkle-web/`） |
+| 9 | ~~CI 静态检查钉住的 staticcheck v0.7.0 与 Go 1.27 不兼容~~ | `backend-go/ci/verify.ps1` | ✅ 已升级至 v0.8.2 |
 
 ---
 

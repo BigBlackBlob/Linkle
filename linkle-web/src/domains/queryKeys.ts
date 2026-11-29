@@ -24,7 +24,8 @@ export const queryKeys = {
     personal: (publicId: string) => ['playlists', 'personal', publicId] as const,
     room: (roomId: string) => ['playlists', 'room', roomId] as const,
     personalTracks: (publicId: string, playlistId: string) => ['playlists', 'personal', publicId, playlistId, 'tracks'] as const,
-    roomTracks: (roomId: string, playlistId: string) => ['playlists', 'room', roomId, playlistId, 'tracks'] as const
+    roomTracks: (roomId: string, playlistId: string) => ['playlists', 'room', roomId, playlistId, 'tracks'] as const,
+    likedSongs: (publicId: string) => ['playlists', 'liked-songs', publicId] as const
   },
   members: {
     room: (roomId: string) => ['members', roomId] as const

@@ -8,7 +8,7 @@
 - `src/transport/httpClient.ts`：Cookie session、CSRF、超时、取消和 `APIError`。
 - `src/transport/realtimeClient.ts`：唯一的 WebSocket 连接与发送入口。
 - TanStack Vue Query：HTTP 服务端资源，例如房间、平台、搜索、歌单、成员、邀请码和管理资源。
-- Pinia：会话、当前房间上下文、实时房间快照、命令、音频和本地偏好；不得复制 Vue Query 的服务端缓存。
+- Pinia：会话、当前房间上下文、实时房间快照、命令、音频和本地偏好；不得复制 Vue Query 的服务端缓存。跨通道协调例外见下文。
 
 实时播放相关职责保持分离：
 
@@ -16,6 +16,36 @@
 - `roomCommandStore` 管理 mutation ID、ack/nack、超时、回滚和 resync。
 - `audioPlaybackStore` 保存浏览器本地音频状态。
 - `roomRealtimeCoordinator` 管理房间连接、心跳、重连、可见性恢复和房间切换。
+
+## 跨通道协调边界
+
+有些操作**同时**写两个服务端资源，且服务端在**同一个事务**里提交。前端因此必须跨两个通道
+协调状态，这是「Pinia 不复制 Vue Query 缓存」这条规则的唯一例外。
+
+当前唯一的跨通道操作是**点赞**：
+
+- 房间通道：`control.like` / `control.unlike`（WebSocket）写房间播放标记。
+- 个人通道：`PUT/DELETE /api/me/liked-songs/{platform}/{musicId}`（HTTP）写个人点赞歌单。
+
+后端 `CommitRoomLike` 在一个 SQLite 事务里同时提交房间标记和个人歌单，因此：
+
+1. **房间点赞不得再发 HTTP 点赞请求。** 那会造成第二次写入，与房间通道的事务重复。
+   `roomCommandStore.toggleLike` 只发 WebSocket；测试
+   `roomCommandStore.test.ts` 断言 `personalPlaylistsApi.likeSong` 不被调用。
+2. **个人歌单是服务端资源，归 Vue Query。** 列表缓存在
+   `queryKeys.playlists.likedSongs(publicId)`，由 `likedSongsService` 读写。
+3. **Pinia 只保留在途的乐观状态**（`useLikedSongsStore` 的 `pending` map）。这层状态
+   必须同时被命令 store 和点赞列表读到，因为服务端确认前客户端无法知道写入是否落地。
+   乐观层**不写入 Vue Query 缓存**：缓存始终是服务端的镜像，失败的写入靠丢弃乐观层条目
+   回滚，而不是靠把缓存改回去。
+
+判定新功能是否属于例外，看三个问题：
+
+1. 它是否同时写两个服务端资源？
+2. 服务端是否在**同一事务**里提交它们？
+3. 客户端是否必须在服务端确认前就展示出结果？
+
+三个都成立，才允许在 Pinia 里保留一层跨通道乐观状态。否则一律走 Vue Query。
 
 ## 会话和权限
 
@@ -32,6 +62,10 @@ go run ./cmd/contractgen -check -repo ..
 ```
 
 第一条更新 `contracts/go/` 和 `linkle-web/src/contracts/generated/`；第二条用于 CI 或本地检查生成文件是否漂移。任何协议变更都应先扩展 Go contract generator，再修改前端消费方。
+
+生成路径不写死在 Go 源码里，而是读 `contracts/paths.json`。改名顶层目录时改这个文件即可，
+不用动 `backend-go/internal/contractspec`。文件缺失时回退到历史默认值；文件损坏时直接报错，
+因为把契约生成到错误的目录比停下来更糟。
 
 ## 本地质量门禁
 

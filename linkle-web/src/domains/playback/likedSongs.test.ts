@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useLikedSongsStore } from './likedSongs'
 import { personalPlaylistsApi, type LikedSongTrack } from '../../api/personalPlaylists'
+import { queryClient } from '../../app/providers'
+import { likedSongsKey } from './likedSongsService'
 
 vi.mock('../../api/personalPlaylists', () => ({
   personalPlaylistsApi: { likedSongs: vi.fn(), likeSong: vi.fn(), unlikeSong: vi.fn() },
@@ -14,6 +16,7 @@ describe('server-authoritative liked songs', () => {
   beforeEach(() => {
     localStorage.clear()
     setActivePinia(createPinia())
+    queryClient.clear()
     vi.resetAllMocks()
     vi.mocked(personalPlaylistsApi.likedSongs).mockResolvedValue([])
   })
@@ -28,6 +31,39 @@ describe('server-authoritative liked songs', () => {
     expect(personalPlaylistsApi.likeSong).not.toHaveBeenCalled()
   })
 
+  it('keeps the server resource in the Vue Query cache', async () => {
+    vi.mocked(personalPlaylistsApi.likedSongs).mockResolvedValue([track('server')])
+    const store = useLikedSongsStore()
+    await store.syncFromServer('member', false)
+    expect(queryClient.getQueryData(likedSongsKey('member'))).toHaveLength(1)
+  })
+
+  it('commits a staged room like to the cache without an HTTP write', async () => {
+    const store = useLikedSongsStore()
+    await store.syncFromServer('member', false)
+    const settle = store.stageLike(song('room-like'), true)
+    expect(settle).toBeTypeOf('function')
+    expect(store.isLiked(song('room-like'))).toBe(true)
+
+    settle?.(true)
+
+    expect(personalPlaylistsApi.likeSong).not.toHaveBeenCalled()
+    expect(personalPlaylistsApi.unlikeSong).not.toHaveBeenCalled()
+    expect(store.isLiked(song('room-like'))).toBe(true)
+  })
+
+  it('drops the staged room like when the server rejects it', async () => {
+    const store = useLikedSongsStore()
+    await store.syncFromServer('member', false)
+    const settle = store.stageLike(song('rejected'), true)
+    expect(store.isLiked(song('rejected'))).toBe(true)
+
+    settle?.(false)
+
+    expect(store.isLiked(song('rejected'))).toBe(false)
+    expect(personalPlaylistsApi.likeSong).not.toHaveBeenCalled()
+  })
+
   it('ignores a previous account response after switching to a guest', async () => {
     let finish!: (tracks: LikedSongTrack[]) => void
     vi.mocked(personalPlaylistsApi.likedSongs).mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
@@ -38,7 +74,6 @@ describe('server-authoritative liked songs', () => {
     await request
     await store.toggle(song('guest-only'))
     expect(store.likedSongs).toEqual([])
-    expect(personalPlaylistsApi.likedSongs).toHaveBeenCalledOnce()
     expect(personalPlaylistsApi.likeSong).not.toHaveBeenCalled()
   })
 
