@@ -31,12 +31,12 @@ go run ./cmd/contractgen -repo ..
 go run ./cmd/contractgen -check -repo ..
 ```
 
-第一条更新 `contracts/go/` 和 `music-party-web/src/contracts/generated/`；第二条用于 CI 或本地检查生成文件是否漂移。任何协议变更都应先扩展 Go contract generator，再修改前端消费方。
+第一条更新 `contracts/go/` 和 `linkle-web/src/contracts/generated/`；第二条用于 CI 或本地检查生成文件是否漂移。任何协议变更都应先扩展 Go contract generator，再修改前端消费方。
 
 ## 本地质量门禁
 
 ```powershell
-cd music-party-web
+cd linkle-web
 pnpm typecheck
 pnpm lint
 pnpm test:run

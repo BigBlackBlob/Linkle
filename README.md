@@ -174,7 +174,7 @@ cd backend-go
 前端：
 
 ```bash
-cd music-party-web
+cd linkle-web
 pnpm install --frozen-lockfile
 pnpm typecheck
 pnpm lint
@@ -206,7 +206,7 @@ Netease / Bilibili / YouTube / SoundCloud / Local / Subsonic
 ```
 
 - Go 拥有 HTTP、WebSocket、环境变量和后续 SQLite migration 的契约。
-- 生成的 TypeScript 类型位于 `music-party-web/src/contracts/generated/`，禁止手工修改。
+- 生成的 TypeScript 类型位于 `linkle-web/src/contracts/generated/`，禁止手工修改。
 - TanStack Vue Query 管理 HTTP 服务端资源；Pinia 管理会话、当前房间、实时状态、本地音频、布局和偏好。
 - 根目录 `Dockerfile` 是唯一镜像定义，容器内包含 Go 应用、静态前端、`dbcheck`、`dbsnapshot`、FFmpeg 和 yt-dlp。
 
@@ -418,7 +418,7 @@ cd backend-go
 Frontend:
 
 ```bash
-cd music-party-web
+cd linkle-web
 pnpm install --frozen-lockfile
 pnpm typecheck
 pnpm lint
@@ -450,7 +450,7 @@ Netease / Bilibili / YouTube / SoundCloud / Local / Subsonic
 ```
 
 - Go owns the HTTP, WebSocket, environment variable, and future SQLite migration contracts.
-- Generated TypeScript types live in `music-party-web/src/contracts/generated/`; do not edit them by hand.
+- Generated TypeScript types live in `linkle-web/src/contracts/generated/`; do not edit them by hand.
 - TanStack Vue Query manages HTTP server resources; Pinia manages sessions, the current room, realtime state, local audio, layout, and preferences.
 - The root `Dockerfile` is the only image definition. The container includes the Go application, static frontend, `dbcheck`, `dbsnapshot`, FFmpeg, and yt-dlp.
 

@@ -41,8 +41,8 @@ build/
 __pycache__/
 /backend-go/coverage.out
 /playwright-acceptance.png
-/music-party-web/playwright-report/
-/music-party-web/test-results/
+/linkle-web/playwright-report/
+/linkle-web/test-results/
 
 # dependency trees and tool scratch output (never commit)
 /qq-music-sidecar/node_modules/

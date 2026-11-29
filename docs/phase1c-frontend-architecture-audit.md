@@ -1,7 +1,7 @@
 # Phase 1-C 前端架构边界审计
 
 **审计日期**：2026-11-29
-**审计范围**：`music-party-web/`（Vue 3 前端）
+**审计范围**：`linkle-web/`（Vue 3 前端）
 **基准文档**：`docs/go-first-frontend.md`
 **性质**：只读审计。本轮**未修改任何产品代码**，未创建 PR。
 
@@ -12,7 +12,7 @@
 ### 0.1 核心结论：P1-C 的任务名与仓库实际状态不符
 
 `phase1-media-source-abstraction-plan.md` 把 P1-C 写作「前端：Vue 重写」。但本仓库的
-`music-party-web/` **早已是 Vue 3 应用**（Vue 3 + Vite + Pinia + TanStack Vue Query），
+`linkle-web/` **早已是 Vue 3 应用**（Vue 3 + Vite + Pinia + TanStack Vue Query），
 不存在 React → Vue 的迁移余量。
 
 审计复核了 `temp-html/phase1-c-preparation.html`（2026-11-25 的前期审计）的结论，
@@ -288,9 +288,9 @@ Vue Query 的 `queryClient.setQueryData` + `invalidateQueries` 已经提供。
 | 5 | 歌词缓存边界未写死 | `docs/go-first-frontend.md` | P2 文档 |
 | 6 | `fetchQuery` 封装分散 | `domains/search`、`domains/playlists` | P2 结构 |
 | 7 | `socketHandler` 宽接口 | `services/socketHandler.ts` | P3 结构 |
-| 8 | `music-party-web/` 目录是否改名 | 仓库根 | 待决策（Phase 0 §11 决策 2） |
+| 8 | `linkle-web/` 目录是否改名 | 仓库根 | 待决策（Phase 0 §11 决策 2） |
 | 9 | CI 静态检查钉住的 staticcheck v0.7.0 与 Go 1.27 不兼容 | `backend-go/ci/verify.ps1` | 工具链 |
 
 ---
 
-*本审计由 Cursor 生成，基于 2026-11-29 `0bb4ce44` 的实际代码扫描（`music-party-web/` 140 个源文件、845 KB）。*
+*本审计由 Cursor 生成，基于 2026-11-29 `0bb4ce44` 的实际代码扫描（`linkle-web/` 140 个源文件、845 KB）。*

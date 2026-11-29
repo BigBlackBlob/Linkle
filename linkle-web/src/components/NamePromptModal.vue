@@ -1,4 +1,4 @@
-<!-- File: music-party-web/src/components/NamePromptModal.vue -->
+<!-- File: linkle-web/src/components/NamePromptModal.vue -->
 <template>
   <Transition name="mp-modal-fade">
     <div v-if="userStore.showNameModal" class="fixed inset-0 z-[var(--z-toast)] bg-[var(--surface-0)]/90 backdrop-blur-xl flex items-center justify-center p-4">
