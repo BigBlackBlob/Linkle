@@ -200,18 +200,18 @@ ack 之前无法知道写入是否落地，因此需要一层在途状态。这�
 
 ## 2. 遗留代码与迁移缺口
 
-### 2.1 死代码（有明确证据）
+### 2.1 死代码（✅ 已于 2026-11-29 删除）
 
-| 文件 | 证据 | 建议 |
+| 文件 | 证据 | 处理 |
 |---|---|---|
-| `components/HelloWorld.vue` | 全仓仅自引用；无入口引用 | 删除 |
-| `pages/DevPreview.vue` | 全仓仅自引用；无路由（应用无 vue-router） | 删除 |
-| `components/SearchRedesign.vue` | 仅被死代码 `DevPreview.vue` 引用；内容是**硬编码假数据**（"Neon Signal" / "Digital Chain"）、无交互 | 删除 |
-| `composables/usePlaylistLogic.js` | 无任何生产代码引用，仅文件自身存在 | 删除 |
-| `logic/AudioVisualizer.js` | 仅 `logic/AudioVisualizer.test.js` 引用，无生产引用 | 删除或接入 |
+| `components/HelloWorld.vue` | 全仓仅自引用；无入口引用 | ✅ 已删（Vue 脚手架残留） |
+| `pages/DevPreview.vue` | 全仓仅自引用；无路由（应用无 vue-router） | ✅ 已删 |
+| `components/SearchRedesign.vue` | 仅被死代码 `DevPreview.vue` 引用；内容是**硬编码假数据**（"Neon Signal" / "Digital Chain"）、无交互 | ✅ 已删 |
+| `composables/usePlaylistLogic.js` | 无任何生产代码引用，仅文件自身存在 | ✅ 已删 |
+| `logic/AudioVisualizer.js` | 仅 `logic/AudioVisualizer.test.js` 引用，无生产引用 | ✅ 已删（连同其测试） |
 
-> `SearchRedesign.vue` 是一份**静态设计稿**被误留在源码目录里。它不参与构建产物逻辑，
-> 但会污染组件清单、误导后续 agent 以为存在两个搜索实现。
+> `SearchRedesign.vue` 是一份**静态设计稿**被误留在源码目录里。删除后组件清单不再
+> 暗示存在两个搜索实现。
 
 ### 2.2 `services/socketHandler.ts` 的宽接口
 
@@ -272,10 +272,10 @@ ack 之前无法知道写入是否落地，因此需要一层在途状态。这�
 | 优先级 | 工作项 | 类型 | 依据 |
 |---|---|---|---|
 | P0 | ~~`useLikedSongsStore` 迁入 Vue Query~~ | 边界整改 | ✅ 已完成 2026-11-29，见 §1.5 |
-| P0 | 删除死代码（5 个文件） | 清理 | §2.1 |
+| P0 | ~~删除死代码（5 个文件）~~ | 清理 | ✅ 已完成 2026-11-29，见 §2.1 |
 | P1 | `useAudio.js` → `useAudioEngine.ts` | TS 迁移 | §2.3 |
 | P1 | `stores/ui.js` → `ui.ts` | TS 迁移 | §2.3 |
-| P2 | `go-first-frontend.md` 补「曲目附属数据」边界 | 文档 | §1.5 边界模糊项 |
+| P2 | ~~`go-first-frontend.md` 补「曲目附属数据」边界~~ | 文档 | ✅ 已完成 2026-11-29 |
 | P2 | `searchService` / `playlistService` 的 `fetchQuery` 封装统一 | 结构 | 分散在多个 domain |
 | P3 | `socketHandler.ts` 宽接口收窄 | 结构 | §2.2（收益小于成本） |
 
@@ -308,10 +308,10 @@ ack 之前无法知道写入是否落地，因此需要一层在途状态。这�
 | # | 项 | 位置 | 类型 |
 |---|---|---|---|
 | 1 | ~~`useLikedSongsStore` 绕过 Vue Query~~ | `domains/playback/likedSongs.ts` | ✅ 已完成 2026-11-29 |
-| 2 | 死代码 5 个文件 | 见 §2.1 | P0 清理 |
+| 2 | ~~死代码 5 个文件~~ | 见 §2.1 | ✅ 已删除 2026-11-29 |
 | 3 | `useAudio.js` → TS | `composables/useAudio.js` | P1 |
 | 4 | `stores/ui.js` → TS | `stores/ui.js` | P1 |
-| 5 | 歌词缓存边界未写死 | `docs/go-first-frontend.md` | P2 文档 |
+| 5 | ~~歌词缓存边界未写死~~ | `docs/go-first-frontend.md` | ✅ 已写死 2026-11-29（新增「曲目附属数据边界」一节） |
 | 6 | `fetchQuery` 封装分散 | `domains/search`、`domains/playlists` | P2 结构 |
 | 7 | `socketHandler` 宽接口 | `services/socketHandler.ts` | P3 结构 |
 | 8 | ~~`linkle-web/` 目录是否改名~~ | 仓库根 | ✅ 已改名 2026-11-29（`music-party-web/` → `linkle-web/`） |
