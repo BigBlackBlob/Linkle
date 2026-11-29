@@ -23,8 +23,8 @@ describe('buffering progress + reload position restore', () => {
     expect(player.bufferedMs).toBe(0);
   });
 
-  it('useAudio tracks buffered ranges and restores position after reload (source-level)', () => {
-    const src = readSrc('src/composables/useAudio.js');
+  it('useAudioEngine tracks buffered ranges and restores position after reload (source-level)', () => {
+    const src = readSrc('src/composables/useAudioEngine.ts');
     // 缓冲进度采集
     expect(src).toContain('updateBufferedMs');
     expect(src).toContain('audio.buffered');
@@ -61,8 +61,8 @@ describe('buffering progress + reload position restore', () => {
     expect(src).toContain('audio.bufferedMs');
   });
 
-  it('useAudio lets the media element recover stalls without reloading its source', () => {
-    const src = readSrc('src/composables/useAudio.js');
+  it('useAudioEngine lets the media element recover stalls without reloading its source', () => {
+    const src = readSrc('src/composables/useAudioEngine.ts');
     expect(src).not.toContain('playbackRate =');
     expect(src).not.toContain('audio.src = currentSrc');
     expect(src).not.toContain('audio.src = currentSrc');

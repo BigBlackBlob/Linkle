@@ -47,6 +47,29 @@
 
 三个都成立，才允许在 Pinia 里保留一层跨通道乐观状态。否则一律走 Vue Query。
 
+## 播放引擎边界
+
+房间播放有多个引擎实现（原生 `<audio>`、原生 `<video>`、YouTube IFrame、SoundCloud Widget）。
+它们必须共享同一套类型契约，否则播放语义会在各引擎之间悄悄漂移。
+
+- `src/domains/playback/playbackEngine.ts`：**唯一的**引擎↔房间契约来源。
+  `PlaybackEngineHost` 描述引擎能读到和写回的权威状态，`PlaybackEventType` /
+  `PlaybackErrorCode` 描述引擎能上报的事件词汇表。
+- `src/composables/useAudioPlayerAdapter.ts`：把契约具体接到领域 store 上的**唯一**实现。
+  引擎不得直接触碰 `roomRuntimeStore` / `audioPlaybackStore` / `roomCommandStore`。
+- `src/composables/useAudioEngine.ts`：原生音频引擎。实现三级卡顿看门狗
+  （L1 软等待 → L2 软重试 → L3 硬重载）、淡入淡出、Media Session 与错误上报。
+- `src/composables/useYouTubeIframeEngine.ts`：YouTube IFrame 引擎。
+  隐藏音频通道与可见视频面板共用这一个实现。
+
+两条契约不要混淆：
+
+- `src/utils/audioEngine.ts` 的 `PlaybackEngine` 回答**「用哪个引擎渲染这首曲子」**
+  （服务端 `playerType` → 组件分派）。
+- `domains/playback/playbackEngine.ts` 的 `PlaybackEngineHost` 回答**「引擎怎么和房间对话」**。
+
+新增引擎时，先实现 `PlaybackEngineHost` 的用法，再谈 UI；不要绕过适配器直接读 store。
+
 ## 曲目附属数据边界
 
 某些数据既是服务端资源，又不适合直接进 Vue Query 的通用查询缓存：

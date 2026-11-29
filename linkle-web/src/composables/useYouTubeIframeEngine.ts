@@ -3,6 +3,7 @@ import { useAudioPlayerAdapter } from './useAudioPlayerAdapter'
 import { useUiStore } from '../stores/ui'
 import { useToastStore } from '../stores/toast'
 import { getWidgetVolume } from '../utils/playbackVolume'
+import type { PlaybackEngineHost, PlaybackErrorCode } from '../domains/playback/playbackEngine'
 
 export interface YouTubePlayerInstance {
   loadVideoById: (video: { videoId: string; startSeconds: number }) => void
@@ -100,7 +101,7 @@ function loadYouTubeAPI(): Promise<YouTubeApi> {
  * container and whether the picture is shown.
  */
 export function useYouTubeIframeEngine(options: YouTubeIframeEngineOptions) {
-  const player = useAudioPlayerAdapter()
+  const player: PlaybackEngineHost = useAudioPlayerAdapter()
   const ui = useUiStore()
   const toast = useToastStore()
   const effectiveVolume = computed(() => getWidgetVolume(ui.volume, ui.getPlatformVolumeOffset(player.nowPlaying?.music?.platform)))
@@ -179,7 +180,7 @@ export function useYouTubeIframeEngine(options: YouTubeIframeEngineOptions) {
       player.reportPlayback('playback.error', {
         playEpoch: now.playEpoch,
         queueId: now.queueId,
-        code: 'stream-unavailable',
+        code: 'stream-unavailable' satisfies PlaybackErrorCode,
       })
     }
   }

@@ -50,7 +50,7 @@
 import { ref, computed, watch, onMounted } from 'vue';
 import { useAudioPlayerAdapter } from '../composables/useAudioPlayerAdapter';
 import { useUiStore } from '../stores/ui';
-import { useAudio } from '../composables/useAudio';
+import { useAudioEngine } from '../composables/useAudioEngine';
 import { withPlaybackToken } from '../utils/audioUrl';
 
 const emit = defineEmits(['youtube-fallback']);
@@ -67,7 +67,7 @@ const silentAudioRef = ref(null);
 const SILENT_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFRm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAAAA==';
 
 const {
-  localProgress,
+    localProgress,
   isBuffering,
   bufferedMs,
   isErrorState,
@@ -77,8 +77,14 @@ const {
   checkAutoPlay,
   armStalledWatchdog,
   markPlaybackHealthy,
-  isActuallyStalled
-} = useAudio(audioRef, player, computed(() => ui.volume), offsetDb, () => emit('youtube-fallback'));
+    isActuallyStalled
+} = useAudioEngine({
+  audioRef,
+  player,
+  userVolumeRef: computed(() => ui.volume),
+  offsetDbRef: offsetDb,
+  onYouTubeFallback: () => emit('youtube-fallback'),
+});
 
 const audioSrc = computed(() => withPlaybackToken(player.nowPlaying?.music));
 // Queue snapshots and patches carry the server media URL for standby preload.

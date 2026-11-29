@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createApp, h, nextTick, ref } from 'vue'
-import { useAudio } from './useAudio'
+import { createApp, h, nextTick, ref, type Ref } from 'vue'
+import { useAudioEngine, type NativeAudioEngine } from './useAudioEngine'
+import type { PlaybackEngineHost, PlaybackEventPayload, PlaybackEventType } from '../domains/playback/playbackEngine'
 
 let app
 
@@ -11,27 +12,74 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function engine(userVolume, offsetDb) {
+/** A stand-in for the media element that only implements what the engine reads. */
+function fakeAudioElement() {
+  return {
+    pause: vi.fn(),
+    load: vi.fn(),
+    play: vi.fn().mockResolvedValue(undefined),
+    error: { code: 4 },
+    readyState: 0,
+    networkState: 3,
+    volume: 1,
+    currentTime: 0,
+    duration: 0,
+    buffered: { length: 0, start: () => 0, end: () => 0 },
+    seekable: { length: 0 },
+  }
+}
+
+function engine(userVolume?: Ref<number | undefined>, offsetDb?: Ref<number | undefined>) {
   const reportPlayback = vi.fn()
-  const audio = { pause: vi.fn(), load: vi.fn(), play: vi.fn().mockResolvedValue(undefined), error: { code: 4 }, readyState: 0, networkState: 3 }
-  const player = { nowPlaying: { playEpoch: 7, queueId: 'queue-7', music: { id: 'local-7', url: '/api/local/media/local-7', artists: [], platform: 'local' } }, isPaused: false, reportPlayback, getCurrentProgress: () => 0 }
-  const audioRef = ref(audio)
-  let controls
-  app = createApp({ setup() { controls = useAudio(audioRef, player, userVolume, offsetDb); return () => h('div') } })
+  const audio = fakeAudioElement()
+  const player = {
+    nowPlaying: {
+      playEpoch: 7,
+      queueId: 'queue-7',
+      music: { id: 'local-7', url: '/api/local/media/local-7', artists: [], platform: 'local' },
+    },
+    isPaused: false,
+    isBuffering: false,
+    isErrorState: false,
+    isSeekingPreview: false,
+    forceNextSyncSeek: false,
+    bufferedMs: 0,
+    reportPlayback,
+    getCurrentProgress: () => 0,
+    setPlaybackPosition: vi.fn(),
+    serverNow: () => Date.now(),
+    togglePause: vi.fn(),
+    playNext: vi.fn(),
+    playPrevious: vi.fn(),
+    tryReconnect: vi.fn(),
+    requestSyncRefresh: vi.fn(),
+  } satisfies PlaybackEngineHost & { reportPlayback: ReturnType<typeof vi.fn> }
+  const audioRef = ref(audio as unknown as HTMLAudioElement | null)
+  let controls: NativeAudioEngine | undefined
+  app = createApp({
+    setup() {
+      controls = useAudioEngine({
+        audioRef: audioRef as Ref<HTMLAudioElement | null>,
+        player,
+        userVolumeRef: userVolume ?? ref<number | undefined>(undefined),
+        offsetDbRef: offsetDb ?? ref<number | undefined>(undefined),
+      })
+      return () => h('div')
+    },
+  })
   app.mount(document.createElement('div'))
-  return { audio, audioRef, controls, player, reportPlayback }
+  return { audio, audioRef, controls: controls as NativeAudioEngine, player, reportPlayback }
 }
 
 it('applies the current offset after an element switch and before replaying after a reload', async () => {
   vi.useFakeTimers()
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ status: 404 }))
-  const offsetDb = ref(-6)
-  const { audio, audioRef, controls, player } = engine(ref(0.8), offsetDb)
-  player.setPlaybackPosition = vi.fn()
+  const offsetDb = ref<number | undefined>(-6)
+  const { audio, audioRef, controls } = engine(ref<number | undefined>(0.8), offsetDb)
   expect(audio.volume).toBeCloseTo(0.40095, 5)
 
   const standby = { ...audio, volume: 1, load: vi.fn(), play: vi.fn().mockResolvedValue(undefined) }
-  audioRef.value = standby
+  audioRef.value = standby as unknown as HTMLAudioElement
   await nextTick()
   expect(standby.volume).toBeCloseTo(0.40095, 5)
   offsetDb.value = -12
@@ -42,7 +90,7 @@ it('applies the current offset after an element switch and before replaying afte
   standby.load.mockImplementation(() => { standby.volume = 1 })
   await vi.advanceTimersByTimeAsync(1500)
   expect(standby.load).toHaveBeenCalledOnce()
-  let volumeAtPlay
+  let volumeAtPlay: number | undefined
   standby.play.mockImplementation(() => {
     volumeAtPlay = standby.volume
     return Promise.resolve()

@@ -5,10 +5,16 @@ import { useRoomRealtimeCoordinator } from '../domains/realtime/roomRealtimeCoor
 import { useRoomRuntimeStore } from '../domains/realtime/roomRuntimeStore'
 import { useRoomStateSynchronizer } from '../domains/realtime/roomStateSynchronizer'
 import { realtimeClient } from '../transport/realtimeClient'
+import type { PlaybackEngineHost, PlaybackEventPayload, PlaybackEventType } from '../domains/playback/playbackEngine'
 
 // Narrow adapter for the existing audio recovery engine. It contains no state;
 // every property delegates to its authoritative domain store.
-export function useAudioPlayerAdapter() {
+//
+// This is the single place where an engine meets the room. Both the native
+// audio engine and the YouTube iframe engine talk to this surface, so the two
+// engines share one type boundary instead of each holding its own view of the
+// playback state.
+export function useAudioPlayerAdapter(): PlaybackEngineHost {
   const runtime = useRoomRuntimeStore()
   const audio = useAudioPlaybackStore()
   const commands = useRoomCommandStore()
@@ -17,8 +23,6 @@ export function useAudioPlayerAdapter() {
 
   return reactive({
     get nowPlaying() { return runtime.nowPlaying },
-    get queue() { return runtime.queue },
-    get isQueueSettled() { return runtime.playbackQueueVersion === runtime.lastQueueVersion },
     get isPaused() { return runtime.isPaused },
     get isBuffering() { return audio.isBuffering },
     set isBuffering(value: boolean) { audio.isBuffering = value },
@@ -37,11 +41,11 @@ export function useAudioPlayerAdapter() {
     playPrevious: commands.playPrevious,
     tryReconnect: coordinator.tryReconnect,
     requestSyncRefresh: coordinator.requestSyncRefresh,
-    reportPlayback: (type: 'playback.started' | 'playback.stalled' | 'playback.ended' | 'playback.error', payload: { playEpoch: number; queueId: string; positionMs?: number; clientTime?: number; durationMs?: number; code?: 'stream-trial-only' | 'stream-unavailable' | 'retries-exhausted' }) => {
+    reportPlayback: (type: PlaybackEventType, payload: PlaybackEventPayload) => {
       if (type === 'playback.error') return realtimeClient.send(type, { playEpoch: payload.playEpoch, queueId: payload.queueId, code: payload.code ?? 'retries-exhausted' })
       if (type === 'playback.started') return realtimeClient.send(type, { playEpoch: payload.playEpoch, queueId: payload.queueId, positionMs: payload.positionMs ?? 0, clientTime: payload.clientTime ?? Date.now(), durationMs: payload.durationMs ?? 0 })
       if (type === 'playback.stalled') return realtimeClient.send(type, { playEpoch: payload.playEpoch, queueId: payload.queueId, positionMs: payload.positionMs ?? 0 })
       return realtimeClient.send(type, { playEpoch: payload.playEpoch, queueId: payload.queueId })
     },
-  })
+  }) as PlaybackEngineHost
 }

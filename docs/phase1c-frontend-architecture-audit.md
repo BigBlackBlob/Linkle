@@ -245,12 +245,15 @@ ack 之前无法知道写入是否落地，因此需要一层在途状态。这�
 
 **建议的迁移优先级**：
 
-1. **`composables/useAudio.js` → `useAudioEngine.ts`**
+1. ~~**`composables/useAudio.js` → `useAudioEngine.ts`**~~ ✅ 已完成 2026-11-29
    这是最有价值的一项。P1-D 刚把 YouTube 引擎抽成 TS 的 `useYouTubeIframeEngine.ts`，
    原生音频引擎却仍是 23 KB 的 JS。这导致两套播放引擎**没有共同的类型边界**，
    而 `useAudioPlayerAdapter.ts` 正是它们的公共适配面——这个适配面是 TS 的，
    它的两个实现却是 JS 与 TS 混合，类型检查对 JS 侧完全失效
    （`tsconfig.app.json` 的 `allowJs: true` + `checkJs: false`）。
+   → 迁移后新增 `domains/playback/playbackEngine.ts`，定义共享的
+   `PlaybackEngineHost` / `PlaybackEventType` / `PlaybackErrorCode`，
+   两个引擎经由 `useAudioPlayerAdapter()` 共用同一契约。
 
 2. `stores/ui.js` → `ui.ts`
 3. `composables/useSearchLogic.js` → `useSearchLogic.ts`
@@ -273,7 +276,7 @@ ack 之前无法知道写入是否落地，因此需要一层在途状态。这�
 |---|---|---|---|
 | P0 | ~~`useLikedSongsStore` 迁入 Vue Query~~ | 边界整改 | ✅ 已完成 2026-11-29，见 §1.5 |
 | P0 | ~~删除死代码（5 个文件）~~ | 清理 | ✅ 已完成 2026-11-29，见 §2.1 |
-| P1 | `useAudio.js` → `useAudioEngine.ts` | TS 迁移 | §2.3 |
+| P1 | ~~`useAudio.js` → `useAudioEngine.ts`~~ | TS 迁移 | ✅ 已完成 2026-11-29，见 §2.3 |
 | P1 | `stores/ui.js` → `ui.ts` | TS 迁移 | §2.3 |
 | P2 | ~~`go-first-frontend.md` 补「曲目附属数据」边界~~ | 文档 | ✅ 已完成 2026-11-29 |
 | P2 | `searchService` / `playlistService` 的 `fetchQuery` 封装统一 | 结构 | 分散在多个 domain |
