@@ -81,8 +81,13 @@ export type MediaSource =
 | **Phase 1-B** | 后端：YouTube 音视频分离 | ✅ 完成 2026-11-25 | 意图落队列、运行时选引擎，视频意图不被音频缓存覆盖 |
 | **Phase 1-B2** | 前端：兜底 + 决策文档 | ✅ 完成 2026-11-25 | `video-embed` 走 YouTube embed 分派；设计决策已记录 |
 | **Phase 1-C** | 前端：Vue 重写 | ⏳ 待开始 | P1-B2 完成后可开始 |
-| **Phase 1-D** | 前端：播放器 + UI | ⏳ 待开始 | 真正的视频播放器与音视频切换 |
+| **Phase 1-D** | 前端：播放器 + UI | ✅ 完成 2026-11-29 | 音视频切换 UI + 独立的 `VideoEmbedPlayerAdapter` / `NativeVideoPlayerAdapter` |
 | **Phase 1-E** | MKV 移植 | ⏳ 待开始 | 可与 P1-C 并行 |
+
+> **Phase 1-D 完成说明**：P1-D 已落地（commit `0b997bb` + 结构对齐提交）。前端现在按
+> `playerType` 分派到五个独立引擎（`youtube-embed` / `video-embed` / `native-video` /
+> `soundcloud-widget` / `native-audio`），并提供「听音频 / 看视频」切换 UI。详见
+> `docs/phase1d-completion-and-next-steps.md`。
 
 ---
 
@@ -460,25 +465,79 @@ type Platform interface {
 - 在查询窗口或播放器控件中提供“听音乐 / 看视频”选择 UI。
 - 若支持播放中途切换，引擎切换时 bump `playEpoch` 并验证多客户端重新对齐。
 
+**完成状态：✅ 2026-11-29**
+
+| 交付项 | 落地位置 |
+|---|---|
+| 音视频切换 UI | `components/ui/StreamModeToggle.vue`，接入 `SearchModal.vue` 与 `mobile/MobileSearchView.vue` |
+| 用户偏好持久化 | `domains/playback/streamPreference.ts`，localStorage 键 `mp_preferred_stream` |
+| 意图随入队上行 | `domains/realtime/roomCommandStore.ts` → `enqueue` / `enqueue.album` / `enqueue.playlist` |
+| 可见视频面板 | `components/VideoEmbedPlayerAdapter.vue`（320×180，固定右下角） |
+| 直链视频引擎 | `components/NativeVideoPlayerAdapter.vue`（原生 `<video>`） |
+| 引擎分派 | `utils/audioEngine.ts` → `resolvePlaybackEngine()`，`components/AudioEngine.vue` |
+
+### Phase 1-D 的设计决策
+
+**决策 1：`playEpoch` 只在播放中途切换引擎时 bump**
+
+当前实现只在**曲目开始时**根据队列里的 `preferredStream` 选一次引擎，播放过程中不切换引擎，
+因此 P1-D **没有**新增 `playEpoch` bump 逻辑。这是有意设计，不是遗漏：
+
+- 引擎切换会改变媒体元素的生命周期（`<audio>` ↔ iframe），中途切换必须 bump `playEpoch`，
+  让所有客户端重新 seek 到新位置——这条规则已写在 §5「关于 `playEpoch` 的关键决策」。
+- 未来若实现「播到一半从听音频切成看视频」，**必须**在该切换点 bump `playEpoch`，
+  并补充多客户端重新对齐的同步测试。
+
+**决策 2：YouTube IFrame 引擎被抽取为共享组合式函数**
+
+`youtube-embed`（隐藏音频通道，1×1）与 `video-embed`（可见视频面板，320×180）使用**同一个**
+IFrame 引擎实现，只是容器尺寸与是否显示画面不同。因此引擎逻辑抽取为
+`composables/useYouTubeIframeEngine.ts`，两个适配器组件只负责渲染容器与尺寸。
+这样音量、缓冲、错误码、播放上报等行为只有一份实现，不会出现两条通道行为漂移。
+
+**决策 3：嵌入播放器的原生控件保持关闭**
+
+`video-embed` 的 YouTube iframe 使用 `controls: 0`。房间时钟对暂停、跳转与播放状态是权威的，
+本地 YouTube 控件会与共享状态相冲突。控件关闭后视频仍是可见的，用户通过房间的播放器控件操作。
+
+**决策 4：`native-video` 分支目前无生产场景，但保留**
+
+YouTube 是当前唯一支持视频嵌入的平台，`native-video`（直链视频 + 原生 `<video>`）没有实际数据来源。
+保留该分支是为了让未来接入直链视频源时有一个与 iframe 通道**相互独立**的落点，
+而不必再改动 `AudioEngine.vue` 的分派结构。
+
+**决策 5：`video-embed` 不预热后端音频缓存**
+
+`RoomRuntime.prepareStartedYouTube()` 仅为 `youtube-embed` 预热音频缓存。
+`video-embed` 通过 iframe 播放，不需要后端音频流，此为有意设计（见 §2.5 决策 2）。
+
 ### 4.4 Step 4 · 前端表达与渲染
+
+> ✅ **已于 Phase 1-D 完成（2026-11-29）**，以下为最终落地形态。
 
 ```
 修改 music-party-web/src/components/AudioEngine.vue：
-  - 新增分支：video-embed → VideoEmbedPlayerAdapter
-  - 新增分支：native-video → NativeVideoPlayerAdapter
+  - 按 resolvePlaybackEngine() 的结果分派到五个引擎之一
+    - 'video-embed'       → VideoEmbedPlayerAdapter
+    - 'native-video'      → NativeVideoPlayerAdapter
+    - 'youtube-embed'     → YouTubePlayerAdapter
+    - 'soundcloud-widget' → SoundCloudPlayerAdapter
+    - 'native-audio'      → NativeAudioPlayerAdapter
 ```
 
 ```
-新增 components/VideoEmbedPlayerAdapter.vue
-新增 components/NativeVideoPlayerAdapter.vue
+新增 components/VideoEmbedPlayerAdapter.vue    # 可见视频面板（iframe）
+新增 components/NativeVideoPlayerAdapter.vue    # 直链视频（原生 <video>）
+新增 composables/useYouTubeIframeEngine.ts      # 共享的 YouTube IFrame 引擎
 ```
 
 ```
 修改 点播弹窗 / 搜索结果：
-  - YouTube 条目增加「听音频 / 看视频」开关
+  - YouTube 条目增加「听音频 / 看视频」开关（StreamModeToggle）
 ```
 
 > ⚠️ 前端 UI 将整体重写，**这一步在重写中一并实现**即可，不必单独排期。
+> P1-D 已经先落地了一版可用的实现，重写时按同一套 `playerType` 契约迁移即可。
 
 ### 4.5 Step 5 · WatchParty MKV 播放器移植
 
