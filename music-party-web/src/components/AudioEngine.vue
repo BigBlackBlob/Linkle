@@ -1,15 +1,19 @@
 <template>
-  <YouTubePlayerAdapter v-if="useEmbed" />
-  <SoundCloudPlayerAdapter v-else-if="runtime.nowPlaying?.music.playerType === 'soundcloud-widget'" />
+  <VideoEmbedPlayerAdapter v-if="engine === 'video-embed'" />
+  <NativeVideoPlayerAdapter v-else-if="engine === 'native-video'" />
+  <YouTubePlayerAdapter v-else-if="engine === 'youtube-embed'" />
+  <SoundCloudPlayerAdapter v-else-if="engine === 'soundcloud-widget'" />
   <NativeAudioPlayerAdapter v-else @youtube-fallback="useYouTubeFallback" />
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { shouldUseYouTubeEmbed } from '../utils/audioEngine'
+import { resolvePlaybackEngine } from '../utils/audioEngine'
 import { useRoomRuntimeStore } from '../domains/realtime/roomRuntimeStore'
 import NativeAudioPlayerAdapter from './NativeAudioPlayerAdapter.vue'
+import NativeVideoPlayerAdapter from './NativeVideoPlayerAdapter.vue'
 import SoundCloudPlayerAdapter from './SoundCloudPlayerAdapter.vue'
+import VideoEmbedPlayerAdapter from './VideoEmbedPlayerAdapter.vue'
 import YouTubePlayerAdapter from './YouTubePlayerAdapter.vue'
 
 // Mount only the active engine so inactive timers cannot overwrite its state.
@@ -19,7 +23,7 @@ const playbackKey = computed(() => {
   return now?.music.platform === 'youtube' ? `${now.queueId}:${now.playEpoch}:${now.music.id}` : ''
 })
 const fallbackKey = ref('')
-const useEmbed = computed(() => shouldUseYouTubeEmbed({
+const engine = computed(() => resolvePlaybackEngine({
   platform: runtime.nowPlaying?.music.platform,
   playerType: runtime.nowPlaying?.music.playerType,
   playbackKey: playbackKey.value,
