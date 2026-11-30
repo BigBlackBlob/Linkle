@@ -1,4 +1,4 @@
-import { useToastStore } from '../stores/toast';
+import { useToastStore, type ToastOptions } from '../stores/toast';
 
 export function useToast() {
     const store = useToastStore();
@@ -9,16 +9,11 @@ export function useToast() {
         console.warn('useToast: register() is deprecated. ToastNotification uses Pinia store now.');
     };
 
-    const show = (options) => store.add(options);
-    const success = (message) => store.success(message);
-    const error = (message) => store.error(message);
-    const info = (message) => store.info(message);
-
     return {
         register,
-        show,
-        success,
-        error,
-        info
+        show: (options: ToastOptions) => store.add(options),
+        success: (message: string) => store.success(message),
+        error: (message: string) => store.error(message),
+        info: (message: string) => store.info(message)
     };
 }

@@ -1,11 +1,8 @@
 import Sortable from 'sortablejs'
 import { restoreDraggedNode } from '../../utils/queueReorder'
 
-/** @param {HTMLElement} list
- * @param {(id: string, position: number) => void} onReorder
- */
-export function bindPlaylistSort(list, onReorder) {
-  let anchor = null
+export function bindPlaylistSort(list: HTMLElement, onReorder: (id: string, position: number) => void) {
+  let anchor: Node | null = null
   const sortable = new Sortable(list, {
     draggable: '[data-reorder-id]',
     filter: 'input, textarea, select, [data-no-drag]',

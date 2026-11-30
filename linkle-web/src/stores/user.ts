@@ -4,7 +4,7 @@ import type { Session } from '../contracts/generated/models'
 import { queryClient } from '../app/providers'
 import { authApi } from '../api/auth'
 import { STORAGE_KEYS } from '../constants/keys'
-import { isPlainObject, safeJsonStorage } from '../utils/safeJsonStorage.js'
+import { isPlainObject, safeJsonStorage } from '../utils/safeJsonStorage'
 
 export type SessionStatus = 'loading' | 'anonymous' | 'authenticated' | 'error'
 
@@ -23,7 +23,10 @@ export const useUserStore = defineStore('user', () => {
   const sessionEpoch = ref(0)
   const account = ref<Session | null>(null)
   const bindings = ref<Record<string, string>>(
-    safeJsonStorage.read(STORAGE_KEYS.BINDINGS, {}, { validate: isPlainObject }) as Record<string, string>
+    safeJsonStorage.read(STORAGE_KEYS.BINDINGS, {}, {
+      validate: (value): value is Record<string, string> =>
+        isPlainObject(value) && Object.values(value).every(id => typeof id === 'string')
+    })
   )
   const showNameModal = ref(false)
   const onNameSetCallback = ref<(() => void) | null>(null)

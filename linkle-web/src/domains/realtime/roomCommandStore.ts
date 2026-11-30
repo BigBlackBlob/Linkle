@@ -3,9 +3,9 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import type { Music, NowPlaying, QueueItem } from '../../contracts/generated/models'
 import type { ClientEnvelope, ControlAckServerEnvelope, QueuePatchServerEnvelope } from '../../contracts/generated/websocket'
-import { useToast } from '../../composables/useToast'
-import { applyQueueReorder } from '../../utils/queueReorder'
+import { applyQueueReorder, type QueueReorderPosition } from '../../utils/queueReorder'
 import { realtimeClient } from '../../transport/realtimeClient'
+import { useToastStore } from '../../stores/toast'
 import { useUserStore } from '../../stores/user'
 import { useLikedSongsStore } from '../playback/likedSongs'
 import { useStreamPreferenceStore } from '../playback/streamPreference'
@@ -41,7 +41,7 @@ export const useRoomCommandStore = defineStore('room-commands', () => {
   const retryableCommands = new Map<string, { envelope: ClientEnvelope; scopeId: string; actorId: string; socketGeneration: number; expiresAt: number; kind: 'pause' | 'next' | 'previous' | 'seek' | 'like' | 'unlike' | 'reorder' }>()
 
   function notifyFailure(message: string, type: 'warning' | 'error' = 'warning'): void {
-    useToast().show({ title: '操作未生效', message, type, duration: 2200 })
+    useToastStore().add({ title: '操作未生效', message, type, duration: 2200 })
   }
 
   // Spreading the resolved intent keeps the field absent when the platform has
@@ -483,7 +483,7 @@ export const useRoomCommandStore = defineStore('room-commands', () => {
   const topSongs = (queueIds: string[]): boolean => queueIds.length > 0 && requireAuth() && sendQueueMutation('batch-top', mutationId => ({ type: 'queue.batch-top', payload: { queueIds, mutationId } }))
   const removeSongs = (queueIds: string[]): boolean => queueIds.length > 0 && requireAuth() && sendQueueMutation('batch-remove', mutationId => ({ type: 'queue.batch-remove', payload: { queueIds, mutationId } }))
 
-  function reorderQueue(oldIndex: number, newIndex: number, queueId?: string | null, targetQueueId?: string | null, position = 'before'): boolean {
+  function reorderQueue(oldIndex: number, newIndex: number, queueId?: string | null, targetQueueId?: string | null, position: QueueReorderPosition = 'before'): boolean {
     if (!requireAuth()) return false
     if (!requireLive('连接已断开或尚未同步，排序未发送')) return false
     const mutationId = mutationBus.createMutationId('reorder')

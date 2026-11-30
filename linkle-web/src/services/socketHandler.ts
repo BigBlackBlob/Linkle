@@ -1,7 +1,7 @@
 import type { ChatMessage, PlayerEvent, PresenceSnapshot, RoomSummary } from '../contracts/generated/models'
 import type { ControlAckServerEnvelope } from '../contracts/generated/websocket'
 import type { RealtimeCallbacks, RealtimeHandlers } from '../transport/realtimeClient'
-import { useToast } from '../composables/useToast'
+import { useToastStore } from '../stores/toast'
 import { useUiStore } from '../stores/ui'
 import { WS_DEST } from '../constants/api'
 import { realtimeClient } from '../transport/realtimeClient'
@@ -90,7 +90,7 @@ interface SocketCallbackStores {
 
 function handleGameEvent(event: PlayerEvent, stores: SocketHandlerStores): void {
   const { userStore, chatStore, loadRoomPlaylists, setShowNameModal, resetRoomMessages, setCurrentRoom, reconnectToCurrentRoom, resolveName } = stores
-  const { show, error } = useToast()
+  const { add, error } = useToastStore()
   const actorName = event.actor?.name || (event.actor?.publicId
     ? (resolveName?.(event.actor.publicId) || userStore?.resolveName?.(event.actor.publicId))
     : '系统')
@@ -125,7 +125,7 @@ function handleGameEvent(event: PlayerEvent, stores: SocketHandlerStores): void 
     ERROR_LOAD: '播放错误', SYSTEM_MESSAGE: '系统消息', CONTROL_DENIED: '操作未生效',
     SEEK_DENIED: '无法调整进度', RESET: '房间已重置', REMOVE: '队列已更新', LIKE: '收到回应'
   }
-  show({
+  add({
     title: titleMap[event.code] || '房间通知',
     message: event.message || `${actorName} ${event.code}`,
     type: event.severity,
@@ -171,7 +171,7 @@ export function createSocketHandlers(stores: SocketHandlerStores = {}): Realtime
         resolve_failed: zh ? '无法获取歌曲资源，已跳过' : 'Could not resolve the track. Track skipped.',
         unknown: zh ? '歌曲播放失败，已跳过' : 'Playback failed. Track skipped.',
       }
-      useToast().show({ title: zh ? '播放错误' : 'Playback error', message: `${failure.name}: ${messages[failure.reason]}`, type: 'error', duration: 3000 })
+      useToastStore().add({ title: zh ? '播放错误' : 'Playback error', message: `${failure.name}: ${messages[failure.reason]}`, type: 'error', duration: 3000 })
     },
     'chat.message': message => chatStore?.addMessage?.(message),
     'public-chat.message': message => chatStore?.addPublicMessage?.(message),

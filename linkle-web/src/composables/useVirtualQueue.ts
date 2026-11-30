@@ -1,4 +1,4 @@
-import { computed, onBeforeUnmount, ref } from 'vue';
+import { computed, onBeforeUnmount, ref, type Ref } from 'vue';
 
 // Keep the first rows mounted so the full interactive area remains sortable.
 export const QUEUE_INTERACTIVE_LIMIT = 50;
@@ -6,10 +6,10 @@ const VIRTUALIZE_AFTER = 80;
 const ROW_HEIGHT = 72;
 const OVERSCAN = 6;
 
-export const useVirtualQueue = (queue) => {
+export const useVirtualQueue = <T>(queue: Readonly<Ref<T[]>>) => {
   const scrollTop = ref(0);
   const viewportHeight = ref(0);
-  let resizeObserver = null;
+  let resizeObserver: ResizeObserver | null = null;
 
   const virtualized = computed(() => queue.value.length > VIRTUALIZE_AFTER);
   const interactiveQueue = computed(() => virtualized.value ? queue.value.slice(0, QUEUE_INTERACTIVE_LIMIT) : queue.value);
@@ -20,13 +20,14 @@ export const useVirtualQueue = (queue) => {
   const topPadding = computed(() => start.value * ROW_HEIGHT);
   const bottomPadding = computed(() => Math.max(0, (remainingQueue.value.length - start.value - visibleQueue.value.length) * ROW_HEIGHT));
 
-  const onScroll = (event) => {
+  const onScroll = (event: Event) => {
     const element = event.currentTarget;
+    if (!(element instanceof HTMLElement)) return;
     scrollTop.value = element.scrollTop;
     viewportHeight.value = element.clientHeight;
   };
 
-  const observeScroller = (element) => {
+  const observeScroller = (element: HTMLElement | null) => {
     resizeObserver?.disconnect();
     resizeObserver = null;
     if (!element) return;

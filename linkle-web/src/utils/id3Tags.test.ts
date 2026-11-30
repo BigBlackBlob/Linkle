@@ -1,14 +1,14 @@
 import { describe, expect, test } from 'vitest';
 import { parseId3v2Tags } from './id3Tags';
 
-const synchsafe = (value) => [
+const synchsafe = (value: number) => [
   (value >> 21) & 0x7f,
   (value >> 14) & 0x7f,
   (value >> 7) & 0x7f,
   value & 0x7f
 ];
 
-const frame = (id, value) => {
+const frame = (id: string, value: string) => {
   const payload = new TextEncoder().encode(value);
   const size = payload.length + 1;
   return [
@@ -24,7 +24,7 @@ const frame = (id, value) => {
   ];
 };
 
-const tag = (...frames) => {
+const tag = (...frames: number[][]) => {
   const body = frames.flat();
   return new Uint8Array([
     73,

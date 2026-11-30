@@ -1,18 +1,21 @@
-import { computed, ref, watch } from 'vue';
+import { computed, ref, watch, type Ref } from 'vue';
+import type { QueueItem } from '../contracts/generated/models';
 
-export const useQueueSelection = (queueRef) => {
+type QueueId = QueueItem['queueId'];
+
+export const useQueueSelection = (queueRef: Readonly<Ref<readonly Pick<QueueItem, 'queueId'>[]>>) => {
     const selectionMode = ref(false);
-    const selectedQueueIds = ref(new Set());
+    const selectedQueueIds = ref(new Set<QueueId>());
 
     const selectedCount = computed(() => selectedQueueIds.value.size);
     const selectedIds = computed(() => Array.from(selectedQueueIds.value));
     const hasSelection = computed(() => selectedCount.value > 0);
 
-    const replaceSelection = (nextIds) => {
+    const replaceSelection = (nextIds: Iterable<QueueId>) => {
         selectedQueueIds.value = new Set(nextIds);
     };
 
-    const enterSelectionMode = (queueId) => {
+    const enterSelectionMode = (queueId?: QueueId | null) => {
         selectionMode.value = true;
         if (queueId) {
             replaceSelection([...selectedQueueIds.value, queueId]);
@@ -32,7 +35,7 @@ export const useQueueSelection = (queueRef) => {
         }
     };
 
-    const toggleSelected = (queueId) => {
+    const toggleSelected = (queueId: QueueId | null | undefined) => {
         if (!queueId) return;
         const next = new Set(selectedQueueIds.value);
         if (next.has(queueId)) {
@@ -43,7 +46,7 @@ export const useQueueSelection = (queueRef) => {
         selectedQueueIds.value = next;
     };
 
-    const isSelected = (queueId) => selectedQueueIds.value.has(queueId);
+    const isSelected = (queueId: QueueId) => selectedQueueIds.value.has(queueId);
 
     const selectAll = () => {
         const queue = queueRef.value || [];

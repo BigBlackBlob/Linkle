@@ -39,7 +39,7 @@ export function useLocalUpload() {
     try {
       await forEachWithLimit(entries, 4, async entry => {
         try {
-          const tags: Partial<Pick<LocalUploadEntry, 'title' | 'artists' | 'album'>> = await readAudioTagsFromFile(entry.file)
+          const tags = await readAudioTagsFromFile(entry.file)
           entry.title = tags.title || entry.title
           entry.artists = tags.artists || entry.artists
           entry.album = tags.album || entry.album

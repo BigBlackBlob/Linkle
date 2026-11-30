@@ -36,7 +36,7 @@ describe('buildQueueReorderPayload', () => {
 });
 
 describe('buildQueueReorderPayloadFromDom', () => {
-  const item = (id) => {
+  const item = (id: string) => {
     const element = document.createElement('div');
     element.dataset.queueId = id;
     return element;
@@ -77,6 +77,16 @@ describe('buildQueueReorderPayloadFromDom', () => {
   it('returns null when DOM neighbors are missing', () => {
     const moved = item('a');
     expect(buildQueueReorderPayloadFromDom({ oldIndex: 0, newIndex: 1, item: moved })).toBeNull();
+  });
+
+  it('requires both Sortable indices even when the DOM identifies the reordered rows', () => {
+    const moved = item('a');
+    const list = document.createElement('div');
+    list.append(item('b'), moved);
+
+    expect(buildQueueReorderPayloadFromDom({ oldIndex: undefined, newIndex: 1, item: moved })).toBeNull();
+    expect(buildQueueReorderPayloadFromDom({ oldIndex: 0, newIndex: undefined, item: moved })).toBeNull();
+    expect(buildQueueReorderPayload(queue, 0, undefined)).toBeNull();
   });
 });
 
@@ -122,11 +132,12 @@ describe('restoreDraggedNode', () => {
     }
     return parent;
   };
-  const order = parent => [...parent.children].map(row => row.dataset.queueId);
+  const order = (parent: HTMLElement) => [...parent.children].map(row => row.getAttribute('data-queue-id'));
 
   it('puts a Sortable-moved row back so Vue owns the order', () => {
     const parent = list();
-    const item = parent.children[0];
+    const [item] = parent.children;
+    if (!item) throw new Error('Missing dragged row');
     const anchor = item.nextSibling;
     parent.appendChild(item);
     expect(order(parent)).toEqual(['b', 'c', 'a']);
@@ -136,16 +147,17 @@ describe('restoreDraggedNode', () => {
 
   it('restores the last row when it had no following sibling', () => {
     const parent = list();
-    const item = parent.children[2];
-    parent.insertBefore(item, parent.children[0]);
+    const [first, , item] = parent.children;
+    if (!first || !item) throw new Error('Missing fixture rows');
+    parent.insertBefore(item, first);
     expect(restoreDraggedNode({ from: parent, item }, null)).toBe(true);
     expect(order(parent)).toEqual(['a', 'b', 'c']);
   });
 
   it('leaves the DOM alone when the anchor is no longer in the list', () => {
     const parent = list();
-    const item = parent.children[0];
-    const anchor = parent.children[1];
+    const [item, anchor] = parent.children;
+    if (!item || !anchor) throw new Error('Missing fixture rows');
     anchor.remove();
     expect(restoreDraggedNode({ from: parent, item }, anchor)).toBe(false);
   });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isPlainObject, safeJsonStorage } from './safeJsonStorage.js';
+import { isPlainObject, safeJsonStorage } from './safeJsonStorage';
 
 describe('safeJsonStorage', () => {
   it('returns fallback and removes corrupt JSON', () => {

@@ -1,6 +1,6 @@
 import dayjs from 'dayjs';
 
-export const formatDuration = (ms) => {
+export const formatDuration = (ms: number | null | undefined) => {
     if (!ms || ms < 0) return "00:00";
     return dayjs(ms).format('mm:ss');
 };

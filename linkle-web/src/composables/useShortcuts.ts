@@ -3,14 +3,19 @@ import { useRoomCommandStore } from '../domains/realtime/roomCommandStore';
 import { useRoomRuntimeStore } from '../domains/realtime/roomRuntimeStore';
 import { useUiStore } from '../stores/ui';
 
-export function useShortcuts(actions = {}) {
+interface ShortcutActions {
+  onSearch?: () => void;
+  onCloseModals?: () => void;
+}
+
+export function useShortcuts(actions: ShortcutActions = {}) {
   const player = useRoomCommandStore();
   const runtime = useRoomRuntimeStore();
   const ui = useUiStore();
 
-  const handleKeyDown = (e) => {
+  const handleKeyDown = (e: KeyboardEvent) => {
     // Ignore if typing in an input or textarea
-    if (['INPUT', 'TEXTAREA'].includes(e.target.tagName) || e.target.isContentEditable) {
+    if (e.target instanceof HTMLElement && (['INPUT', 'TEXTAREA'].includes(e.target.tagName) || e.target.isContentEditable)) {
       return;
     }
 

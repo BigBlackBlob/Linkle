@@ -1,13 +1,17 @@
-const getArtistsText = (song) => {
+import type { Music } from '../contracts/generated/models';
+
+type ExportSong = Partial<Pick<Music, 'id' | 'platform' | 'artists' | 'name'>> | null | undefined;
+
+const getArtistsText = (song: ExportSong) => {
     if (Array.isArray(song?.artists) && song.artists.length) {
         return song.artists.join(' / ');
     }
     return 'Unknown Artist';
 };
 
-const getSongTitle = (song) => song?.name || 'Unknown Title';
+const getSongTitle = (song: ExportSong) => song?.name || 'Unknown Title';
 
-export const getSongExternalUrl = (song) => {
+export const getSongExternalUrl = (song: Pick<NonNullable<ExportSong>, 'platform' | 'id'> | null | undefined) => {
     if (!song?.platform || !song?.id) return '';
     if (song.platform === 'bilibili') {
         return `https://www.bilibili.com/video/${song.id}`;
@@ -21,13 +25,13 @@ export const getSongExternalUrl = (song) => {
     return '';
 };
 
-export const formatLikedSongLine = (song) => {
+export const formatLikedSongLine = (song: ExportSong) => {
     const base = `${getArtistsText(song)} - ${getSongTitle(song)}`;
     const externalUrl = getSongExternalUrl(song);
     return externalUrl ? `${base} - ${externalUrl}` : base;
 };
 
-export const createLikedSongsText = (songs) => {
+export const createLikedSongsText = (songs: readonly ExportSong[] | null | undefined) => {
     if (!Array.isArray(songs)) return '';
     return songs.map(formatLikedSongLine).join('\n');
 };
