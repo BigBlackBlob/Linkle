@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { resolvePlaybackEngine, shouldUseYouTubeEmbed } from './audioEngine'
+import { resolvePlaybackEngine, resolvePlaybackEngines, shouldUseYouTubeEmbed } from './audioEngine'
 
 describe('YouTube playback engine selection', () => {
   it('uses native audio for a host-stream track until its load fails', () => {
@@ -45,5 +45,28 @@ describe('playback engine resolution', () => {
   it('uses the iframe fallback for a YouTube track whose native stream failed', () => {
     expect(resolvePlaybackEngine({ ...base, playerType: 'audio', fallbackKey: 'q:1:id' })).toBe('youtube-embed')
     expect(resolvePlaybackEngine({ ...base, playerType: 'audio', fallbackKey: 'q:2:id' })).toBe('native-audio')
+  })
+})
+
+describe('playback engine mounting', () => {
+  const base = { platform: 'youtube', playbackKey: 'q:1:id', fallbackKey: '' }
+
+  it('mounts the audio engine alongside the native video engine', () => {
+    // A Bilibili DASH track carries the picture only, so the sound needs the
+    // native audio engine while the picture plays in the video element.
+    expect(resolvePlaybackEngines({ ...base, playerType: 'native-video', hasSeparateVideoTrack: true }))
+      .toEqual(['native-audio', 'native-video'])
+  })
+
+  it('mounts a single engine for every other source', () => {
+    expect(resolvePlaybackEngines({ ...base, playerType: 'native-audio' })).toEqual(['native-audio'])
+    expect(resolvePlaybackEngines({ ...base, playerType: 'video-embed' })).toEqual(['video-embed'])
+    expect(resolvePlaybackEngines({ ...base, playerType: 'youtube-embed' })).toEqual(['youtube-embed'])
+    expect(resolvePlaybackEngines({ ...base, platform: 'soundcloud', playerType: 'soundcloud-widget' })).toEqual(['soundcloud-widget'])
+  })
+
+  it('mounts the video engine alone for a direct video link', () => {
+    // A direct video link carries its own sound, so it needs no audio engine.
+    expect(resolvePlaybackEngines({ ...base, playerType: 'native-video' })).toEqual(['native-video'])
   })
 })

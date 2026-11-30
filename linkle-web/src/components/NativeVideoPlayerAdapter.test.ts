@@ -74,3 +74,52 @@ it('keeps the native video engine away from the audio engines', async () => {
   expect(host.querySelector('.native-video-player-host')).toBeNull()
   expect(host.querySelector('audio')).not.toBeNull()
 })
+
+it('plays the picture next to the sound for a split track', async () => {
+  const runtime = useRoomRuntimeStore()
+  const now = runtime.nowPlaying!
+  runtime.nowPlaying = {
+    ...now,
+    music: {
+      ...now.music,
+      id: 'BV1abC23dEF4',
+      platform: 'bilibili',
+      playerType: 'native-video',
+      url: '/api/bilibili/stream/BV1abC23dEF4',
+      videoUrl: '/api/bilibili/video/BV1abC23dEF4',
+    },
+  }
+
+  app = createApp(AudioEngine)
+  app.mount(host)
+  await nextTick()
+
+  // The Bilibili video track carries no sound, so the audio engine has to
+  // stay mounted next to the video element.
+  const video = host.querySelector('video')!
+  expect(video.getAttribute('src')).toBe('/api/bilibili/video/BV1abC23dEF4')
+  const audio = host.querySelector('audio')!
+  expect(audio.getAttribute('src')).toBe('/api/bilibili/stream/BV1abC23dEF4')
+})
+
+it('keeps the picture silent for a split track', async () => {
+  const runtime = useRoomRuntimeStore()
+  const now = runtime.nowPlaying!
+  runtime.nowPlaying = {
+    ...now,
+    music: {
+      ...now.music,
+      platform: 'bilibili',
+      playerType: 'native-video',
+      videoUrl: '/api/bilibili/video/BV1abC23dEF4',
+    },
+  }
+
+  app = createApp(AudioEngine)
+  app.mount(host)
+  await nextTick()
+
+  const video = host.querySelector('video') as HTMLVideoElement
+  expect(video.muted).toBe(true)
+  expect(video.volume).toBe(0)
+})

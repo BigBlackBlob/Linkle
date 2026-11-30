@@ -7,10 +7,10 @@ export type PreferredStream = 'audio' | 'video'
 export const PREFERRED_STREAM_AUDIO: PreferredStream = 'audio'
 export const PREFERRED_STREAM_VIDEO: PreferredStream = 'video'
 
-// Only YouTube carries a real video rendition. Every other platform is
-// audio-only, so asking for video there would be a promise the runtime
-// cannot keep.
-const VIDEO_CAPABLE_PLATFORMS = new Set(['youtube'])
+// Only YouTube and Bilibili carry a real video rendition. Every other
+// platform is audio-only, so asking for video there would be a promise the
+// runtime cannot keep.
+const VIDEO_CAPABLE_PLATFORMS = new Set(['youtube', 'bilibili'])
 
 export function platformSupportsVideo(platform: string | undefined | null): boolean {
   return VIDEO_CAPABLE_PLATFORMS.has((platform ?? '').toLowerCase())

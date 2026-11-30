@@ -18,6 +18,10 @@ export interface PlaybackEngineInput {
   playerType: string | undefined
   playbackKey: string
   fallbackKey: string
+  // A source that delivers the picture in its own field keeps its sound on a
+  // separate track, so the audio engine has to stay mounted next to the
+  // video engine.
+  hasSeparateVideoTrack?: boolean
 }
 
 /**
@@ -37,4 +41,18 @@ export function resolvePlaybackEngine(input: PlaybackEngineInput): PlaybackEngin
   if (input.playerType === 'youtube-embed') return 'youtube-embed'
   if (shouldUseYouTubeEmbed(input)) return 'youtube-embed'
   return 'native-audio'
+}
+
+/**
+ * The engines that have to be mounted for a track.
+ *
+ * A split media source needs two of them at once: Bilibili delivers the
+ * picture and the sound as separate tracks, so the video engine renders the
+ * picture while the audio engine keeps playing the sound. A direct video
+ * link carries its own sound and needs the video engine alone.
+ */
+export function resolvePlaybackEngines(input: PlaybackEngineInput): PlaybackEngine[] {
+  const primary = resolvePlaybackEngine(input)
+  if (primary === 'native-video' && input.hasSeparateVideoTrack) return ['native-audio', 'native-video']
+  return [primary]
 }
