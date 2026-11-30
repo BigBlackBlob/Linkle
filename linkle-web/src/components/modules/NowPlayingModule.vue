@@ -186,7 +186,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Shuffle, SkipBack, Play, Pause, SkipForward, Heart, VolumeX, Volume2, ListMusic } from 'lucide-vue-next';
@@ -219,7 +219,7 @@ const {
 } = useNowPlayingViewModel({ artistSeparator: ' • ' });
 
 const volumeValueVisible = ref(false);
-let volumeValueTimer;
+let volumeValueTimer: ReturnType<typeof setTimeout> | undefined;
 
 const trackKey = computed(() => (
   music.value ? `${music.value.platform || ''}:${music.value.id || trackTitle.value}` : 'empty'
@@ -234,8 +234,8 @@ const openQueueModule = () => {
   if (lastCol) layoutStore.addModule('queue-playlists', lastCol.id);
 };
 
-const handleSeek = (event) => {
-  if (!canSeek.value) return;
+const handleSeek = (event: MouseEvent) => {
+  if (!canSeek.value || !(event.currentTarget instanceof HTMLElement)) return;
   const rect = event.currentTarget.getBoundingClientRect();
   const ratio = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
   seekToRatio(ratio);

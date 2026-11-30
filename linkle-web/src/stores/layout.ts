@@ -1,6 +1,20 @@
 import { defineStore } from 'pinia';
 import { ref, computed, watch } from 'vue';
-import { MODULE_MANIFEST } from '../layouts/moduleManifest';
+import { isModuleId, MODULE_MANIFEST, type ModuleId } from '../layouts/moduleManifest';
+import { isPlainObject } from '../utils/safeJsonStorage';
+
+export interface LayoutColumn {
+  id: string;
+  order: number;
+  widthPercent: number;
+  modules: ModuleId[];
+}
+
+interface Layout {
+  version: number;
+  columnCount: number;
+  columns: LayoutColumn[];
+}
 
 export const LAYOUT_STORAGE_KEY = 'mp-layout-v1';
 export const MAX_MODULES_PER_COLUMN = 1;
@@ -8,7 +22,7 @@ export const MAX_MODULES_PER_COLUMN = 1;
 const QUEUE_PLAYLISTS_MODULE = 'queue-playlists';
 const QUEUE_PLAYLISTS_IDS = [QUEUE_PLAYLISTS_MODULE, 'queue', 'playlists'];
 
-const DEFAULT_LAYOUT = {
+const DEFAULT_LAYOUT: Layout = {
   version: 3,
   columnCount: 3,
   columns: [
@@ -18,10 +32,13 @@ const DEFAULT_LAYOUT = {
   ]
 };
 
-const cloneDefaultLayout = () => JSON.parse(JSON.stringify(DEFAULT_LAYOUT));
+const cloneDefaultLayout = (): Layout => ({
+  ...DEFAULT_LAYOUT,
+  columns: DEFAULT_LAYOUT.columns.map(column => ({ ...column, modules: [...column.modules] }))
+});
 
-const sanitizeLayout = (candidate) => {
-  if (!candidate || typeof candidate !== 'object') return cloneDefaultLayout();
+const sanitizeLayout = (candidate: unknown): Layout => {
+  if (!isPlainObject(candidate)) return cloneDefaultLayout();
   if (candidate.version !== DEFAULT_LAYOUT.version) return cloneDefaultLayout();
   if (!Array.isArray(candidate.columns) || candidate.columns.length < 2 || candidate.columns.length > 4) {
     return cloneDefaultLayout();
@@ -29,42 +46,47 @@ const sanitizeLayout = (candidate) => {
 
   const defaultWidth = 100 / candidate.columns.length;
   const columns = candidate.columns
-    .map((column, index) => ({
-      id: typeof column?.id === 'string' && column.id ? column.id : `col-${index}`,
-      order: Number.isFinite(column?.order) ? column.order : index,
-      widthPercent: Number.isFinite(column?.widthPercent) ? column.widthPercent : defaultWidth,
-      modules: Array.isArray(column?.modules) ? column.modules : []
-    }))
+    .map((value: unknown, index) => {
+      const column = isPlainObject(value) ? value : {};
+      const { id, order, widthPercent, modules } = column;
+      return {
+        id: typeof id === 'string' && id ? id : `col-${index}`,
+        order: typeof order === 'number' && Number.isFinite(order) ? order : index,
+        widthPercent: typeof widthPercent === 'number' && Number.isFinite(widthPercent) ? widthPercent : defaultWidth,
+        modules: Array.isArray(modules) ? modules.filter((id): id is string => typeof id === 'string') : []
+      };
+    })
     .sort((a, b) => a.order - b.order)
     .map((column, index) => ({ ...column, order: index }));
 
   // Reuse the merged module's position first, then the old queue, then the old playlists.
   const savedQueueId = QUEUE_PLAYLISTS_IDS.find(id => columns.some(column => column.modules.includes(id)));
-  const placed = new Set();
-  columns.forEach((column) => {
+  const placed = new Set<ModuleId>();
+  const sanitizedColumns = columns.map((column): LayoutColumn => {
     const moduleIds = column.modules
       .filter(id => !QUEUE_PLAYLISTS_IDS.includes(id) || id === savedQueueId)
       .map(id => id === savedQueueId ? QUEUE_PLAYLISTS_MODULE : id)
-      .filter(id => typeof id === 'string' && Object.hasOwn(MODULE_MANIFEST, id));
+      .filter(isModuleId);
 
-    column.modules = moduleIds.slice(0, MAX_MODULES_PER_COLUMN).filter((moduleId) => {
+    const modules = moduleIds.slice(0, MAX_MODULES_PER_COLUMN).filter((moduleId) => {
       const manifest = MODULE_MANIFEST[moduleId];
       if (manifest.maxInstances !== -1 && placed.has(moduleId)) return false;
       placed.add(moduleId);
       return true;
     });
+    return { ...column, modules };
   });
 
   if (!placed.has('nowplaying')) {
-    const playerColumn = columns.find(column => column.modules.length === 0)
-      ?? columns.find(column => !column.modules.includes(QUEUE_PLAYLISTS_MODULE));
-    playerColumn.modules.unshift('nowplaying');
+    const playerColumn = sanitizedColumns.find(column => column.modules.length === 0)
+      ?? sanitizedColumns.find(column => !column.modules.includes(QUEUE_PLAYLISTS_MODULE));
+    playerColumn?.modules.unshift('nowplaying');
   }
 
   return {
     version: DEFAULT_LAYOUT.version,
-    columnCount: columns.length,
-    columns
+    columnCount: sanitizedColumns.length,
+    columns: sanitizedColumns
   };
 };
 
@@ -72,7 +94,7 @@ const loadInitialLayout = () => {
   const savedLayout = localStorage.getItem(LAYOUT_STORAGE_KEY);
   if (!savedLayout) return cloneDefaultLayout();
 
-  let candidate;
+  let candidate: unknown;
   try {
     candidate = JSON.parse(savedLayout);
   } catch {
@@ -102,11 +124,7 @@ export const useLayoutStore = defineStore('layout', () => {
   });
 
   const placedModuleIds = computed(() => {
-    const ids = [];
-    layout.value.columns.forEach(col => {
-      ids.push(...col.modules);
-    });
-    return ids;
+    return layout.value.columns.flatMap(col => col.modules);
   });
 
   const availableModules = computed(() => {
@@ -130,48 +148,30 @@ export const useLayoutStore = defineStore('layout', () => {
     layout.value = cloneDefaultLayout();
   }
 
-  function setColumnCount(n) {
-    if (n < 2 || n > 4) return;
+  function setColumnCount(n: number) {
+    if (!Number.isInteger(n) || n < 2 || n > 4) return;
     const currentCount = layout.value.columnCount;
     if (n === currentCount) return;
 
     const sortedColumns = [...layout.value.columns].sort((a, b) => a.order - b.order);
-    const newColumns = [];
     const avgWidth = 100 / n;
-
-    if (n > currentCount) {
-      // Adding columns
-      for (let i = 0; i < n; i++) {
-        if (i < currentCount) {
-          newColumns.push({ ...sortedColumns[i], order: i, widthPercent: avgWidth });
-        } else {
-          newColumns.push({
-            id: `col-${Date.now()}-${i}`,
-            order: i,
-            widthPercent: avgWidth,
-            modules: []
-          });
-        }
-      }
-    } else {
-      // Removing columns: merge modules to the last remaining column
-      const removedModules = [];
-      for (let i = 0; i < currentCount; i++) {
-        if (i < n) {
-          newColumns.push({ ...sortedColumns[i], order: i, widthPercent: avgWidth });
-        } else {
-          removedModules.push(...sortedColumns[i].modules);
-        }
-      }
-      // Add removed modules to the last column
-      newColumns[n - 1].modules.push(...removedModules);
-    }
+    const newColumns = Array.from({ length: n }, (_, order): LayoutColumn => {
+      const column = sortedColumns[order];
+      const modules = column?.modules ?? [];
+      return {
+        id: column?.id ?? `col-${Date.now()}-${order}`,
+        order,
+        widthPercent: avgWidth,
+        // Moving to fewer columns keeps the removed columns' modules in the last one.
+        modules: order === n - 1 ? [...modules, ...sortedColumns.slice(n).flatMap(col => col.modules)] : modules
+      };
+    });
 
     layout.value.columnCount = n;
     layout.value.columns = newColumns;
   }
 
-  function moveModule(moduleId, fromColId, toColId, toIndex) {
+  function moveModule(moduleId: ModuleId, fromColId: string, toColId: string, toIndex?: number) {
     const fromCol = layout.value.columns.find(c => c.id === fromColId);
     const toCol = layout.value.columns.find(c => c.id === toColId);
     
@@ -192,7 +192,7 @@ export const useLayoutStore = defineStore('layout', () => {
     }
   }
 
-  function addModule(moduleId, colId, index) {
+  function addModule(moduleId: ModuleId, colId: string, index?: number) {
     const col = layout.value.columns.find(c => c.id === colId);
     if (!col) return;
     if (col.modules.length >= MAX_MODULES_PER_COLUMN) return;
@@ -213,7 +213,7 @@ export const useLayoutStore = defineStore('layout', () => {
     }
   }
 
-  function removeModule(moduleId, colId) {
+  function removeModule(moduleId: ModuleId, colId: string) {
     const col = layout.value.columns.find(c => c.id === colId);
     if (!col) return;
 
@@ -226,22 +226,22 @@ export const useLayoutStore = defineStore('layout', () => {
     }
   }
 
-  function removeModuleById(moduleId) {
+  function removeModuleById(moduleId: ModuleId) {
     const col = layout.value.columns.find(column => column.modules.includes(moduleId));
     if (col) removeModule(moduleId, col.id);
   }
 
-  function swapColumns(indexA, indexB) {
+  function swapColumns(indexA: number, indexB: number) {
     const cols = layout.value.columns;
-    if (indexA < 0 || indexA >= cols.length || indexB < 0 || indexB >= cols.length) return;
+    const a = cols[indexA];
+    const b = cols[indexB];
+    if (!a || !b) return;
     
     // Swap order
-    const tempOrder = cols[indexA].order;
-    cols[indexA].order = cols[indexB].order;
-    cols[indexB].order = tempOrder;
+    [a.order, b.order] = [b.order, a.order];
   }
 
-  function resizeColumns(leftColId, rightColId, deltaPercent) {
+  function resizeColumns(leftColId: string, rightColId: string, deltaPercent: number) {
     const leftCol = layout.value.columns.find(c => c.id === leftColId);
     const rightCol = layout.value.columns.find(c => c.id === rightColId);
     

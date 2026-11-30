@@ -126,7 +126,7 @@
                 @click="toggleAlbum(album.id)"
               >
                 <div class="w-[44px] h-[44px] rounded bg-surface-elevated overflow-hidden flex-shrink-0 relative shadow-[0_2px_4px_rgba(0,0,0,0.3)]">
-                  <CoverImage :src="album.coverUrl" class="w-full h-full object-cover" />
+                  <CoverImage :src="album.coverUrl ?? ''" class="w-full h-full object-cover" />
                 </div>
                 <div class="flex-1 min-w-0 flex flex-col justify-center">
                   <p class="font-compact text-compact text-text-primary truncate leading-tight">{{ album.name }}</p>
@@ -331,12 +331,14 @@
   </section>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, onMounted, watch, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { DialogRoot, DialogPortal, DialogOverlay, DialogContent, DialogTitle, DialogClose } from 'reka-ui';
 import { useRoomCommandStore } from '../../domains/realtime/roomCommandStore';
 import { useSearchLogic } from '../../composables/useSearchLogic';
+import type { AlbumSummary } from '../../api/music';
+import type { Music, PlatformDescriptor } from '../../contracts/generated/models';
 import CoverImage from '../CoverImage.vue';
 import StreamModeToggle from '../ui/StreamModeToggle.vue';
 import { platformSupportsVideo } from '../../domains/playback/streamPreference';
@@ -371,13 +373,13 @@ const {
   toggleAlbum
 } = useSearchLogic();
 
-const selectedSongs = ref(new Set());
+const selectedSongs = ref(new Set<string>());
 const isSourceDrawerOpen = ref(false);
 const sourceRailRef = ref(null);
-const sourcePillRefs = new Map();
+const sourcePillRefs = new Map<string, HTMLElement>();
 
-const setSourcePillRef = (id, el) => {
-  if (el) {
+const setSourcePillRef = (id: string, el: unknown) => {
+  if (el instanceof HTMLElement) {
     sourcePillRefs.set(id, el);
   } else {
     sourcePillRefs.delete(id);
@@ -387,24 +389,24 @@ const setSourcePillRef = (id, el) => {
 const hasSearched = computed(() => hasSubmittedSearch.value || songs.value.length > 0 || albums.value.length > 0);
 const resultMode = computed(() => searchType.value === 'album' && supportsAlbumSearch.value ? 'album' : 'song');
 
-const isSelfHostedPlatform = (p) => p.subsonic || p.id === 'local' || p.id === 'navidrome';
+const isSelfHostedPlatform = (p: PlatformDescriptor) => p.subsonic || p.id === 'local' || p.id === 'navidrome';
 
 const streamingPlatforms = computed(() => platforms.value.filter(p => !isSelfHostedPlatform(p)));
 const selfHostedPlatforms = computed(() => platforms.value.filter(p => isSelfHostedPlatform(p)));
 
-const getPlatformLabel = (p) => {
+const getPlatformLabel = (p: PlatformDescriptor) => {
   const key = `platforms.${p.id}`;
   return te(key) ? t(key) : p.label;
 };
 
-const getPlatformDotClass = (p) => {
+const getPlatformDotClass = (p: PlatformDescriptor) => {
   if (p.id === 'netease') return 'bg-platform-netease';
   if (p.id === 'bilibili') return 'bg-platform-bilibili';
   if (p.id === 'navidrome' || p.subsonic) return 'bg-primary';
   return 'bg-text-muted';
 };
 
-const getPlatformCapability = (p) => {
+const getPlatformCapability = (p: PlatformDescriptor) => {
   if (p.id === 'soundcloud') return t('search.sourceCapUrlOnly');
   if (p.id === 'local') return t('search.sourceCapLocalBrowse');
   if (p.subsonic || p.id === 'navidrome') return t('search.sourceCapSubsonic');
@@ -435,7 +437,7 @@ const emptySongHint = computed(() => {
   return '';
 });
 
-const scrollActivePillIntoView = async (id) => {
+const scrollActivePillIntoView = async (id: string) => {
   await nextTick();
   const el = sourcePillRefs.get(id);
   if (el && typeof el.scrollIntoView === 'function') {
@@ -443,11 +445,11 @@ const scrollActivePillIntoView = async (id) => {
   }
 };
 
-const selectPlatform = (id) => {
+const selectPlatform = (id: string) => {
   platform.value = id;
 };
 
-const pickPlatformFromDrawer = (id) => {
+const pickPlatformFromDrawer = (id: string) => {
   platform.value = id;
   isSourceDrawerOpen.value = false;
   scrollActivePillIntoView(id);
@@ -464,38 +466,38 @@ const refreshSearchSources = async () => {
   await refreshPlatformsAndClear();
 };
 
-const handleAddClick = (item) => {
+const handleAddClick = (item: Music | AlbumSummary) => {
   if (resultMode.value === 'album') {
     player.enqueueAlbum(platform.value, item.id);
     return;
   }
-  player.enqueue(item.platform || platform.value, item.id);
+  player.enqueue(('platform' in item && item.platform) || platform.value, item.id);
 };
 
-const toggleSongSelection = (albumId, songId) => {
+const toggleSongSelection = (albumId: string, songId: string) => {
   toggleAlbumSongSelection(selectedSongs.value, platform.value, albumId, songId);
 };
 
-const isSongSelected = (albumId, songId) => {
+const isSongSelected = (albumId: string, songId: string) => {
   return isAlbumSongSelected(selectedSongs.value, platform.value, albumId, songId);
 };
 
-const selectAllAlbumSongs = (albumId) => {
+const selectAllAlbumSongs = (albumId: string) => {
   const songs = albumSongs.value[albumId] || [];
   addAlbumSelections(selectedSongs.value, platform.value, albumId, songs);
 };
 
-const clearAlbumSongSelections = (albumId) => {
+const clearAlbumSongSelections = (albumId: string) => {
   const songs = albumSongs.value[albumId] || [];
   clearAlbumSelections(selectedSongs.value, platform.value, albumId, songs);
 };
 
-const hasSelectedSongs = (albumId) => {
+const hasSelectedSongs = (albumId: string) => {
   const songs = albumSongs.value[albumId] || [];
   return hasAlbumSelections(selectedSongs.value, platform.value, albumId, songs);
 };
 
-const addSelectedSongs = (albumId) => {
+const addSelectedSongs = (albumId: string) => {
   const songs = albumSongs.value[albumId] || [];
   const toAdd = selectedAlbumSongs(selectedSongs.value, platform.value, albumId, songs);
   if (toAdd.length === 0) return;
@@ -507,7 +509,7 @@ const addSelectedSongs = (albumId) => {
   clearAlbumSongSelections(albumId);
 };
 
-const formatArtists = (artists) => Array.isArray(artists) && artists.length ? artists.join(' / ') : t('common.unknownArtist');
+const formatArtists = (artists: Music['artists']) => Array.isArray(artists) && artists.length ? artists.join(' / ') : t('common.unknownArtist');
 
 watch(supportsAlbumSearch, (supported) => {
   if (!supported && searchType.value === 'album') searchType.value = 'song';

@@ -158,7 +158,7 @@
                     </div>
                     <div class="min-w-0 flex-1">
                       <p class="truncate text-text-primary font-compact text-[13px]">{{ item.name }}</p>
-                      <p class="truncate text-text-muted text-[11px]">{{ formatArtists(item.artists || item.artistName) }}</p>
+                      <p class="truncate text-text-muted text-[11px]">{{ formatArtists('artists' in item ? item.artists : item.artistName) }}</p>
                     </div>
                     <div class="flex items-center gap-2">
                       <button
@@ -249,7 +249,7 @@
                       <input 
                         type="number"
                         :value="activeCurrentPage"
-                        @keyup.enter="e => jumpToPage(e.target.value)"
+                        @keyup.enter="jumpToPage"
                         class="w-12 h-10 flex items-center justify-center rounded bg-surface-raised border border-border-default text-primary font-mono text-sm font-bold text-center outline-none focus:border-primary transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                         min="1"
                         step="1"
@@ -276,12 +276,14 @@
   </DialogRoot>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, nextTick, onMounted, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoomCommandStore } from '../domains/realtime/roomCommandStore';
 import { useUserPlaylistsStore } from '../stores/userPlaylists';
-import { useSearchLogic } from '../composables/useSearchLogic';
+import { useSearchLogic, type SearchType } from '../composables/useSearchLogic';
+import type { AlbumSummary } from '../api/music';
+import type { Music } from '../contracts/generated/models';
 import { useToast } from '../composables/useToast';
 import { DialogRoot, DialogPortal, DialogOverlay, DialogContent } from 'reka-ui';
 import CoverImage from './CoverImage.vue';
@@ -311,9 +313,9 @@ const {
   albumSongs, loadingAlbumIds, expandedAlbumIds, toggleAlbum
 } = useSearchLogic();
 
-const searchTabRefs = new Map();
+const searchTabRefs = new Map<SearchType, HTMLElement>();
 const tabIndicator = ref({ left: 0, width: 0, ready: false });
-const setSearchTabRef = (tab, el) => {
+const setSearchTabRef = (tab: SearchType, el: unknown) => {
   if (el instanceof HTMLElement) searchTabRefs.set(tab, el);
   else searchTabRefs.delete(tab);
 };
@@ -335,7 +337,7 @@ watch([searchType, () => props.isOpen, supportsAlbumSearch], async () => {
   updateSearchTabIndicator();
 });
 
-const selectedSongs = ref(new Set());
+const selectedSongs = ref(new Set<string>());
 
 const hasSearched = computed(() => hasSubmittedSearch.value || songs.value.length > 0 || albums.value.length > 0 || playlistSongs.value.length > 0);
 const activeCurrentPage = computed(() => searchType.value === PLAYLIST_SEARCH_TYPE ? currentPlaylistPage.value : currentPage.value);
@@ -382,38 +384,38 @@ const refreshSearchSources = async () => {
   await refreshPlatformsAndClear();
 };
 
-const handleAddClick = (song) => {
+const handleAddClick = (song: Music | AlbumSummary) => {
   if (resultMode.value === ALBUM_SEARCH_TYPE) {
     playerStore.enqueueAlbum(platform.value, song.id);
     return;
   }
-  playerStore.enqueue(song.platform || platform.value, song.id);
+  playerStore.enqueue(('platform' in song && song.platform) || platform.value, song.id);
 };
 
-const toggleSongSelection = (albumId, songId) => {
+const toggleSongSelection = (albumId: string, songId: string) => {
   toggleAlbumSongSelection(selectedSongs.value, platform.value, albumId, songId);
 };
 
-const isSongSelected = (albumId, songId) => {
+const isSongSelected = (albumId: string, songId: string) => {
   return isAlbumSongSelected(selectedSongs.value, platform.value, albumId, songId);
 };
 
-const selectAllAlbumSongs = (albumId) => {
+const selectAllAlbumSongs = (albumId: string) => {
   const songs = albumSongs.value[albumId] || [];
   addAlbumSelections(selectedSongs.value, platform.value, albumId, songs);
 };
 
-const clearAlbumSongSelections = (albumId) => {
+const clearAlbumSongSelections = (albumId: string) => {
   const songs = albumSongs.value[albumId] || [];
   clearAlbumSelections(selectedSongs.value, platform.value, albumId, songs);
 };
 
-const hasSelectedSongs = (albumId) => {
+const hasSelectedSongs = (albumId: string) => {
   const songs = albumSongs.value[albumId] || [];
   return hasAlbumSelections(selectedSongs.value, platform.value, albumId, songs);
 };
 
-const addSelectedSongs = (albumId) => {
+const addSelectedSongs = (albumId: string) => {
   const songs = albumSongs.value[albumId] || [];
   const toAdd = selectedAlbumSongs(selectedSongs.value, platform.value, albumId, songs);
   if (toAdd.length === 0) return;
@@ -429,12 +431,13 @@ onMounted(() => {
   loadPlatforms();
   nextTick(updateSearchTabIndicator);
 });
-const jumpToPage = (rawValue) => {
-  const page = Math.max(1, Number.parseInt(rawValue, 10) || 1);
+const jumpToPage = (event: KeyboardEvent) => {
+  if (!(event.target instanceof HTMLInputElement)) return;
+  const page = Math.max(1, Number.parseInt(event.target.value, 10) || 1);
   doSearch(page);
 };
 
-const formatArtists = (artists) => {
+const formatArtists = (artists: string | string[] | undefined) => {
   if (Array.isArray(artists)) return artists.join(' / ');
   return artists || t('common.unknownArtist');
 };
@@ -445,7 +448,8 @@ const saveLoadedPlaylist = async () => {
   useToast().success(t('personalPlaylists.savedResult', { added: result.addedCount, skipped: result.skippedCount }));
 };
 
-const saveSingleSong = async (song) => {
+const saveSingleSong = async (song: Music | AlbumSummary) => {
+  if (!('platform' in song)) return;
   const result = await userPlaylistsStore.addTracksToSelected([song], t('personalPlaylists.defaultName'));
   if (!result) return;
   useToast().success(t('personalPlaylists.savedResult', { added: result.addedCount, skipped: result.skippedCount }));

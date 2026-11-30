@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import { useSearchLogic } from './useSearchLogic.js';
+import type { Music } from '../contracts/generated/models';
+import { useSearchLogic } from './useSearchLogic';
 import { searchTracks } from '../domains/search/searchService';
 
 vi.mock('../domains/search/searchService', () => ({
@@ -12,14 +13,14 @@ vi.mock('../domains/search/searchService', () => ({
 }));
 
 vi.mock('vue-i18n', () => ({
-  useI18n: () => ({ t: (key) => key })
+  useI18n: () => ({ t: (key: string) => key })
 }));
 
 vi.mock('./useToast', () => ({
   useToast: () => ({ success: vi.fn(), error: vi.fn() })
 }));
 
-vi.mock('./usePlatforms.js', () => ({
+vi.mock('./usePlatforms', () => ({
   usePlatforms: () => ({
     platforms: [],
     supportsAlbumSearch: { value: true },
@@ -27,8 +28,8 @@ vi.mock('./usePlatforms.js', () => ({
   })
 }));
 
-vi.mock('./useExternalPlaylist.js', async () => {
-  const actual = await vi.importActual('./useExternalPlaylist.js');
+vi.mock('./useExternalPlaylist', async () => {
+  const actual = await vi.importActual<typeof import('./useExternalPlaylist')>('./useExternalPlaylist');
   return {
     ...actual,
     useExternalPlaylist: () => ({
@@ -79,7 +80,7 @@ describe('useSearchLogic cache hydration', () => {
   it('searches the full local library when the keyword is empty', async () => {
     const search = useSearchLogic();
     search.platform.value = 'local';
-    const localTrack = { id: 'local-1', title: 'All Night' };
+    const localTrack: Music = { id: 'local-1', name: 'All Night', artists: [], duration: 0, platform: 'local', coverUrl: '' };
     vi.mocked(searchTracks).mockResolvedValue([localTrack]);
 
     await search.doSearch();

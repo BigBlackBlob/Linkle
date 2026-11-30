@@ -5,7 +5,7 @@ import type { RequestOptions } from '../transport/httpClient'
 export interface AlbumSummary {
   id: string
   name: string
-  artist?: string
+  artistName?: string
   coverUrl?: string
   trackCount?: number
 }

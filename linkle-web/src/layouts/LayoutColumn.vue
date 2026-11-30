@@ -21,7 +21,7 @@
           <div class="flex items-center gap-2 overflow-hidden">
             <span class="module-drag-handle material-symbols-outlined text-[18px] cursor-grab active:cursor-grabbing text-[var(--text-tertiary)]">drag_indicator</span>
             <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)] truncate">
-              {{ te(`layout.modules.${moduleId}`) ? t(`layout.modules.${moduleId}`) : MODULE_MANIFEST[moduleId]?.label[locale] }}
+              {{ te(`layout.modules.${moduleId}`) ? t(`layout.modules.${moduleId}`) : MODULE_MANIFEST[moduleId]?.label[locale === 'zh' ? 'zh' : 'en'] }}
             </span>
           </div>
           <button
@@ -57,26 +57,21 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, nextTick, onMounted, onBeforeUnmount, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useLayoutStore } from '../stores/layout';
-import { MODULE_MANIFEST } from './moduleManifest';
+import { useLayoutStore, type LayoutColumn } from '../stores/layout';
+import { isModuleId, MODULE_MANIFEST } from './moduleManifest';
 import Sortable from 'sortablejs';
 
-const props = defineProps({
-  column: {
-    type: Object,
-    required: true
-  }
-});
+const props = defineProps<{ column: LayoutColumn }>();
 
-defineEmits(['add-module']);
+defineEmits<{ 'add-module': [columnId: string] }>();
 
 const { t, te, locale } = useI18n();
 const layoutStore = useLayoutStore();
-const moduleListRef = ref(null);
-let sortableInstance = null;
+const moduleListRef = ref<HTMLElement | null>(null);
+let sortableInstance: Sortable | null = null;
 
 const initSortable = () => {
   if (!moduleListRef.value || sortableInstance) return;
@@ -95,14 +90,14 @@ const initSortable = () => {
       const fromColId = from.getAttribute('data-col-id');
       const toColId = to.getAttribute('data-col-id');
 
-      if (from !== to) {
-        from.insertBefore(item, from.children[oldIndex] || null);
-      } else {
-        const ref = from.children[oldIndex < newIndex ? oldIndex : oldIndex + 1] || null;
-        from.insertBefore(item, ref);
-      }
+      const restoreIndex = oldIndex === undefined || (from !== to || (newIndex !== undefined && oldIndex < newIndex))
+        ? oldIndex
+        : oldIndex + 1;
+      from.insertBefore(item, restoreIndex === undefined ? null : from.children[restoreIndex] ?? null);
 
-      layoutStore.moveModule(moduleId, fromColId, toColId, newIndex);
+      if (isModuleId(moduleId) && fromColId !== null && toColId !== null) {
+        layoutStore.moveModule(moduleId, fromColId, toColId, newIndex);
+      }
     }
   });
 

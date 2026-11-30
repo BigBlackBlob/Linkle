@@ -31,7 +31,7 @@
           >
             <div class="mb-3 flex items-center justify-between">
               <span class="font-micro text-[10px] font-black uppercase tracking-[0.18em] text-text-tertiary">{{ t('rooms.title') }}</span>
-              <button class="text-[10px] font-bold text-text-muted hover:text-primary transition-colors" @click="roomStore.fetchRooms">{{ t('common.refresh') }}</button>
+              <button class="text-[10px] font-bold text-text-muted hover:text-primary transition-colors" @click="roomStore.fetchRooms()">{{ t('common.refresh') }}</button>
             </div>
             <div class="max-h-[320px] space-y-1 overflow-y-auto pr-1 custom-scrollbar">
               <button
@@ -192,9 +192,10 @@
 </template>
 
 
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import type { RoomSummary } from '../../contracts/generated/models';
 import SettingsCenter from '../SettingsCenter.vue';
 import StageBackground from '../ui/StageBackground.vue';
 import PrivateRoomAccessDialog from '../PrivateRoomAccessDialog.vue';
@@ -228,7 +229,7 @@ const newRoomName = ref('');
 const newRoomPrivate = ref(false);
 const newRoomPassword = ref('');
 const privateRoomDialogOpen = ref(false);
-const privateRoomDialogRoom = ref(null);
+const privateRoomDialogRoom = ref<RoomSummary | null>(null);
 const privateRoomDialogLoading = ref(false);
 const privateRoomDialogError = ref('');
 const currentRoomName = computed(() => roomStore.currentRoom?.name || t('app.lounge'));
@@ -264,7 +265,7 @@ const toggleRoomMenu = () => {
   }
 };
 
-const openPrivateRoomDialog = (room) => {
+const openPrivateRoomDialog = (room: RoomSummary) => {
   privateRoomDialogRoom.value = room;
   privateRoomDialogError.value = '';
   privateRoomDialogOpen.value = true;
@@ -277,13 +278,13 @@ const closePrivateRoomDialog = () => {
   privateRoomDialogLoading.value = false;
 };
 
-const attemptSwitchRoom = async (room) => {
+const attemptSwitchRoom = async (room: RoomSummary) => {
   if (!room?.roomId) return;
   try {
     await realtimeCoordinator.switchRoom(room.roomId);
     isRoomMenuOpen.value = false;
   } catch (error) {
-    if (error?.code === ROOM_SWITCH_PASSWORD_REQUIRED) {
+    if (error && typeof error === 'object' && 'code' in error && error.code === ROOM_SWITCH_PASSWORD_REQUIRED) {
       openPrivateRoomDialog(room);
       return;
     }
@@ -291,7 +292,7 @@ const attemptSwitchRoom = async (room) => {
   }
 };
 
-const submitPrivateRoomPassword = async (password) => {
+const submitPrivateRoomPassword = async (password: string) => {
   const room = privateRoomDialogRoom.value;
   if (!room?.roomId) return;
   privateRoomDialogLoading.value = true;
@@ -322,17 +323,17 @@ const createRoom = () => {
   newRoomPassword.value = '';
 };
 
-const canDeleteRoom = (room) => !room.system && userStore.capabilitiesForRoom(room.creatorPublicId).canManageCurrentRoom;
+const canDeleteRoom = (room: RoomSummary) => !room.system && userStore.capabilitiesForRoom(room.creatorPublicId).canManageCurrentRoom;
 
-const deleteRoom = (room) => {
+const deleteRoom = (room: RoomSummary) => {
   roomStore.deleteRoom(room.roomId);
 };
 
 const getInitials = (name = '') => {
   const normalized = String(name).trim();
   if (!normalized) return '?';
-  const parts = normalized.split(/\s+/).filter(Boolean);
-  if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  const [first, second] = normalized.split(/\s+/);
+  if (first && second) return `${first.charAt(0)}${second.charAt(0)}`.toUpperCase();
   return normalized.slice(0, 2).toUpperCase();
 };
 </script>

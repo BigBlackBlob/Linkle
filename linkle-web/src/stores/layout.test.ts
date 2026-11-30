@@ -46,8 +46,8 @@ describe('layout store', () => {
 
     const store = useLayoutStore();
 
-    expect(store.layout.columns[0].modules).toEqual(['lyrics']);
-    expect(store.layout.columns[1].modules).toEqual(['nowplaying']);
+    expect(store.layout.columns[0]?.modules).toEqual(['lyrics']);
+    expect(store.layout.columns[1]?.modules).toEqual(['nowplaying']);
   });
 
   it.each([
@@ -72,7 +72,7 @@ describe('layout store', () => {
         modules: column.id === keptColumn ? ['queue-playlists'] : column.id === 'player' ? ['nowplaying'] : []
       }))
     );
-    expect(JSON.parse(localStorage.getItem(LAYOUT_STORAGE_KEY))).toEqual(store.layout);
+    expect(localStorage.getItem(LAYOUT_STORAGE_KEY)).toBe(JSON.stringify(store.layout));
   });
 
   it('only offers the combined module when its slot is empty', () => {
@@ -91,13 +91,13 @@ describe('layout store', () => {
     store.removeModule('queue-playlists', 'col-2');
     store.addModule('queue-playlists', 'col-0');
 
-    expect(store.layout.columns[0].modules).toEqual(['nowplaying']);
-    expect(store.layout.columns[2].modules).toEqual([]);
+    expect(store.layout.columns[0]?.modules).toEqual(['nowplaying']);
+    expect(store.layout.columns[2]?.modules).toEqual([]);
 
     store.addModule('queue-playlists', 'col-2');
     store.moveModule('lyrics', 'col-1', 'col-2', 0);
 
-    expect(store.layout.columns[1].modules).toEqual(['lyrics']);
-    expect(store.layout.columns[2].modules).toEqual(['queue-playlists']);
+    expect(store.layout.columns[1]?.modules).toEqual(['lyrics']);
+    expect(store.layout.columns[2]?.modules).toEqual(['queue-playlists']);
   });
 });

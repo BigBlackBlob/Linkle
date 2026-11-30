@@ -144,6 +144,13 @@ pnpm exec playwright test e2e/visual.spec.ts --update-snapshots --workers=1
 新增测试夹具必须满足生成契约；用 `as never` 或 `as any` 绕过检查等于把
 漂移藏起来。
 
+### JS → TS 迁移基线（2026-11-30）
+
+`src/` 剩余 21 个 `.js` 文件中，20 个是测试，业务代码仅有 `utils/parser.js`。
+它的三个消费方仍为 JS 歌词组件，暂时保持为自洽孤岛。核心 TS 导入边界的 11 个模块已迁移，导出 `any` 探针由 11 个降至 0。
+
+`importCycles.test.js` 覆盖 `.js`、`.ts`、`.vue` 与 `@/` 导入。当前 135 个源文件形成 408 条静态边，无法解析路径与循环均为 0。新增迁移按文件验收类型，不全局启用 `checkJs`，因为现存 JS Vue 组件会产生大量历史错误。
+
 ## 视觉约束
 
 Go-first 重构可以调整入口、房间流程和设置的信息架构，但不得借此改变主要视觉语言、自由布局、移动端和 Lite Mode 的既有使用方式。视觉变更应由 Playwright 基线和人工截图审查共同确认。

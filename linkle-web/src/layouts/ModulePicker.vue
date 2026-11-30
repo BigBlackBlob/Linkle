@@ -35,7 +35,7 @@
             </div>
             <div class="flex-1 min-w-0">
               <div class="text-sm font-bold text-text-primary group-hover:text-accent transition-colors">
-                {{ te(`layout.modules.${mod.id}`) ? t(`layout.modules.${mod.id}`) : mod.label[locale] }}
+                {{ te(`layout.modules.${mod.id}`) ? t(`layout.modules.${mod.id}`) : mod.label[locale === 'zh' ? 'zh' : 'en'] }}
               </div>
               <div class="text-[10px] text-text-muted uppercase tracking-wider mt-0.5">
                 {{ mod.id }}
@@ -51,10 +51,11 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useLayoutStore } from '../stores/layout';
+import type { ModuleId } from './moduleManifest';
 
 const props = defineProps({
   columnId: {
@@ -72,7 +73,7 @@ const availableModules = computed(() => {
   return layoutStore.availableModules;
 });
 
-const addModule = (moduleId) => {
+const addModule = (moduleId: ModuleId) => {
   layoutStore.addModule(moduleId, props.columnId);
   emit('close');
 };

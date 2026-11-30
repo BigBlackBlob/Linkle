@@ -20,9 +20,9 @@
 
         <!-- Resize Handle (except after last column) -->
         <ColumnResizeHandle
-          v-if="layoutStore.isEditMode && index < effectiveColumns.length - 1"
+          v-if="layoutStore.isEditMode && effectiveColumns[index + 1]?.id !== undefined"
           :left-col-id="col.id"
-          :right-col-id="effectiveColumns[index + 1].id"
+          :right-col-id="effectiveColumns[index + 1]?.id ?? ''"
         />
       </template>
     </div>
@@ -31,7 +31,7 @@
     <!-- Module Picker Modal -->
     <Transition name="mp-modal-fade">
       <ModulePicker
-        v-if="showModulePicker"
+        v-if="showModulePicker && activeColumnId !== null"
         :column-id="activeColumnId"
         @close="showModulePicker = false"
       />
@@ -39,10 +39,10 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed } from 'vue';
 import { useElementSize, useWindowSize } from '@vueuse/core';
-import { useLayoutStore } from '../stores/layout';
+import { useLayoutStore, type LayoutColumn as LayoutColumnState } from '../stores/layout';
 import { useUiStore } from '../stores/ui';
 import { MODULE_MANIFEST } from './moduleManifest';
 import LayoutColumn from './LayoutColumn.vue';
@@ -53,10 +53,10 @@ import ModulePicker from './ModulePicker.vue';
 const layoutStore = useLayoutStore();
 const uiStore = useUiStore();
 const { width: windowWidth } = useWindowSize();
-const gridRef = ref(null);
+const gridRef = ref<HTMLElement | null>(null);
 const { width: gridWidth } = useElementSize(gridRef);
 const showModulePicker = ref(false);
-const activeColumnId = ref(null);
+const activeColumnId = ref<string | null>(null);
 const DESKTOP_HORIZONTAL_PADDING = 40;
 const BASE_STAGE_GAP = 18;
 const MIN_STAGE_GAP = 10;
@@ -81,7 +81,7 @@ const availableStageWidth = computed(() => Math.max(
   windowWidth.value / uiStore.globalZoomLevel - (DESKTOP_HORIZONTAL_PADDING * 2)
 ));
 
-const columnMinWidth = (column) => Math.max(
+const columnMinWidth = (column: LayoutColumnState) => Math.max(
   0,
   ...column.modules.map(moduleId => MODULE_MANIFEST[moduleId]?.minWidthPx || 0)
 );
@@ -94,15 +94,12 @@ const effectiveColumns = computed(() => {
   const gapWidth = Math.max(0, sorted.length - 1) * stageGap.value;
   const totalMinWidth = sorted.reduce((sum, column) => sum + columnMinWidth(column), handleWidth);
 
-  if (sorted.length > 2 && totalMinWidth + gapWidth > availableStageWidth.value) {
-    const col1 = { ...sorted[0], modules: [...sorted[0].modules] };
-    const col2 = { ...sorted[1], modules: [...sorted[1].modules] };
-    for (let i = 2; i < sorted.length; i++) {
-      col2.modules.push(...sorted[i].modules);
-    }
-    col1.widthPercent = 50;
-    col2.widthPercent = 50;
-    return [col1, col2];
+  const [first, second, ...remaining] = sorted;
+  if (first && second && remaining.length && totalMinWidth + gapWidth > availableStageWidth.value) {
+    return [
+      { ...first, widthPercent: 50, modules: [...first.modules] },
+      { ...second, widthPercent: 50, modules: [...second.modules, ...remaining.flatMap(column => column.modules)] }
+    ];
   }
   
   return sorted;
@@ -128,7 +125,7 @@ const gridStyle = computed(() => {
     const weights = cols.map((column, index) => !hasFlexibleColumn || flexibleColumns[index] ? column.widthPercent : 0);
     const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
     const compression = minimumTotal > 0 ? Math.min(1, availableWidth / minimumTotal) : 1;
-    const widths = minimumWidths.map((minimum, index) => minimum * compression + (totalWeight > 0 ? remaining * weights[index] / totalWeight : 0));
+    const widths = minimumWidths.map((minimum, index) => minimum * compression + (totalWeight > 0 ? remaining * (weights[index] ?? 0) / totalWeight : 0));
 
     return {
       // The last track absorbs subpixel rounding without extending past the grid.
@@ -138,7 +135,7 @@ const gridStyle = computed(() => {
     };
   }
 
-  const templateParts = [];
+  const templateParts: string[] = [];
   
   cols.forEach((col, index) => {
     // Column width
@@ -162,7 +159,7 @@ const gridStyle = computed(() => {
 });
 
 
-const openModulePicker = (columnId) => {
+const openModulePicker = (columnId: string) => {
   activeColumnId.value = columnId;
   showModulePicker.value = true;
 };

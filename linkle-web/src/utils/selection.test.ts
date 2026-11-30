@@ -36,7 +36,7 @@ describe('album song selection helpers', () => {
   });
 
   it('detects and adds current album selections', () => {
-    const selected = new Set();
+    const selected = new Set<string>();
 
     addAlbumSelections(selected, 'netease', 'album-a', songs);
 

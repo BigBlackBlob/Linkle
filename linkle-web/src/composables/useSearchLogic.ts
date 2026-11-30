@@ -1,12 +1,17 @@
 import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import type { AlbumSummary } from '../api/music';
+import type { Music } from '../contracts/generated/models';
 import { useToast } from './useToast';
-import { extractErrorMessage } from '../utils/errors.js';
+import { extractErrorMessage } from '../utils/errors';
 import { useRoomCommandStore } from '../domains/realtime/roomCommandStore';
-import { useRoomStore } from '../stores/room.js';
-import { usePlatforms } from './usePlatforms.js';
-import { useExternalPlaylist, parseNeteasePlaylistId } from './useExternalPlaylist.js';
+import { useRoomStore } from '../stores/room';
+import { usePlatforms } from './usePlatforms';
+import { useExternalPlaylist, parseNeteasePlaylistId } from './useExternalPlaylist';
 import { clearSearchCache, hasMissingCovers, loadAlbumTracks, searchAlbums, searchTracks } from '../domains/search/searchService';
+
+export type SearchType = 'song' | 'album' | 'playlist';
+type ListMode = 'search' | 'playlist' | 'albumSearch' | 'album';
 
 export function useSearchLogic() {
     const { success, error } = useToast();
@@ -22,8 +27,8 @@ export function useSearchLogic() {
     const keyword = ref('');
     localStorage.removeItem(SONGS_CACHE_KEY);
     localStorage.removeItem(ALBUMS_CACHE_KEY);
-    const songs = ref([]);
-    const albums = ref([]);
+    const songs = ref<Music[]>([]);
+    const albums = ref<AlbumSummary[]>([]);
     const {
         playlistSongs,
         playlistId,
@@ -40,12 +45,12 @@ export function useSearchLogic() {
     const canGoNext = ref(true);
     const SEARCH_LIMIT = 20;
 
-    const listMode = ref('search'); // 'search' | 'playlist' | 'albumSearch' | 'album'
-    const searchType = ref('song'); // 'song' | 'album' | 'playlist'
+    const listMode = ref<ListMode>('search');
+    const searchType = ref<SearchType>('song');
 
-    const albumSongs = ref({}); // albumId -> songs[]
-    const loadingAlbumIds = ref(new Set());
-    const expandedAlbumIds = ref(new Set());
+    const albumSongs = ref<Record<string, Music[]>>({});
+    const loadingAlbumIds = ref(new Set<string>());
+    const expandedAlbumIds = ref(new Set<string>());
     let searchRequestSeq = 0;
 
     watch(platform, (newPlatform) => {
@@ -55,7 +60,7 @@ export function useSearchLogic() {
         }
     });
 
-const doSearch = async (page = 1) => {
+    const doSearch = async (page = 1) => {
         const requestSeq = ++searchRequestSeq;
         searchError.value = '';
         await clearSearchCache();
@@ -179,7 +184,7 @@ const doSearch = async (page = 1) => {
         success(t('search.addingPlaylist'));
     };
 
-    const toggleAlbum = async (albumId) => {
+    const toggleAlbum = async (albumId: string) => {
         if (expandedAlbumIds.value.has(albumId)) {
             expandedAlbumIds.value.delete(albumId);
             return;

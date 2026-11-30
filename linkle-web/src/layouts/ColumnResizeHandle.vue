@@ -14,7 +14,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, onBeforeUnmount } from 'vue';
 import { useLayoutStore } from '../stores/layout';
 
@@ -34,19 +34,20 @@ const isResizing = ref(false);
 let startX = 0;
 let containerWidth = 0;
 
-const onPointerDown = (e) => {
-  if (!layoutStore.isEditMode) return;
+const onPointerDown = (e: PointerEvent) => {
+  const handle = e.currentTarget;
+  if (!layoutStore.isEditMode || !(handle instanceof HTMLElement) || !handle.parentElement) return;
   
   isResizing.value = true;
   startX = e.clientX;
-  containerWidth = e.currentTarget.parentElement.clientWidth;
+  containerWidth = handle.parentElement.clientWidth;
   
-  e.currentTarget.setPointerCapture(e.pointerId);
+  handle.setPointerCapture(e.pointerId);
   window.addEventListener('pointermove', onPointerMove);
   window.addEventListener('pointerup', onPointerUp);
 };
 
-const onPointerMove = (e) => {
+const onPointerMove = (e: PointerEvent) => {
   if (!isResizing.value) return;
   
   const deltaX = e.clientX - startX;
