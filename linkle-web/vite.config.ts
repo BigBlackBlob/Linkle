@@ -29,6 +29,11 @@ export default defineConfig({
     }
   },
   server: {
+    // Temporary browser profiles and acceptance artifacts live here. They can
+    // contain locked Chromium files that should never enter the Vite watcher.
+    watch: {
+      ignored: ['**/.tmp/**']
+    },
     proxy: {
       '/api': { target: apiUrl, changeOrigin: true },
       '/ws': { target: backendUrl, ws: true, changeOrigin: true, timeout: 0 },

@@ -118,3 +118,16 @@ Run date: 2026-11-30
 - Check 17 was not completed because the preview viewport resize API failed to redraw the active desktop tab. The normal 430x932 mobile shell remained usable.
 - Check 19 was not run as a failure case. The successful run used the required domain origin.
 - No new Playwright baseline comparison was run. The known visual and queue-drag failures remain documented in the automated baseline section.
+
+### Follow-up closeout run
+
+Run date: 2026-11-30
+
+- Services: backend readiness `http://127.0.0.1:18082/actuator/health/readiness` was `UP`; Vite was restarted on `http://linkle.local:5174` with `VITE_BACKEND_URL` and `VITE_API_URL` pointing at port 18082. The API key remained process-only and was not written to the repository.
+- Browser: Playwright Chromium 151, independent mobile context with `430x932`, `isMobile: true`, and touch enabled. The origin was `http://linkle.local:5174`.
+- Check 15 passed. Video intent mounted the fixed `#yt-video-player-container` at `320x180`, and real YouTube playback/stat requests used the configured domain origin.
+- Check 16 was not needed in this run. Autoplay succeeded and the `Tap to enable sound` recovery control did not appear.
+- Check 17 passed. After resizing to `932x430`, the video panel remained visible and the Now, Queue, and Search navigation controls stayed within the viewport.
+- Check 18 passed for cleanup. Navigating to Queue removed the YouTube iframe and no stale iframe remained. The empty host wrapper remained in the layout, which is expected for the mounted audio engine shell.
+- Check 14 remains unverified. The video-intent run made no `/api/youtube/stream/` request, so the native-stream cache precondition was not met and there was no valid failure to inject.
+- Checks 20 and 21 remain unverified in the browser. An API-abort route was exercised on a fresh page without an active player, so it did not constitute a valid player error-path run. The focused adapter and iframe-engine tests remain the authoritative coverage for these branches.
