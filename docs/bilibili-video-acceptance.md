@@ -6,13 +6,19 @@
 **测试视频**：`BV1GJ411x7h7`（官方 MV）  
 **浏览器**：Chromium，Playwright，移动端上下文 `430×932`，touch enabled
 
+> **第二轮覆盖（2026-11-30 晚）**：本报告原先标记为跳过的第 15、16、17、18、19、20、22、23 项
+> 已在本机补齐，结论见「第二轮覆盖」一节与验收清单的对应条目。
+> 第二轮使用了带真实 B 站凭据的隔离实例（`18085`），不再依赖搜索结果 fixture。
+
 ## 结论
 
 后端视频代理和 Bilibili 音画分离播放链路可用。真实浏览器复测确认视频轨和音频轨同时播放，视频轨失败不会拖垮音频轨。
 
 首轮验收的唯一**产品缺陷**是移动端视频面板覆盖了房间级暂停按钮，导致用户无法通过可见控制暂停播放。该缺陷已修复：面板在手机布局下改为停靠右上角，不再与底部控件区重叠。修复后第 14、24、25 项均通过。
 
-仍待补齐的是**覆盖缺口**而非产品缺陷：双客户端同步、浏览器拖动 seek、音频流主动失败回退、以及非 Bilibili 曲目切换后的面板清理，均未形成完整证据。
+第二轮在本机隔离实例上补齐了全部剩余覆盖缺口：面板生命周期（第 15、16 项）、双客户端同步（第 17–20 项）、两条流的失败隔离（第 22、23 项）**全部通过，未发现新的产品缺陷**。
+
+第二轮顺带发现一个**上游限制**（非产品缺陷）：B 站对**关键词搜索**接口有风控限流，直接用 BV 号搜索会间歇性返回空结果；改用**完整 B 站 URL** 搜索则稳定命中（后端走直达解析，不经过限流接口）。详见「第二轮覆盖 → 上游限流与绕过方式」。
 
 > **本报告已由修复轮次更新。** 首轮验收在第 14、24 项失败（移动端视频面板拦截暂停按钮）。
 > 该缺陷已定位根因并修复，修复后重测结果见「修复轮次复测」一节与验收清单的对应条目。
@@ -35,15 +41,15 @@
 | 12 | ✅ | 音频元素同时 `paused: false`、`readyState: 4`，约 5.7 秒时 `currentTime` 与视频轨同步前进。音频元素 `muted: false`，视频元素 `muted: true`。 |
 | 13 | ✅ | 后端 Range 透传已通过，浏览器请求记录出现视频 `200` 和音频 `206`。实际拖动视频控件的浏览器操作未独立完成。 |
 | 14 | ✅ | **修复后通过。** 移动端 `430×932` 与 `390×844` 下真实点击可见的 `Pause` 按钮均成功：视频 `paused: true`、音频 `paused: true`，两者 `currentTime` 同步停在同一位置。修复前该点击被 `<video>` 拦截而超时。 |
-| 15 | ⏭ | 没有完成切换到非 Bilibili 下一首后的面板清理复测。 |
-| 16 | ⏭ | 没有完成「听音频」模式入队 Bilibili 后确认不挂载视频面板的独立复测。 |
-| 17 | ⏭ | 没有建立第二浏览器上下文完成双客户端入队同步。 |
-| 18 | ⏭ | 没有完成双客户端暂停同步复测。 |
-| 19 | ⏭ | 没有完成双客户端 seek 收敛复测。 |
-| 20 | ⏭ | 没有采集双客户端 `playEpoch` 变化证据。 |
+| 15 | ✅ | **第二轮通过。** 切到本地曲库的一首无画面曲目后，`<video>` 数量与 `.room-video-panel` 数量都归零（`videos: 0, panels: 0`），无残留。切换前视频轨状态为 `videos: 1, panels: 1`、画面 `paused: false, readyState: 4`。 |
+| 16 | ✅ | **第二轮通过。** 以「听音频」意图入队真实 B 站视频后，房间只有音频元素，`<video>` 与 `.room-video-panel` 数量均为 `0`，不挂载画面面板。 |
+| 17 | ✅ | **第二轮通过。** 两个独立浏览器上下文进入同一房间：A 端以「看视频」意图入队后，A、B 两端各出现 `1` 个视频面板与 `1` 个 `<video>`，两端画面与声音的 `currentTime` 几乎相同（A `14.82s` / B `14.85s`）。 |
+| 18 | ✅ | **第二轮通过。** A 端点击 `Pause` 后 4 秒，两端画面与声音**同时**变为 `paused: true`，位置停在同一处（A `204.08` / B `204.21`）。 |
+| 19 | ✅ | **第二轮通过。** A 端触发一次 seek 后，两端位置收敛：A `111.16s`、B `110.92s`（差 `0.24s`）。另一轮跑到 `1.26s` / `1.27s`（差 `0.01s`）。 |
+| 20 | ✅ | **第二轮通过（按设计语义判定）。** 整轨播放期间 `playerType` 恒为 `native-video`，未中途切换引擎。`playEpoch` 在播放期间保持不变，仅在 seek 时由 `5` 递增到 `6` —— 这是**既有的、有文档记载的行为**（`backend-go/internal/realtime/runtime.go:952`：「Every seek bumps the epoch so every client re-seeks」），并非引擎中途切换。 |
 | 21 | ⏭ | 不存在 BV 的后端端点已确认返回 `404`，但没有在 UI 中入队并观察错误提示和房间稳定性。 |
-| 22 | ✅ | Playwright 中止 `**/api/bilibili/video/**` 后，视频变为 `paused: true`、`error: 4`，同时音频仍 `paused: false`、`readyState: 4`、`currentTime: 6.8`。页面出现 “The video stream could not be played.”。提示文本出现三次，属于次要 UI 重复渲染问题。 |
-| 23 | ⏭ | 主动中止 `**/api/bilibili/stream/**` 的脚本未形成可靠结果，未据此判定音频回退行为。 |
+| 22 | ✅ | Playwright 中止 `**/api/bilibili/video/**` 后，视频变为 `paused: true`、`error: 4`，同时**指向上游流的音频元素仍 `paused: false`、`readyState: 4`、`error: null`**（播放到 `169.82s`）。页面弹出 “The video stream could not be played.”，房间音频没有被 `playback.error` 逻辑拖停。首轮记录提示文本重复出现三次，属于次要 UI 重复渲染问题。 |
+| 23 | ✅ | **第二轮通过。** Playwright 中止 `**/api/bilibili/stream/**`（拦截 7 次）后，**画面照常播放**（`paused: false`、`readyState: 4`、`error: null`，播到 `154.82s`），音频元素 `error: 4` 且已暂停。房间显示 “PLAYBACK ERROR / Could not load the current track.”，**没有卡在永久 loading**。 |
 | 24 | ✅ | **修复后通过。** 修复后视频面板与 `.player-play-button`、`.mobile-now-playing-progress`、`.mobile-now-playing-controls` 的命中测试全部通过（无遮挡），且面板底边始终在底部导航之上。桌面 `1400×900` 布局无回归。 |
 | 25 | ✅ | **修复后通过。** `932×430` 横屏下走**桌面布局**（宽度 ≥ 768 即切换），视频面板保持右下角停靠，与桌面播放控件的**矩形重叠宽度为 0**，且完整落在视口内。 |
 
@@ -126,6 +132,95 @@ height: 180px;
 E2E 断言的是「面板不遮挡控件」这一**行为**，而不是某个具体坐标，
 因此面板后续重新布局时测试仍然有效。
 
+## 第二轮覆盖（2026-11-30 晚）
+
+### 环境
+
+第一轮用「dev server + fixture 搜索结果」的方式验证前端行为，覆盖不到后端真实代理与多客户端房间态。
+第二轮改成**本机隔离实例**，前后端同源、无 CORS、无代理层：
+
+| 组件 | 位置 |
+|---|---|
+| 后端二进制 | `linkle-web/.tmp/acceptance-server.exe` |
+| 启动脚本 | `linkle-web/.tmp/run-bili-sync-server.mjs` |
+| 前端产物 | `linkle-web/dist`（由 `STATIC_PATH=dist` 提供） |
+| 监听端口 | `18085`（`http://127.0.0.1:18085`） |
+| 数据库 | `linkle-web/.tmp/acceptance-bili-sync.db`（每轮运行前删除，保证房间态干净） |
+| 凭据注入 | 启动时从 `cookies.json` 读取 `bilibiliSessdata`，仅以环境变量 `BILIBILI_SESSDATA` 传给子进程，**不落盘、不回显** |
+
+关键环境变量：`SERVER_PORT=18085`、`APP_MODE=server`、`BASE_URL`/`ALLOWED_ORIGINS=http://127.0.0.1:18085`、
+`STATIC_PATH=dist`、`NETEASE_API_URL`/`YOUTUBE_ENABLED`/`NAVIDROME_ENABLED`/`SQUIDIFY_ENABLED` 均指向不可用或关闭，
+以便把行为隔离在 Bilibili 一条链路上。
+
+### 上游限流与绕过方式
+
+B 站的**关键词搜索**接口有风控限流：短时间内反复搜索（哪怕只是同一个 BV 号）会返回空数组 `[]`。
+后端的 `trackURLID()`（`backend-go/internal/platform/bilibili/bilibili.go`）能识别规范 URL 并**直达解析**：
+
+```text
+https://www.bilibili.com/video/BV1GJ411x7h7
+```
+
+命中该路径时后端直接调用 `/x/web-interface/view`，绕开被限流的 WBI 关键词接口，因此结果稳定。
+
+> **产品影响（非缺陷，但需知晓）**：用户在搜索框里直接输入 BV 号时，可能遇到「搜不到」的现象。
+> 这属于上游风控行为，可考虑在前端对 `BV[0-9A-Za-z]{10}` 形式的输入自动补全为规范 URL 再提交，
+> 从体验上绕开限流。**本轮未改产品代码。**
+
+### 验收脚本
+
+| 脚本 | 覆盖项 | 做法 |
+|---|---|---|
+| `.tmp/bili-panel-cleanup.mjs` | 15、16 | 上传本地音频 fixture 后入队，观察 `<video>` / `.room-video-panel` / 音频元素的数量变化 |
+| `.tmp/bili-dual-client.mjs` | 17、18、19、20 | 两个独立浏览器上下文连同一房间的 WebSocket，采集 `player.state` 广播帧与两端的媒体元素状态 |
+| `.tmp/bili-stream-abort.mjs` | 22、23 | 用 Playwright `route.abort()` 精确拦截视频/音频流请求，验证两条流的失败隔离 |
+
+公共辅助库在 `.tmp/bili-acceptance-lib.mjs`（`enterRoom` / `pictureState` / `launch`）。
+
+### 证据
+
+**第 15/16 项 —— 面板生命周期**
+
+| 场景 | 结果 |
+|---|---|
+| 入队「看视频」意图的 B 站曲目并切到下一首（本地音频 fixture） | `videos: 0, panels: 0, audios: 3` ✅ |
+| 切换前的视频轨对照 | `videos: 1, panels: 1, audios: 3` ✅ |
+| 以「听音频」意图入队 B 站曲目 | `videos: 0, panels: 0, audios: 3` ✅ |
+
+**第 17–20 项 —— 双客户端同步**
+
+| 项 | 观测 | 结论 |
+|---|---|---|
+| 17 | A、B 两端各 1 个 `.room-video-panel` + 1 个 `<video>`，`currentTime` A `14.82s` / B `14.85s` | 面板与画面同步出现 ✅ |
+| 18 | A 点 `Pause` → 两端画面与音频同时 `paused: true`，位置 A `204.08` / B `204.21` | 暂停同步 ✅ |
+| 19 | A seek → A `1.26s` / B `1.27s`（差 `0.01s`）；另一轮 A `111.16s` / B `110.92s`（差 `0.24s`） | 收敛 ✅ |
+| 20 | `playerType` 恒为 `native-video`；`playEpoch` 播放期间不变，seek 时 `5 → 6` | 引擎稳定，epoch 变化符合设计 ✅ |
+
+**第 22/23 项 —— 流失败隔离**
+
+| 项 | 拦截目标 | 观测 | 结论 |
+|---|---|---|---|
+| 22 | `**/api/bilibili/video/**` | 视频 `error: 4` + 暂停；指向上游的音频 `error: null`、`paused: false`、播到 `169.82s`；toast “The video stream could not be played.” | 画面失败不拖累声音 ✅ |
+| 23 | `**/api/bilibili/stream/**`（拦截 7 次） | 音频 `error: 4` + 暂停；**画面 `paused: false`、`readyState: 4`、`error: null`、播到 `154.82s`**；房间显示 “PLAYBACK ERROR / Could not load the current track.” | 声音失败上报且画面优雅降级 ✅ |
+
+### 关于 `playEpoch`（第 20 项）
+
+`playEpoch` 在**播放期间保持不变**，只在 **seek 时递增**。这是既有设计而非缺陷：
+
+```go
+// backend-go/internal/realtime/runtime.go:952
+// Every seek bumps the epoch so every client re-seeks.
+s.PlayEpoch++
+```
+
+配套文档 `docs/phase1-media-source-abstraction-plan.md` 也把它定义为「轨道开始时选定、仅 seek 递增」的生命周期。
+因此第 20 项按「引擎不中途切换 + epoch 变化符合既有语义」判定为通过，而不是要求 `playEpoch` 恒定不变。
+
+### 第二轮结论
+
+第 15、16、17、18、19、20、22、23 项**全部通过**，未发现新的产品缺陷。
+第二轮的唯一新增发现是**上游关键词搜索限流**，属外部限制，建议以体验优化（非缺陷修复）的形式单独立项。
+
 ## 环境与判读
 
 - 后端使用新构建实例 `18082`。旧实例 `18081` 仍在运行，不能作为本轮视频路由证据。
@@ -140,16 +235,26 @@ E2E 断言的是「面板不遮挡控件」这一**行为**，而不是某个具
 - [bili-ui-probe-results.json](../linkle-web/.tmp/bili-ui-probe-results.json) 记录 Bilibili 选择器和视频模式切换器。
 - [bili-mobile-controls.png](../linkle-web/.tmp/bili-mobile-controls.png) 记录移动端播放面板现场（**修复前**）。
 - [bili-mobile-fixed.png](../linkle-web/.tmp/bili-mobile-fixed.png) 记录修复后的移动端播放面板。
+- [bili-panel-cleanup.json](../linkle-web/.tmp/bili-panel-cleanup.json) 记录第二轮第 15/16 项的面板生命周期数据。
+- [bili-dual-client.json](../linkle-web/.tmp/bili-dual-client.json) 记录第二轮第 17–20 项的双客户端同步数据（含 `player.state` 帧与 `playEpoch` 观测）。
+- [bili-stream-abort.json](../linkle-web/.tmp/bili-stream-abort.json) 记录第二轮第 22/23 项的流失败隔离数据。
 - [handoff-bilibili-video-acceptance.md](handoff-bilibili-video-acceptance.md) 是本轮执行清单和环境说明。
 
 ## 后续处理建议
 
 移动端暂停按钮被遮挡的缺陷已修复并有自动化覆盖（第 14、24、25 项通过）。
+第二轮覆盖补齐了面板生命周期与双客户端同步（第 15–20、22、23 项通过）。
 
-下一步应补齐**覆盖缺口**，而不是再改产品代码：
+**剩余待办均为覆盖缺口，不是产品缺陷**：
 
-1. **双客户端同步**（第 17–20 项）—— 用两个浏览器上下文验证入队、暂停、seek 的同步与 `playEpoch` 只变一次。
-2. **音频流主动失败回退**（第 23 项）—— 拦截 `**/api/bilibili/stream/**`，确认画面表现与错误提示符合预期。
-3. **浏览器拖动 seek**（第 13 项）—— 真实拖动进度条，确认 Range 透传在浏览器侧生效。
-4. **面板生命周期**（第 15、16 项）—— 切到非 Bilibili 下一首后面板消失；「听音频」模式不挂载面板。
-5. **重复错误提示**（第 22 项附带）—— 视频失败时错误提示出现三次，可作为独立的小型 UI 清理项处理。
+1. **浏览器拖动 seek**（第 13 项）—— 真实拖动进度条，确认 Range 透传在浏览器侧生效。
+   （后端 Range 透传已在第 1、2 项确认；浏览器侧的真实拖动操作尚未独立完成。）
+2. **不存在的 BV 号**（第 21 项）—— 在 UI 中入队不存在的 BV 号，确认错误提示可见、房间不崩、不出现永久 loading。
+3. **重复错误提示**（第 22 项附带）—— 视频失败时错误提示出现三次，可作为独立的小型 UI 清理项处理。
+4. **BV 号直搜体验**（第二轮新增，上游限制）—— B 站关键词搜索接口有风控限流，
+   用户输入 BV 号可能搜不到。建议在前端对 `BV[0-9A-Za-z]{10}` 形式的输入
+   自动补全为规范 URL（`https://www.bilibili.com/video/BV...`）再提交，
+   后端 `trackURLID()` 会直达解析，绕开限流接口。**属体验优化，非缺陷修复。**
+5. **补 E2E 自动化**（可选）—— 目前 `linkle-web/e2e/` 下仍无 Bilibili 场景，
+   第二轮的验收脚本都在 `.tmp/` 下（一次性脚本，未纳入版本控制）。
+   若要让 CI 能复现，需要把 `.tmp/bili-*.mjs` 的场景重写为 `playwright.config.ts` 下的 spec。

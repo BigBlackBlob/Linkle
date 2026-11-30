@@ -9,6 +9,10 @@
 > ——移动端视频面板拦截房间暂停按钮——**已定位根因并修复**，
 > 第 14、24、25 项复测通过，并新增了自动化覆盖。
 > 详见 [bilibili-video-acceptance.md](bilibili-video-acceptance.md) 的「修复轮次复测」一节。
+>
+> **状态更新（第二轮覆盖，2026-11-30 晚）**：原先标记为跳过的第 15、16、17、18、19、20、22、23 项
+> 已在本机隔离实例（`18085`，真实 B 站凭据）上补齐，**全部通过，未发现新的产品缺陷**。
+> 执行方式与结论见 [bilibili-video-acceptance.md](bilibili-video-acceptance.md) 的「第二轮覆盖」一节。
 > 本文件其余部分仍是**下一轮验收的执行清单**（待补齐的是覆盖缺口，不是产品缺陷）。
 
 ---
@@ -218,6 +222,50 @@ curl -H "Range: bytes=0-99" http://127.0.0.1:18081/api/bilibili/video/BV1GJ411x7
 
 **判读**：返回 `404` 且音频端点正常 → 你还在跑旧实例，先重启再继续。
 
+### 3.6 ✅ 第二轮的做法：同源隔离实例（推荐复用）
+
+第一轮用「dev server + fixture 搜索结果」，覆盖不到后端真实代理与多客户端房间态。
+第二轮改成**同源隔离实例**：后端二进制同时提供 API/WS 和静态前端产物，
+单端口、同源，**没有 CORS，也没有代理层**，多客户端联调不会因为跨域产生假失败。
+
+**关键点**：把 `STATIC_PATH` 指向构建产物 `dist`，前后端就共用一个 origin。
+
+```javascript
+// linkle-web/.tmp/run-bili-sync-server.mjs（要点）
+const server = spawn(resolve('.tmp/acceptance-server.exe'), [], {
+  env: {
+    ...process.env,
+    SERVER_PORT: '18085',
+    APP_MODE: 'server',
+    BASE_URL: 'http://127.0.0.1:18085',
+    ALLOWED_ORIGINS: 'http://127.0.0.1:18085',
+    STATIC_PATH: resolve('dist'),
+    DB_PATH: resolve('.tmp/acceptance-bili-sync.db'),
+    BILIBILI_SESSDATA: sessdata,   // 从 cookies.json 读，只走环境变量，不落盘
+    // 关掉其它源，把行为隔离在 Bilibili 一条链路上
+    NETEASE_API_URL: 'http://127.0.0.1:9',
+    YOUTUBE_ENABLED: 'false', NAVIDROME_ENABLED: 'false', SQUIDIFY_ENABLED: 'false',
+  },
+})
+```
+
+**每轮运行前必须删库**，否则 `lounge` 房间的队列会残留，污染面板生命周期的观测：
+
+```powershell
+Stop-Process -Id <PID> -Force
+Remove-Item linkle-web/.tmp/acceptance-bili-sync.db* -Force
+```
+
+**踩坑清单**：
+
+| 坑 | 现象 | 解法 |
+|---|---|---|
+| 环境里已有 `BASE_URL` 变量 | 启动端口/来源错乱 | 用独立变量名（如 `ACCEPTANCE_BASE`）覆盖，别复用全局 `BASE_URL` |
+| B 站关键词搜索限流 | 搜 BV 号返回 `[]` | 搜**完整 URL** `https://www.bilibili.com/video/BV1GJ411x7h7`，后端 `trackURLID()` 会直达 `/x/web-interface/view`，绕开限流的 WBI 接口 |
+| 搜索弹窗没关闭 | 后续点击「下一首」被拦截 | 显式点 `aria-label="Close"` / `"关闭"` 关闭弹窗 |
+| 断言里数到了 3 个 `<audio>` | 误判失败 | 有 1 个活动音频 + 1 个待机 + 1 个静音 keep-alive WAV，按 `src.includes('/api/bilibili/stream/')` 过滤 |
+| 改过前端代码 | 测的是旧产物 | 先 `pnpm build`（E2E 和第二轮都跑构建产物） |
+
 ---
 
 ## 4. 验收清单
@@ -255,28 +303,33 @@ curl -H "Range: bytes=0-99" http://127.0.0.1:18081/api/bilibili/video/BV1GJ411x7
 | 12 | 同时监听音频 | **有声音** —— 音画并行，缺一即失败 |
 | 13 | 拖动视频进度条 | **能跳转**（验证 Range 透传） |
 | 14 | 暂停 / 继续 | 画面与声音**同步**响应 |
-| 15 | 切到下一首（非 B站） | 视频面板**消失**，无残留 `<video>` |
-| 16 | 切「听音频」→ 加 B站视频 → 播放 | 走原生音频，**不出现**视频面板 |
+| 15 | 切到下一首（非 B站） | 视频面板**消失**，无残留 `<video>` ✅ **已通过（第二轮）** |
+| 16 | 切「听音频」→ 加 B站视频 → 播放 | 走原生音频，**不出现**视频面板 ✅ **已通过（第二轮）** |
 
 ### 4.4 房间同步（双客户端）
 
 | # | 步骤 | 预期 |
 |---|---|---|
-| 17 | 两个客户端同一房间，一方入队 B站视频（看视频） | 两端都出现视频面板 |
-| 18 | 一方暂停 | 两端画面与声音**同时**暂停 |
-| 19 | 一方 seek | 两端位置**收敛**到同一处 |
-| 20 | 观察 `playEpoch` | 全程**只变化一次**（引擎在曲目开始时选定，不中途切换） |
+| 17 | 两个客户端同一房间，一方入队 B站视频（看视频） | 两端都出现视频面板 ✅ **已通过（第二轮）** |
+| 18 | 一方暂停 | 两端画面与声音**同时**暂停 ✅ **已通过（第二轮）** |
+| 19 | 一方 seek | 两端位置**收敛**到同一处 ✅ **已通过（第二轮）** |
+| 20 | 观察 `playEpoch` | 全程**只变化一次**（引擎在曲目开始时选定，不中途切换） ✅ **已通过（第二轮，按设计语义判定）** |
 
 ### 4.5 错误路径
 
 | # | 步骤 | 预期 |
 |---|---|---|
 | 21 | 入队一个不存在的 BV 号 | 优雅失败：提示可见，**房间不崩**，不出现永久 loading |
-| 22 | Playwright 拦截 `**/api/bilibili/video/**` 使其 abort | 画面失败但**声音继续播**；弹出「视频流无法播放。」提示；**不**上报 `playback.error` 拖垮整轨 |
-| 23 | 拦截 `**/api/bilibili/stream/**` 使其 abort | 音频失败触发回退/报错，画面表现符合预期 |
+| 22 | Playwright 拦截 `**/api/bilibili/video/**` 使其 abort | 画面失败但**声音继续播**；弹出「视频流无法播放。」提示；**不**上报 `playback.error` 拖垮整轨 ✅ **已通过（第二轮）** |
+| 23 | 拦截 `**/api/bilibili/stream/**` 使其 abort | 音频失败触发回退/报错，画面表现符合预期 ✅ **已通过（第二轮）** |
 
 > **第 22 项是本次实现最容易出错的分支**：分离轨下视频失败**不应该**让整条轨道失败。
 > 这是本轮**优先级最高**的缺陷排查项。
+>
+> **第 20 项的判读修正**：第二轮实测 `playEpoch` 在**播放期间保持不变**，
+> **只在 seek 时递增**（`5 → 6`）。这与 handoff §6 第 1 条「不 bump `playEpoch`」的表述
+> 有出入 —— 更准确的说法是「引擎不中途切换，epoch 只在 seek 时按既有设计递增」
+> （`backend-go/internal/realtime/runtime.go:952`）。**不是缺陷**，但判读时不要误判。
 
 ### 4.6 移动端
 
@@ -358,6 +411,10 @@ $env:E2E_ADMIN_PASSWORD = 'E2E-Password-2026!'
 
 1. **不 bump `playEpoch`**：引擎只在曲目开始时选一次，播放中途不切换。
    见 `docs/phase1-media-source-abstraction-plan.md` 决策 1。
+   > **第二轮实测修正**：`playEpoch` 实际在 **seek 时会递增**（`runtime.go:952`
+   > 「Every seek bumps the epoch so every client re-seeks」）。因此判读第 20 项时，
+   > 应看的是「**引擎（`playerType`）不中途切换**」以及「epoch 的变化符合既有语义」，
+   > 而不是「epoch 恒定不变」。
 
 2. **没有播放中途切换 UI**：`StreamModeToggle` 只影响**后续入队**的曲目，
    不影响正在播放的曲目。
@@ -369,6 +426,16 @@ $env:E2E_ADMIN_PASSWORD = 'E2E-Password-2026!'
 5. **无凭据时只有 480P**：见 §3.2。
 
 6. **视频 URL 每次请求都重新解析**：直链有时效，不缓存。
+
+7. **⚠️ B 站关键词搜索接口有风控限流**（第二轮发现，非缺陷）：
+   短时间内反复搜索（哪怕只是同一个 BV 号）会返回空数组 `[]`。
+   用**完整 URL** `https://www.bilibili.com/video/BV1GJ411x7h7` 搜索则稳定命中 ——
+   后端 `trackURLID()`（`backend-go/internal/platform/bilibili/bilibili.go`）识别规范 URL 后
+   **直达解析**，绕开被限流的 WBI 关键词接口。
+
+   > **对用户的实际影响**：在搜索框直接输入 BV 号时可能「搜不到」。
+   > 建议前端对 `BV[0-9A-Za-z]{10}` 形式的输入自动补全为规范 URL 再提交。
+   > 这是**体验优化**，不是缺陷修复。
 
 ---
 
@@ -384,6 +451,10 @@ $env:E2E_ADMIN_PASSWORD = 'E2E-Password-2026!'
 
 > **修复轮次状态**：报告已产出，第 14、24、25 项由缺陷转为通过；
 > 剩余待办是第 13、15、16、17–21、23 项的**覆盖缺口**（无对应产品缺陷）。
+>
+> **第二轮覆盖状态**：第 15、16、17、18、19、20、22、23 项已全部补齐并通过。
+> 剩余唯一未覆盖项是第 **13** 项（浏览器真实拖动 seek）与第 **21** 项
+> （不存在的 BV 号入队后的 UI 错误提示与房间稳定性）。
 
 ---
 
