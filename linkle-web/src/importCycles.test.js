@@ -17,18 +17,19 @@ function collectSourceFiles(dir) {
     const path = resolve(dir, entry);
     const stat = statSync(path);
     if (stat.isDirectory()) return collectSourceFiles(path);
-    if (!/\.(js|vue)$/.test(entry) || entry.endsWith('.test.js')) return [];
+    if (!/\.(js|ts|vue)$/.test(entry) || /\.test\.(js|ts)$/.test(entry) || entry.endsWith('.d.ts')) return [];
     return [path];
   });
 }
 
 function resolveImport(fromFile, specifier) {
-  if (!specifier.startsWith('.')) return null;
-
-  const base = resolve(dirname(fromFile), specifier);
+  const base = specifier.startsWith('@/')
+    ? resolve(srcRoot, specifier.slice(2))
+    : specifier.startsWith('.') ? resolve(dirname(fromFile), specifier) : null;
+  if (!base) return null;
   const candidates = extname(base)
     ? [base]
-    : [`${base}.js`, `${base}.vue`, resolve(base, 'index.js')];
+    : [`${base}.js`, `${base}.ts`, `${base}.vue`, resolve(base, 'index.js'), resolve(base, 'index.ts')];
 
   return candidates.map(normalize).find((candidate) => fileSet.has(candidate)) || null;
 }
