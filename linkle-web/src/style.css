@@ -81,6 +81,9 @@
   --right-panel-width: 320px;
   --mobile-top-bar-height: 60px;
   --mobile-bottom-nav-height: 72px;
+  /* The picture panel keeps a phone screen readable: it takes half the width
+   * at most, so the room title and the album art stay visible next to it. */
+  --room-video-panel-width: min(52vw, 220px);
 
   /* Spacing Tokens */
   --spacing-xs: 4px;
@@ -189,6 +192,55 @@
 
   .ambient-canvas {
     background: var(--stage-gradient);
+  }
+
+  /* The room picture panel: a floating preview next to the playback controls.
+   *
+   * On a desktop the panel sits in the lower right corner. On a phone the room
+   * controls own the bottom of the screen (progress scrubber, transport row and
+   * tab bar), so a panel pinned to the bottom would cover the play button. The
+   * phone therefore keeps the picture in the top right corner, where it reads
+   * as a picture-in-picture badge instead of competing with the controls. */
+  .room-video-panel {
+    position: fixed;
+    right: var(--spacing-md);
+    bottom: var(--bottom-dock-height);
+    /* Above the room stage (z-20) so the picture is never hidden behind a
+     * module, and below the overlays (z-60) so a dialog still covers it. */
+    z-index: 30;
+    width: 320px;
+    height: 180px;
+    border-radius: var(--radius-md);
+    background: #000;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    overflow: hidden;
+  }
+
+  @media (max-width: 767px) {
+    .room-video-panel {
+      top: calc(var(--mobile-top-bar-height) + var(--spacing-sm));
+      right: var(--spacing-sm);
+      bottom: auto;
+      width: var(--room-video-panel-width);
+      height: calc(var(--room-video-panel-width) * 9 / 16);
+    }
+  }
+
+  /* The gesture prompt that asks for a tap before the picture may play. It
+   * follows the panel so it never lands on the room controls. */
+  .room-video-gesture {
+    position: fixed;
+    bottom: var(--bottom-dock-height);
+    left: 50%;
+    z-index: var(--z-toast);
+    transform: translateX(-50%);
+  }
+
+  @media (max-width: 767px) {
+    .room-video-gesture {
+      bottom: auto;
+      top: calc(var(--mobile-top-bar-height) + var(--spacing-sm) * 2 + var(--room-video-panel-width) * 9 / 16);
+    }
   }
 
   .player-icon-button,

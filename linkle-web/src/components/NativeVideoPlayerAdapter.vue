@@ -1,5 +1,5 @@
 <template>
-  <div class="native-video-player-host">
+  <div class="room-video-panel native-video-player-host">
     <video
       ref="videoRef"
       class="native-video-player-host__media"
@@ -19,7 +19,7 @@
   <button
     v-if="needsUserGesture"
     type="button"
-    class="fixed bottom-24 left-1/2 z-[var(--z-toast)] -translate-x-1/2 rounded-full bg-primary px-5 py-3 text-sm font-black text-on-primary shadow-xl shadow-black/20"
+    class="room-video-gesture rounded-full bg-primary px-5 py-3 text-sm font-black text-on-primary shadow-xl shadow-black/20"
     @click="safePlay"
   >
     {{ ui.locale === 'zh' ? '点击播放画面' : 'Tap to show the picture' }}
@@ -261,19 +261,6 @@ watch(() => player.nowPlaying?.playEpoch, () => {
 </script>
 
 <style scoped>
-.native-video-player-host {
-  position: fixed;
-  right: 16px;
-  bottom: 96px;
-  z-index: 30;
-  width: 320px;
-  height: 180px;
-  border-radius: var(--radius-md, 12px);
-  background: #000;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-  overflow: hidden;
-}
-
 .native-video-player-host__media {
   width: 100%;
   height: 100%;

@@ -48,6 +48,17 @@ it('renders a native video element for a direct video link', async () => {
   expect(host.querySelector('audio')).toBeNull()
 })
 
+it('mounts the panel with the shared responsive room panel class', async () => {
+  app = createApp(AudioEngine)
+  app.mount(host)
+  await nextTick()
+
+  // The shared class carries the placement, so a phone keeps the picture away
+  // from the room controls at the bottom of the screen.
+  const panel = host.querySelector('.native-video-player-host')!
+  expect(panel.classList.contains('room-video-panel')).toBe(true)
+})
+
 it('reports a failed video stream once', async () => {
   app = createApp(NativeVideoPlayerAdapter)
   app.mount(host)
