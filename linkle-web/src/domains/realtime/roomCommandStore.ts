@@ -46,8 +46,10 @@ export const useRoomCommandStore = defineStore('room-commands', () => {
 
   // Spreading the resolved intent keeps the field absent when the platform has
   // no video rendition, so the server keeps its legacy behaviour.
-  function streamIntent(platform: string): { preferredStream?: string } {
-    const resolved = streamPreference.resolvePreferredStream(platform)
+  function streamIntent(platform?: string): { preferredStream?: string } {
+    const resolved = platform === undefined
+      ? streamPreference.preferredStream
+      : streamPreference.resolvePreferredStream(platform)
     return resolved ? { preferredStream: resolved } : {}
   }
 
@@ -460,7 +462,8 @@ export const useRoomCommandStore = defineStore('room-commands', () => {
   }))
   const enqueueRoomPlaylist = (playlistId: string): boolean => sendEnqueue('enqueue-room-playlist', mutationId => ({
     type: 'enqueue.room-playlist',
-    payload: { playlistId, mutationId },
+    // The room resolves the preference per track in a mixed-platform playlist.
+    payload: { playlistId, mutationId, ...streamIntent() },
   }))
 
   function sendQueueMutation(

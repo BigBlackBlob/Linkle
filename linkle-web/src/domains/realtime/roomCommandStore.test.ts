@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { personalPlaylistsApi } from '../../api/personalPlaylists'
 import type { Music } from '../../contracts/generated/models'
 import { useLikedSongsStore } from '../playback/likedSongs'
+import { useStreamPreferenceStore } from '../playback/streamPreference'
 import { useUserStore } from '../../stores/user'
 import { realtimeClient } from '../../transport/realtimeClient'
 import { useRoomCommandStore } from './roomCommandStore'
@@ -30,6 +31,27 @@ const nowPlaying = {
   queueId: 'queue-1',
   sessionState: 'playing' as const,
 }
+
+describe('room playlist stream intent', () => {
+  it.each(['audio', 'video'] as const)('sends the %s preference for the whole playlist', (preference) => {
+    setActivePinia(createPinia())
+    vi.clearAllMocks()
+    vi.useFakeTimers()
+    try {
+      useUserStore().initUser('member', 'Member', false)
+      useRealtimeConnectionStore().connected = true
+      useStreamPreferenceStore().setPreferredStream(preference)
+
+      expect(useRoomCommandStore().enqueueRoomPlaylist('mixed-playlist')).toBe(true)
+      expect(realtimeClient.sendEnvelope).toHaveBeenCalledWith(expect.objectContaining({
+        type: 'enqueue.room-playlist',
+        payload: expect.objectContaining({ playlistId: 'mixed-playlist', preferredStream: preference }),
+      }))
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
 
 describe('liked song control confirmation', () => {
   beforeEach(async () => {
