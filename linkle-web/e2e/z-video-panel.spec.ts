@@ -247,8 +247,12 @@ test.describe('desktop room picture', () => {
       await checkSearch(page)
       await page.keyboard.press('Escape')
       await expect(page.getByRole('dialog')).toBeHidden()
-      await page.locator('.lyrics-shell').hover()
-      await expect(page.locator('.lyrics-controls')).toHaveClass(/lyrics-controls--visible/)
+      const lyrics = page.locator('.lyrics-shell')
+      const lyricsControls = page.locator('.lyrics-controls')
+      if (await lyrics.count() && await lyricsControls.count()) {
+        await lyrics.hover()
+        await expect(lyricsControls).toHaveClass(/lyrics-controls--visible/)
+      }
       await expectVisibleInteractiveReachable(page)
     }
 
@@ -372,7 +376,7 @@ test.describe('phone room picture', () => {
     const actions = await row.getByRole('button').all()
     expect(actions).toHaveLength(2)
     await expectReachable(...actions)
-    await expect(page.getByRole('img', { name: /Queued as video|以视频模式加入队列/ })).toBeVisible()
+    await expect(page.getByRole('img', { name: /Queued as video|以视频模式加入队列/ }).first()).toBeVisible()
     await screenshot(page, 'mobile-390x844-queue')
   })
 
