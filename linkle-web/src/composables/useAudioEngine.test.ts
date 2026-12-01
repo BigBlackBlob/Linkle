@@ -58,6 +58,8 @@ function engine(userVolume?: Ref<number | undefined>, offsetDb?: Ref<number | un
   const audio = fakeAudioElement()
   const player: PlaybackEngineHost = {
     nowPlaying: fakeNowPlaying(),
+    queue: [],
+    isQueueSettled: true,
     isPaused: false,
     isBuffering: false,
     isErrorState: false,

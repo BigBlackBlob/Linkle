@@ -1,4 +1,4 @@
-import type { NowPlaying } from '../../contracts/generated/models'
+import type { NowPlaying, QueueItem } from '../../contracts/generated/models'
 
 /**
  * The playback events an engine reports to the server.
@@ -39,6 +39,16 @@ export interface PlaybackEventPayload {
 export interface PlaybackEngineHost {
   /** The track the room is currently playing, or null when idle. */
   readonly nowPlaying: NowPlaying | null
+  /** The room queue, used to preload the standby track. */
+  readonly queue: QueueItem[]
+  /**
+   * Whether the queue snapshot and the playback queue version agree.
+   *
+   * The standby element must only adopt a new source once the queue has
+   * settled, otherwise a removal patch that arrives before the matching
+   * player.state would erase the buffered source.
+   */
+  readonly isQueueSettled: boolean
   /** Whether room playback is paused. */
   readonly isPaused: boolean
   /** Whether the engine is currently showing a buffering state. */
