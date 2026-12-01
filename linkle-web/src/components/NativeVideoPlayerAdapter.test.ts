@@ -5,6 +5,7 @@ import AudioEngine from './AudioEngine.vue'
 import NativeVideoPlayerAdapter from './NativeVideoPlayerAdapter.vue'
 import { useRoomRuntimeStore } from '../domains/realtime/roomRuntimeStore'
 import { useAudioPlaybackStore } from '../domains/playback/audioPlaybackStore'
+import { useVideoViewStore } from '../domains/playback/videoView'
 import { useToastStore } from '../stores/toast'
 import { useUiStore } from '../stores/ui'
 import { realtimeClient } from '../transport/realtimeClient'
@@ -44,19 +45,22 @@ it('renders a native video element for a direct video link', async () => {
   const video = host.querySelector('video')!
   expect(video).not.toBeNull()
   expect(video.getAttribute('src')).toBe('/api/local/media/clip-1')
-  expect(host.querySelector('.native-video-player-host')).not.toBeNull()
   expect(host.querySelector('audio')).toBeNull()
 })
 
-it('mounts the panel with the shared responsive room panel class', async () => {
+it('keeps the video mounted and hides its controls when the picture is collapsed', async () => {
   app = createApp(AudioEngine)
   app.mount(host)
   await nextTick()
 
-  // The shared class carries the placement, so a phone keeps the picture away
-  // from the room controls at the bottom of the screen.
-  const panel = host.querySelector('.native-video-player-host')!
-  expect(panel.classList.contains('room-video-panel')).toBe(true)
+  const video = host.querySelector('video')!
+  const frame = video.closest('[data-video-mode]')!
+  expect(video.controls).toBe(false)
+  useVideoViewStore().collapsed = true
+  await nextTick()
+  expect(frame.getAttribute('data-video-mode')).toBe('hidden')
+  expect(frame.hasAttribute('inert')).toBe(true)
+  expect(host.querySelector('video')).toBe(video)
 })
 
 it('reports a failed video stream once', async () => {
@@ -82,7 +86,7 @@ it('keeps the native video engine away from the audio engines', async () => {
   app.mount(host)
   await nextTick()
 
-  expect(host.querySelector('.native-video-player-host')).toBeNull()
+  expect(host.querySelector('video')).toBeNull()
   expect(host.querySelector('audio')).not.toBeNull()
 })
 

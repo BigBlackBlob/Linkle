@@ -22,10 +22,19 @@
     </header>
 
     <!-- Main Content Area -->
-    <main class="mobile-now-playing-main flex-1 flex flex-col px-md w-full overflow-y-auto overflow-x-hidden py-4">
+    <main
+      class="mobile-now-playing-main flex-1 flex flex-col px-md w-full overflow-y-auto overflow-x-hidden py-4"
+      :class="{ 'has-room-picture': videoView.pictureActive }"
+    >
       <!-- Artwork Section -->
+      <RoomVideoSlot
+        v-if="videoView.pictureActive"
+        name="mobile-now"
+        :active="!lyricsOpen && !settingsOpen"
+        class="mobile-now-playing-picture flex-shrink-0"
+      />
       <div
-        v-if="music || player.isLoading || player.isBuffering || player.isErrorState"
+        v-else-if="music || player.isLoading || player.isBuffering || player.isErrorState"
         class="mobile-now-playing-art aspect-square mb-6 rounded-2xl overflow-hidden flex-shrink-0 relative z-10 group mx-auto"
         :class="{ 'mobile-empty-art': !music }"
       >
@@ -68,7 +77,7 @@
       </section>
 
       <!-- Dynamic spacer: pushes the bottom section down on taller screens -->
-      <div class="flex-1 min-h-[15px] flex-shrink-0" aria-hidden="true" />
+      <div class="mobile-now-playing-spacer flex-1 min-h-[15px] flex-shrink-0" aria-hidden="true" />
 
       <!-- Track Info & Like -->
       <div v-if="music || player.isLoading || player.isBuffering || player.isErrorState" class="mobile-now-playing-track flex items-center justify-between mb-8 flex-shrink-0 z-10 mx-auto">
@@ -253,9 +262,12 @@ import MobileAmbientLyrics from './MobileAmbientLyrics.vue';
 import { Heart, VolumeX, Volume1, Volume2, Shuffle, SkipBack, Play, Pause, SkipForward, Captions } from 'lucide-vue-next';
 import CoverImage from '../CoverImage.vue';
 import ProgressScrubber from '../ui/ProgressScrubber.vue';
+import RoomVideoSlot from '../video/RoomVideoSlot.vue';
+import { useVideoViewStore } from '../../domains/playback/videoView';
 
 const { t } = useI18n();
 const roomStore = useRoomStore();
+const videoView = useVideoViewStore();
 const {
   player,
   ui,
@@ -305,6 +317,7 @@ const formatTime = (ms) => {
   return `${minutes}:${seconds.toString().padStart(2, '0')}`;
 };
 
+defineProps({ settingsOpen: Boolean });
 defineEmits(['close', 'open-settings']);
 </script>
 
@@ -320,6 +333,43 @@ main.mobile-now-playing-main {
   border: 0;
   outline: 0;
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.24);
+}
+
+.mobile-now-playing-picture {
+  border-radius: var(--radius-md);
+  margin-bottom: var(--spacing-md);
+}
+
+.has-room-picture .mobile-now-playing-track,
+.has-room-picture .mobile-now-playing-progress {
+  margin-bottom: var(--spacing-md);
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .has-room-picture {
+    display: grid;
+    grid-template: repeat(3, auto) / minmax(0, 1fr) minmax(0, 1fr);
+    align-content: center;
+    align-items: center;
+    column-gap: var(--spacing-md);
+    padding-block: var(--spacing-sm);
+  }
+
+  .mobile-now-playing-picture {
+    grid-area: 1 / 1 / 4 / 2;
+    width: min(100%, max(0px, (var(--app-height) - 156px) * 16 / 9));
+    justify-self: center;
+    margin: 0;
+  }
+
+  .has-room-picture .mobile-now-playing-spacer {
+    display: none;
+  }
+
+  .has-room-picture :is(.mobile-now-playing-track, .mobile-now-playing-progress, .mobile-now-playing-controls) {
+    grid-column: 2;
+    width: min(100%, 340px);
+  }
 }
 
 .mobile-now-playing-track,

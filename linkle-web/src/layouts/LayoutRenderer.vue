@@ -11,18 +11,25 @@
       class="layout-grid flex-1 grid h-full w-full overflow-hidden"
       :style="gridStyle"
     >
-      <template v-for="(col, index) in effectiveColumns" :key="col.id">
+      <template v-for="(col, index) in effectiveColumns" :key="'stage' in col ? 'video-stage' : col.id">
+        <div v-if="'stage' in col" class="room-video-stage">
+          <div class="room-video-stage__picture">
+            <RoomVideoSlot name="stage" />
+            <RoomVideoToolbar />
+          </div>
+        </div>
         <!-- Column -->
         <LayoutColumn
+          v-else
           :column="col"
           @add-module="openModulePicker"
         />
 
         <!-- Resize Handle (except after last column) -->
         <ColumnResizeHandle
-          v-if="layoutStore.isEditMode && effectiveColumns[index + 1]?.id !== undefined"
+          v-if="'id' in col && layoutStore.isEditMode && normalColumns[index + 1]"
           :left-col-id="col.id"
-          :right-col-id="effectiveColumns[index + 1]?.id ?? ''"
+          :right-col-id="normalColumns[index + 1]?.id ?? ''"
         />
       </template>
     </div>
@@ -44,6 +51,9 @@ import { ref, computed } from 'vue';
 import { useElementSize, useWindowSize } from '@vueuse/core';
 import { useLayoutStore, type LayoutColumn as LayoutColumnState } from '../stores/layout';
 import { useUiStore } from '../stores/ui';
+import { dockedColumns, useVideoViewStore } from '../domains/playback/videoView';
+import RoomVideoSlot from '../components/video/RoomVideoSlot.vue';
+import RoomVideoToolbar from '../components/video/RoomVideoToolbar.vue';
 import { MODULE_MANIFEST } from './moduleManifest';
 import LayoutColumn from './LayoutColumn.vue';
 import ColumnResizeHandle from './ColumnResizeHandle.vue';
@@ -52,6 +62,7 @@ import ModulePicker from './ModulePicker.vue';
 
 const layoutStore = useLayoutStore();
 const uiStore = useUiStore();
+const videoView = useVideoViewStore();
 const { width: windowWidth } = useWindowSize();
 const gridRef = ref<HTMLElement | null>(null);
 const { width: gridWidth } = useElementSize(gridRef);
@@ -86,7 +97,7 @@ const columnMinWidth = (column: LayoutColumnState) => Math.max(
   ...column.modules.map(moduleId => MODULE_MANIFEST[moduleId]?.minWidthPx || 0)
 );
 
-const effectiveColumns = computed(() => {
+const normalColumns = computed(() => {
   const sorted = layoutStore.sortedColumns;
   if (windowWidth.value > 1180 || layoutStore.isEditMode) return sorted;
 
@@ -105,6 +116,10 @@ const effectiveColumns = computed(() => {
   return sorted;
 });
 
+const effectiveColumns = computed(() => videoView.isDocked && !layoutStore.isEditMode
+  ? dockedColumns(layoutStore.sortedColumns)
+  : normalColumns.value);
+
 const gridStyle = computed(() => {
   const cols = effectiveColumns.value;
   if (windowWidth.value <= 1200 && !layoutStore.isEditMode) {
@@ -113,6 +128,7 @@ const gridStyle = computed(() => {
     const availableWidth = Math.max(0, gridWidth.value - gapWidth);
     const scale = Math.max(0, windowWidth.value - 1024);
     const minimumWidths = cols.map(column => {
+      if ('stage' in column) return 0;
       if (column.modules.includes('nowplaying')) return Math.min(340, 320 + scale * 0.05);
       if (column.modules.includes('queue-playlists')) return Math.min(300, 288 + scale * 0.03);
       if (column.modules.includes('lyrics')) return 300;
@@ -120,7 +136,7 @@ const gridStyle = computed(() => {
     });
     const minimumTotal = minimumWidths.reduce((sum, width) => sum + width, 0);
     const remaining = Math.max(0, availableWidth - minimumTotal);
-    const flexibleColumns = cols.map(column => !column.modules.includes('nowplaying') && !column.modules.includes('queue-playlists'));
+    const flexibleColumns = cols.map(column => 'stage' in column || (!column.modules.includes('nowplaying') && !column.modules.includes('queue-playlists')));
     const hasFlexibleColumn = flexibleColumns.some(Boolean);
     const weights = cols.map((column, index) => !hasFlexibleColumn || flexibleColumns[index] ? column.widthPercent : 0);
     const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
@@ -140,7 +156,9 @@ const gridStyle = computed(() => {
   cols.forEach((col, index) => {
     // Column width
     // Use 1fr for the last column to absorb rounding errors
-    if (index === cols.length - 1) {
+    if ('stage' in col) {
+      templateParts.push('minmax(0, 1fr)');
+    } else if (index === cols.length - 1 && (!videoView.isDocked || layoutStore.isEditMode)) {
       templateParts.push('1fr');
     } else {
       templateParts.push(`${col.widthPercent}%`);
@@ -169,5 +187,18 @@ const openModulePicker = (columnId: string) => {
 .layout-grid {
   gap: 0;
   padding: 0;
+}
+
+.room-video-stage {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+}
+
+.room-video-stage__picture {
+  --video-toolbar-height: 36px;
+  width: min(100%, max(0px, (100cqh - var(--video-toolbar-height)) * 16 / 9));
 }
 </style>

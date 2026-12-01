@@ -4,6 +4,7 @@ import { useUiStore } from '../stores/ui'
 import { useToastStore } from '../stores/toast'
 import { getWidgetVolume } from '../utils/playbackVolume'
 import type { PlaybackEngineHost, PlaybackErrorCode } from '../domains/playback/playbackEngine'
+import type { PictureStatus } from '../domains/playback/videoView'
 
 export interface YouTubePlayerInstance {
   loadVideoById: (video: { videoId: string; startSeconds: number }) => void
@@ -106,6 +107,7 @@ export function useYouTubeIframeEngine(options: YouTubeIframeEngineOptions) {
   const toast = useToastStore()
   const effectiveVolume = computed(() => getWidgetVolume(ui.volume, ui.getPlatformVolumeOffset(player.nowPlaying?.music?.platform)))
   const needsUserGesture = ref(false)
+  const pictureStatus = ref<PictureStatus>('loading')
 
   let ytPlayer: YouTubePlayerInstance | undefined
   let ready = false
@@ -141,6 +143,7 @@ export function useYouTubeIframeEngine(options: YouTubeIframeEngineOptions) {
     player.isErrorState = false
     player.isBuffering = false
     currentVideoId = embedId
+    pictureStatus.value = player.isPaused ? 'playing' : 'loading'
     needsUserGesture.value = false
     autoplayPending = !player.isPaused
     const video = { videoId: embedId, startSeconds: Math.max(0, player.getCurrentProgress()) / 1000 }
@@ -154,6 +157,7 @@ export function useYouTubeIframeEngine(options: YouTubeIframeEngineOptions) {
   function reportError(code?: number) {
     if (destroyed || failed) return
     failed = true
+    pictureStatus.value = 'failed'
     clearPlaybackTimers()
     autoplayPending = false
     needsUserGesture.value = code === 5
@@ -191,6 +195,7 @@ export function useYouTubeIframeEngine(options: YouTubeIframeEngineOptions) {
     const YT = (window as YouTubeHost).YT
     if (!YT) return
     if (event.data === YT.PlayerState.PLAYING) {
+      pictureStatus.value = 'playing'
       autoplayPending = false
       needsUserGesture.value = false
       player.isBuffering = false
@@ -213,6 +218,7 @@ export function useYouTubeIframeEngine(options: YouTubeIframeEngineOptions) {
         player.setPlaybackPosition(Math.round((ytPlayer?.getCurrentTime() ?? 0) * 1000))
       }, 250)
     } else if (event.data === YT.PlayerState.BUFFERING) {
+      pictureStatus.value = 'stalled'
       player.isBuffering = true
       if (bufferingTimeout) clearTimeout(bufferingTimeout)
       bufferingReported = false
@@ -229,6 +235,7 @@ export function useYouTubeIframeEngine(options: YouTubeIframeEngineOptions) {
         }
       }, 3000)
     } else if (event.data === YT.PlayerState.PAUSED) {
+      pictureStatus.value = 'playing'
       if (syncInterval) clearInterval(syncInterval)
       syncInterval = undefined
       player.isBuffering = false
@@ -251,6 +258,7 @@ export function useYouTubeIframeEngine(options: YouTubeIframeEngineOptions) {
   function enableSound() {
     if (!ytPlayer) return
     failed = false
+    pictureStatus.value = 'loading'
     player.isErrorState = false
     autoplayPending = true
     ytPlayer.playVideo()
@@ -322,5 +330,5 @@ export function useYouTubeIframeEngine(options: YouTubeIframeEngineOptions) {
     player.isErrorState = false
   })
 
-  return { needsUserGesture, effectiveVolume, enableSound }
+  return { needsUserGesture, effectiveVolume, enableSound, pictureStatus }
 }

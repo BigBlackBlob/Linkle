@@ -181,7 +181,7 @@
 
 <script setup>
 import { computed, provide, ref, onMounted, onBeforeUnmount, watch } from 'vue';
-import { useWindowSize } from '@vueuse/core';
+import { usePhoneLayout } from './composables/useIsMobileLayout';
 import { useRoomRealtimeCoordinator } from './domains/realtime/roomRealtimeCoordinator';
 import { useRealtimeConnectionStore } from './domains/realtime/realtimeConnectionStore';
 import { useUserStore } from './stores/user';
@@ -239,9 +239,9 @@ useShortcuts({
   }
 });
 
-const { width } = useWindowSize();
-const isMobileLayout = computed(() => uiStore.forceMobileLayout || width.value < 768);
-const usePreviewShell = computed(() => uiStore.forceMobileLayout && width.value >= 768);
+const phoneLayout = usePhoneLayout();
+const isMobileLayout = computed(() => uiStore.forceMobileLayout || phoneLayout.value);
+const usePreviewShell = computed(() => uiStore.forceMobileLayout && !phoneLayout.value);
 
 const setAppViewportHeight = () => {
   const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;

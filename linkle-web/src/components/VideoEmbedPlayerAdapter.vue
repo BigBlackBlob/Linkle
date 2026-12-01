@@ -1,20 +1,20 @@
 <template>
-  <div class="room-video-panel video-embed-player-host">
-    <div id="yt-video-player-container"></div>
-  </div>
-  <button
-    v-if="needsUserGesture"
-    type="button"
-    class="room-video-gesture rounded-full bg-primary px-5 py-3 text-sm font-black text-on-primary shadow-xl shadow-black/20"
-    @click="enableSound"
+  <RoomVideoFrame
+    :status="pictureStatus"
+    :needs-gesture="needsUserGesture"
+    :gesture-label="ui.locale === 'zh' ? '点击启用声音' : 'Tap to enable sound'"
+    @gesture="enableSound"
   >
-    {{ ui.locale === 'zh' ? '点击启用声音' : 'Tap to enable sound' }}
-  </button>
+    <div class="video-embed-player-host">
+      <div id="yt-video-player-container"></div>
+    </div>
+  </RoomVideoFrame>
 </template>
 
 <script setup lang="ts">
 import { useYouTubeIframeEngine } from '../composables/useYouTubeIframeEngine'
 import { useUiStore } from '../stores/ui'
+import RoomVideoFrame from './video/RoomVideoFrame.vue'
 
 // The visible video channel: the room renders the picture for everyone, and
 // the embedded player also carries the shared audio for this track.
@@ -23,7 +23,7 @@ import { useUiStore } from '../stores/ui'
 // for pause, seek and playback state, so a local YouTube control would fight
 // the shared state instead of driving it.
 const ui = useUiStore()
-const { needsUserGesture, enableSound } = useYouTubeIframeEngine({
+const { needsUserGesture, enableSound, pictureStatus } = useYouTubeIframeEngine({
   containerId: 'yt-video-player-container',
   width: '320',
   height: '180',
@@ -32,6 +32,7 @@ const { needsUserGesture, enableSound } = useYouTubeIframeEngine({
 </script>
 
 <style scoped>
+.video-embed-player-host,
 .video-embed-player-host :deep(iframe) {
   width: 100%;
   height: 100%;

@@ -67,15 +67,16 @@ it('renders the visible video panel instead of the hidden audio channel', async 
   expect(constructorOptions?.height).toBe('180')
 })
 
-it('mounts the panel with the shared responsive room panel class', async () => {
+it('leaves embedded playback controls off and shows iframe buffering in the frame', async () => {
   app = createApp(AudioEngine)
   app.mount(host)
   await nextTick()
 
-  // The shared class carries the placement, so a phone keeps the picture away
-  // from the room controls at the bottom of the screen.
-  const panel = host.querySelector('.video-embed-player-host')!
-  expect(panel.classList.contains('room-video-panel')).toBe(true)
+  expect(constructorOptions?.playerVars.controls).toBe(0)
+  events.onReady()
+  events.onStateChange({ data: 3 })
+  await nextTick()
+  expect(host.querySelector('[data-video-mode] [role="status"]')?.textContent).toContain('画面缓冲中')
 })
 
 it('starts the embedded video at the room position and reports playback', async () => {

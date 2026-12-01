@@ -1,5 +1,11 @@
 <template>
-  <div class="room-video-panel native-video-player-host">
+  <RoomVideoFrame
+    :status="pictureStatus"
+    :needs-gesture="needsUserGesture"
+    :gesture-label="ui.locale === 'zh' ? '点击播放画面' : 'Tap to show the picture'"
+    :split-track="isSplitTrack"
+    @gesture="safePlay"
+  >
     <video
       ref="videoRef"
       class="native-video-player-host__media"
@@ -8,6 +14,7 @@
       crossorigin="anonymous"
       preload="auto"
       playsinline
+      @loadstart="pictureStatus = 'loading'"
       @error="onError"
       @waiting="onStalled"
       @stalled="onStalled"
@@ -15,15 +22,7 @@
       @ended="onEnded"
       @canplay="onCanPlay"
     ></video>
-  </div>
-  <button
-    v-if="needsUserGesture"
-    type="button"
-    class="room-video-gesture rounded-full bg-primary px-5 py-3 text-sm font-black text-on-primary shadow-xl shadow-black/20"
-    @click="safePlay"
-  >
-    {{ ui.locale === 'zh' ? '点击播放画面' : 'Tap to show the picture' }}
-  </button>
+  </RoomVideoFrame>
 </template>
 
 <script setup lang="ts">
@@ -32,6 +31,8 @@ import { useAudioPlayerAdapter } from '../composables/useAudioPlayerAdapter'
 import { useUiStore } from '../stores/ui'
 import { useToastStore } from '../stores/toast'
 import { getEffectiveVolume } from '../utils/playbackVolume'
+import { type PictureStatus } from '../domains/playback/videoView'
+import RoomVideoFrame from './video/RoomVideoFrame.vue'
 
 // The native video engine renders a direct video URL with a plain <video>
 // element.
@@ -49,6 +50,7 @@ const toast = useToastStore()
 
 const videoRef = ref<HTMLVideoElement | null>(null)
 const needsUserGesture = ref(false)
+const pictureStatus = ref<PictureStatus>('loading')
 
 // A separate video field means the picture is a track of its own, so the
 // sound lives somewhere else.
@@ -141,6 +143,7 @@ function onCanPlay() {
   if (!isSplitTrack.value) player.isBuffering = false
   if (player.forceNextSyncSeek) seekToRoomPosition()
   if (player.isPaused) {
+    if (pictureStatus.value !== 'failed') pictureStatus.value = 'playing'
     videoRef.value?.pause()
     return
   }
@@ -152,6 +155,7 @@ function onCanPlay() {
 // engine, so the picture stays silent and a single track never produces two
 // competing lifecycles.
 function onPlaying() {
+  pictureStatus.value = 'playing'
   if (isSplitTrack.value) return
   player.isBuffering = false
   const now = player.nowPlaying
@@ -166,6 +170,7 @@ function onPlaying() {
 }
 
 function onStalled() {
+  if (pictureStatus.value !== 'failed') pictureStatus.value = 'stalled'
   if (isSplitTrack.value) {
     // A picture that stalls is not a stalled track: the audio keeps playing.
     return
@@ -189,6 +194,7 @@ function onEnded() {
 }
 
 function onError() {
+  pictureStatus.value = 'failed'
   clearSync()
   if (!isSplitTrack.value) {
     // The video is the only carrier of this track, so the track failed.

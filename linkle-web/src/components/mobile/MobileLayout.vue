@@ -7,6 +7,7 @@
         <MobileNowPlaying 
           v-if="activeTab === 'now'" 
           :key="'now'" 
+          :settings-open="showSettings"
           @open-settings="showSettings = true"
           @close="activeTab = 'queue'"
         />
@@ -17,6 +18,7 @@
       </Transition>
     </main>
 
+    <div ref="videoGesture" class="mobile-video-gesture" />
     <MobileBottomNav v-model:active="activeTab" />
 
     <Transition name="mp-modal-fade">
@@ -26,11 +28,12 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch, watchPostEffect } from 'vue';
 import SettingsCenter from '../SettingsCenter.vue';
 import StageBackground from '../ui/StageBackground.vue';
 import { useChatStore } from '../../stores/chat';
 import { useUiStore } from '../../stores/ui';
+import { useVideoViewStore } from '../../domains/playback/videoView';
 import MobileBottomNav from './MobileBottomNav.vue';
 import MobileChatView from './MobileChatView.vue';
 import MobileMembersView from './MobileMembersView.vue';
@@ -41,10 +44,18 @@ import MobileSearchView from './MobileSearchView.vue';
 const showSettings = ref(false);
 const chat = useChatStore();
 const ui = useUiStore();
+const videoView = useVideoViewStore();
+const videoGesture = ref(null);
 const activeTab = computed({
   get: () => ui.mobileActiveTab,
   set: (tab) => ui.setMobileActiveTab(tab)
 });
+
+// The prompt gets its own row above navigation, outside every scrollable tab.
+watchPostEffect(() => {
+  videoView.mobileGestureTarget = activeTab.value !== 'now' && !showSettings.value ? videoGesture.value : null;
+});
+onBeforeUnmount(() => { videoView.mobileGestureTarget = null; });
 
 watch(activeTab, (tab) => {
   chat.isOpen = tab === 'chat';
@@ -68,6 +79,17 @@ watch(activeTab, (tab) => {
   min-height: 0;
   flex: 1;
   overflow: hidden;
+}
+
+.mobile-video-gesture:not(:empty) {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 0 0 auto;
+  justify-content: center;
+  padding: 2px var(--spacing-md);
+  border-top: 1px solid var(--border-default);
+  background: #000;
 }
 
 .fade-slide-enter-active,

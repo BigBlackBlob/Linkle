@@ -100,6 +100,7 @@
             <kbd class="ml-auto hidden sm:inline-flex items-center rounded border border-border-subtle bg-[var(--surface-2)] px-1.5 py-0.5 font-mono text-[10px] font-medium text-text-tertiary">Ctrl K</kbd>
           </button>
         <div class="desktop-top-bar__actions flex flex-shrink-0 items-center justify-end gap-3">
+          <div ref="videoControls" class="flex items-center gap-2 empty:hidden" />
           <div class="relative">
             <button
               type="button"
@@ -193,7 +194,8 @@
 
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, onBeforeUnmount, ref } from 'vue';
+import { useVideoViewStore } from '../../domains/playback/videoView';
 import { useI18n } from 'vue-i18n';
 import type { RoomSummary } from '../../contracts/generated/models';
 import SettingsCenter from '../SettingsCenter.vue';
@@ -214,6 +216,10 @@ const emit = defineEmits(['search', 'toggle-mobile-chat']);
 const { t } = useI18n();
 const userStore = useUserStore();
 const uiStore = useUiStore();
+const videoView = useVideoViewStore();
+const videoControls = ref<HTMLElement | null>(null);
+onMounted(() => { videoView.desktopControlTarget = videoControls.value; });
+onBeforeUnmount(() => { videoView.desktopControlTarget = null; });
 const presenceStore = useRoomPresenceStore();
 const realtimeConnection = useRealtimeConnectionStore();
 const realtimeCoordinator = useRoomRealtimeCoordinator();
