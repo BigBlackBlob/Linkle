@@ -247,6 +247,8 @@ test.describe('desktop room picture', () => {
       await checkSearch(page)
       await page.keyboard.press('Escape')
       await expect(page.getByRole('dialog')).toBeHidden()
+      await page.locator('.lyrics-shell').hover()
+      await expect(page.locator('.lyrics-controls')).toHaveClass(/lyrics-controls--visible/)
       await expectVisibleInteractiveReachable(page)
     }
 
@@ -272,6 +274,12 @@ test.describe('desktop room picture', () => {
     await snapCorner(1420, 100, 'desktop-1440x900-float-top-right')
     await snapCorner(20, 840, 'desktop-1440x900-float-bottom-left')
     await snapCorner(1420, 840, 'desktop-1440x900-float-bottom-right')
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await snapCorner(20, 100, 'desktop-1280x720-float-top-left')
+    await snapCorner(1260, 100, 'desktop-1280x720-float-top-right')
+    await snapCorner(20, 680, 'desktop-1280x720-float-bottom-left')
+    await snapCorner(1260, 680, 'desktop-1280x720-float-bottom-right')
+    await page.setViewportSize({ width: 1440, height: 900 })
     const handle = page.locator('.room-video-toolbar__handle')
     const start = await handle.boundingBox()
     if (!start) throw new Error('Missing float drag handle')
