@@ -113,15 +113,98 @@ const mode = computed(() => {
 
 const anchorStyle = ref<Record<string, string>>({})
 const dragOffset = ref<{ x: number; y: number } | null>(null)
+const floatPosition = ref<{ left: number; top: number } | null>(null)
 const frameStyle = computed(() => {
   if (mode.value === 'hidden') {
     return { left: '-200vw', top: '0px', width: '320px', height: '180px' }
   }
   if (mode.value === 'anchored') return anchorStyle.value
-  if (mode.value === 'float' && dragOffset.value) {
-    return { transform: 'translate(' + dragOffset.value.x + 'px, ' + dragOffset.value.y + 'px)' }
+  if (mode.value === 'float') {
+    return {
+      ...(floatPosition.value
+        ? { left: floatPosition.value.left + 'px', top: floatPosition.value.top + 'px', right: 'auto', bottom: 'auto' }
+        : {}),
+      ...(dragOffset.value ? { transform: 'translate(' + dragOffset.value.x + 'px, ' + dragOffset.value.y + 'px)' } : {}),
+    }
   }
   return {}
+})
+
+const FLOAT_GAP = 8
+const cssPixels = (styles: CSSStyleDeclaration, property: string, fallback: number) => {
+  const value = Number.parseFloat(styles.getPropertyValue(property))
+  return Number.isFinite(value) ? value : fallback
+}
+
+function updateFloatPosition() {
+  if (mode.value !== 'float' || !frameRef.value) return
+  const frame = frameRef.value
+  const width = frame.offsetWidth
+  const height = frame.offsetHeight
+  if (!width || !height) return
+
+  const styles = getComputedStyle(frame)
+  const topBoundary = cssPixels(styles, '--top-bar-height', 64)
+    + cssPixels(styles, '--spacing-sm', 8)
+  const bottomBoundary = Math.min(
+    cssPixels(styles, '--bottom-dock-height', 0),
+    window.innerHeight * 0.22,
+  )
+  const minTop = videoView.floatCorner.startsWith('top') ? topBoundary : 0
+  const maxTop = Math.max(minTop, window.innerHeight - bottomBoundary - height)
+  const maxLeft = Math.max(0, window.innerWidth - width)
+  const desired = {
+    left: videoView.floatCorner.endsWith('left') ? 4 : maxLeft - 4,
+    top: videoView.floatCorner.startsWith('top') ? minTop : maxTop,
+  }
+  const interactive = Array.from(document.querySelectorAll<HTMLElement>('button, [role="button"], a, input'))
+    .filter(element => !frame.contains(element))
+    .map(element => element.getBoundingClientRect())
+    .filter(rect => rect.width > 0 && rect.height > 0)
+  const clamp = (value: number, lower: number, upper: number) => Math.min(upper, Math.max(lower, value))
+  const intersects = (left: number, top: number, rect: DOMRect) => (
+    left < rect.right && left + width > rect.left && top < rect.bottom && top + height > rect.top
+  )
+  const xCandidates = new Set<number>([desired.left, 4, maxLeft - 4])
+  const yCandidates = new Set<number>([desired.top, minTop, maxTop])
+  for (const rect of interactive) {
+    xCandidates.add(clamp(rect.right + FLOAT_GAP, 4, maxLeft - 4))
+    xCandidates.add(clamp(rect.left - width - FLOAT_GAP, 4, maxLeft - 4))
+    yCandidates.add(clamp(rect.bottom + FLOAT_GAP, minTop, maxTop))
+    yCandidates.add(clamp(rect.top - height - FLOAT_GAP, minTop, maxTop))
+  }
+  const candidates = [...xCandidates].flatMap(left => [...yCandidates].map(top => ({ left, top })))
+  const safe = candidates.filter(candidate => interactive.every(rect => !intersects(candidate.left, candidate.top, rect)))
+  const nearest = (safe.length ? safe : candidates).sort((a, b) => {
+    const distance = (candidate: { left: number; top: number }) => Math.hypot(candidate.left - desired.left, candidate.top - desired.top)
+    return distance(a) - distance(b)
+  })[0]
+  if (!nearest) return
+  if (!floatPosition.value || floatPosition.value.left !== nearest.left || floatPosition.value.top !== nearest.top) {
+    floatPosition.value = nearest
+  }
+}
+
+let floatFrame = 0
+let floatObserver: MutationObserver | null = null
+function scheduleFloatPosition() {
+  if (floatFrame) return
+  floatFrame = requestAnimationFrame(() => {
+    floatFrame = 0
+    updateFloatPosition()
+  })
+}
+
+watch([mode, () => videoView.floatCorner], () => {
+  floatPosition.value = null
+  scheduleFloatPosition()
+})
+onMounted(() => {
+  window.addEventListener('resize', scheduleFloatPosition)
+  window.addEventListener('scroll', scheduleFloatPosition, true)
+  floatObserver = new MutationObserver(scheduleFloatPosition)
+  floatObserver.observe(document.body, { subtree: true, childList: true })
+  scheduleFloatPosition()
 })
 
 // Keep the media under the same DOM parent. An iframe reloads when moved,
@@ -188,8 +271,15 @@ function onDrag(event: PointerEvent) {
   const { x, y, box } = dragStart
   dragOffset.value = {
     x: Math.min(window.innerWidth - box.right, Math.max(-box.left, event.clientX - x)),
-    y: Math.min(window.innerHeight - box.bottom, Math.max(64 - box.top, event.clientY - y)),
+    y: Math.min(window.innerHeight - box.bottom, Math.max(floatTopBoundary() - box.top, event.clientY - y)),
   }
+}
+
+function floatTopBoundary() {
+  if (!frameRef.value) return 0
+  const styles = getComputedStyle(frameRef.value)
+  return cssPixels(styles, '--top-bar-height', 64)
+    + cssPixels(styles, '--spacing-sm', 8)
 }
 
 function endDrag(event: PointerEvent) {
@@ -216,6 +306,12 @@ onMounted(() => videoView.pictureMounted())
 onUnmounted(() => {
   cancelDrag()
   videoView.pictureUnmounted()
+  floatPosition.value = null
+  window.removeEventListener('resize', scheduleFloatPosition)
+  window.removeEventListener('scroll', scheduleFloatPosition, true)
+  floatObserver?.disconnect()
+  floatObserver = null
+  if (floatFrame) cancelAnimationFrame(floatFrame)
 })
 </script>
 

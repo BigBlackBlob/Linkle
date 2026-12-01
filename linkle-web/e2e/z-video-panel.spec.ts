@@ -27,6 +27,10 @@ const embeddedTrack: PlayableMusic = {
   ...nativeTrack, id: 'fixture-embed', platform: 'youtube', playerType: 'video-embed', embedId: 'fixture-embed',
 }
 const queueTrack = { ...nativeTrack, id: 'next', name: 'Up next' }
+const longQueueTracks = [
+  queueTrack,
+  ...Array.from({ length: 23 }, (_, index) => ({ ...nativeTrack, id: `next-${index + 1}`, name: `Queue track ${index + 1}` })),
+]
 
 async function enterAsAdmin(page: Page, url = '/') {
   await page.goto(url)
@@ -107,10 +111,11 @@ async function stubPlayback(page: Page, initialTrack = nativeTrack) {
           const payload: PlayerStateServerEnvelope['payload'] = {
             ...state, stateVersion: version, serverTimestamp, playEpoch, isLoading: false,
             isPaused: track.playerType !== 'video-embed',
-            queue: [{
-              queueId: 'fixture-up-next', music: queueTrack, status: 'READY',
+            queue: longQueueTracks.map((music, index) => ({
+              queueId: index === 0 ? 'fixture-up-next' : `fixture-queue-${index}`,
+              music, status: 'READY',
               enqueuedBy: { publicId: 'fixture', name: 'Linkle Sessions', isGuest: false },
-            }],
+            })),
             nowPlaying: {
               music: track, queueId: track.id, playEpoch, currentPosition: 0, positionUpdatedAt: serverTimestamp,
               likedUserIds: [], likeMarkers: [], sessionState: 'ready',
@@ -140,6 +145,25 @@ async function expectReachable(...controls: Locator[]) {
       return element === hit || element.contains(hit)
     }), { message: 'elementFromPoint must hit ' + control }).toBe(true)
   }
+}
+
+async function expectVisibleInteractiveReachable(page: Page) {
+  await expect.poll(() => page.evaluate(() => {
+    const viewport = { width: window.innerWidth, height: window.innerHeight }
+    return Array.from(document.querySelectorAll<HTMLElement>('button, [role="button"], a, input'))
+      .filter(element => {
+        const rect = element.getBoundingClientRect()
+        const style = getComputedStyle(element)
+        return rect.width > 0 && rect.height > 0 && style.visibility !== 'hidden' && style.display !== 'none'
+          && rect.right > 0 && rect.bottom > 0 && rect.left < viewport.width && rect.top < viewport.height
+      })
+      .filter(element => {
+        const rect = element.getBoundingClientRect()
+        const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)
+        return hit !== element && !element.contains(hit)
+      })
+      .map(element => `${element.tagName}.${element.className}`)
+  }), { message: 'every visible room control must remain reachable' }).toEqual([])
 }
 
 async function expectInViewport(page: Page, element: Locator) {
@@ -223,11 +247,31 @@ test.describe('desktop room picture', () => {
       await checkSearch(page)
       await page.keyboard.press('Escape')
       await expect(page.getByRole('dialog')).toBeHidden()
+      await expectVisibleInteractiveReachable(page)
+    }
+
+    const snapCorner = async (x: number, y: number, screenshotName: string) => {
+      const handle = page.locator('.room-video-toolbar__handle')
+      const start = await handle.boundingBox()
+      if (!start) throw new Error('Missing float drag handle')
+      await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(x, y, { steps: 8 })
+      await page.mouse.up()
+      await expectPicture(page, 'float')
+      await page.locator('.qp-scroll').evaluate(element => { element.scrollTop = element.scrollHeight })
+      await page.locator('[data-queue-id]').last().hover()
+      await checkDesktop()
+      await screenshot(page, screenshotName)
     }
 
     await expectPicture(page, 'float')
     await checkDesktop()
     await screenshot(page, 'desktop-1440x900-float')
+    await snapCorner(20, 100, 'desktop-1440x900-float-top-left')
+    await snapCorner(1420, 100, 'desktop-1440x900-float-top-right')
+    await snapCorner(20, 840, 'desktop-1440x900-float-bottom-left')
+    await snapCorner(1420, 840, 'desktop-1440x900-float-bottom-right')
     const handle = page.locator('.room-video-toolbar__handle')
     const start = await handle.boundingBox()
     if (!start) throw new Error('Missing float drag handle')

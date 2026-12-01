@@ -192,7 +192,7 @@ const openModulePicker = (columnId: string) => {
 .room-video-stage {
   container-type: size;
   display: grid;
-  place-items: center;
+  place-items: start center;
   min-width: 0;
   min-height: 0;
 }
