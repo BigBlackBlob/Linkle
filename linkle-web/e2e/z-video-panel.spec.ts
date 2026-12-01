@@ -47,6 +47,14 @@ async function enterAsAdmin(page: Page, url = '/') {
 async function stubPlayback(page: Page, initialTrack = nativeTrack) {
   const platform: PlatformDescriptor = { id: 'bilibili', label: 'bilibili', supportsAlbumSearch: false, subsonic: false }
   await page.route('**/api/platforms?**', route => route.fulfill({ json: [platform] }))
+  await page.route('**/api/music/lyric-detail/**', route => route.fulfill({
+    contentType: 'application/json',
+    body: JSON.stringify({ lyric: '[00:00.00]Room picture\n[00:01.00]Long queue fixture\n[00:02.00]Controls stay clear' }),
+  }))
+  await page.route('**/api/music/lyric/**', route => route.fulfill({
+    contentType: 'text/plain',
+    body: '[00:00.00]Room picture\n[00:01.00]Long queue fixture\n[00:02.00]Controls stay clear',
+  }))
   await page.route('**/__video-fixture.webm', async route => {
     // A known frame for layout screenshots without upstream credentials.
     const bytes = await page.evaluate(async () => {
