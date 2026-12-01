@@ -285,10 +285,7 @@ function floatTopBoundary() {
 function endDrag(event: PointerEvent) {
   if (!dragStart || event.pointerId !== dragStart.id) return
   if (Math.hypot(event.clientX - dragStart.x, event.clientY - dragStart.y) > 8) {
-    const box = frameRef.value?.getBoundingClientRect()
-    if (box) videoView.setFloatCorner(nearestFloatCorner(
-      box.left + box.width / 2, box.top + box.height / 2, window.innerWidth, window.innerHeight,
-    ))
+    videoView.setFloatCorner(nearestFloatCorner(event.clientX, event.clientY, window.innerWidth, window.innerHeight))
   }
   cancelDrag()
 }
