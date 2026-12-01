@@ -297,6 +297,7 @@ func (api *AdminAPI) grantNavidrome(w http.ResponseWriter, r *http.Request) erro
 func (api *AdminAPI) revokeNavidrome(w http.ResponseWriter, r *http.Request) error {
 	return api.updateNavidrome(w, r, false)
 }
+
 // updateNavidrome grants or revokes access to the built-in Navidrome source.
 // The allowlist lives on the source row itself, so it is edited in the same
 // place as every other Subsonic source and stays authoritative across restarts.
