@@ -6,13 +6,39 @@
 
 > **一句话结论**：
 > **不要直接 push 到 `NRT-Base`。**
-> 当前 `origin/NRT-Base` 的 CI **已经是红的**（视觉基线漂移），本地还领先 20 个提交。
-> 直接推上去 = 在一个已知失败的状态上再叠 20 个提交，CI 的红灯会**掩盖**真正的新问题。
+> 当前 `origin/NRT-Base` 的 CI **已经是红的**（视觉基线漂移），本地还领先 23 个提交。
+> 直接推上去 = 在一个已知失败的状态上再叠 23 个提交，CI 的红灯会**掩盖**真正的新问题。
 > 正确姿势是：**先修基线 → 再用 PR 分批推 → 最后一次性合回 `NRT-Base`**。
 
 ---
 
 ## 0. 先看现状：三个必须知道的事实
+
+### 事实 0（新增，已验证）：重设计**零回归**，两个红灯都是既有的
+
+本机在**重设计前**（`d1ce8807`）与**重设计后**（`f2954bb`）各跑了一次完整 e2e
+（隔离 Go 实例 + 构建产物 + `workers=1`）：
+
+| | 重设计前 `d1ce8807` | 重设计后 `f2954bb` |
+|---|---|---|
+| 通过 | 14 | **14** |
+| 失败 | 2 | **2** |
+| `visual.spec.ts` → `entry-390x844` | **27622 px (ratio 0.09)** | **27622 px (ratio 0.09)** |
+| `z-local-queue.spec.ts:280` | ❌ | ❌ |
+| `z-video-panel.spec.ts`（3 项） | 旧版 3 项 | **新版 3 项全过** |
+
+> **结论**：两个红灯**在重设计之前就存在**，且像素差异数字**逐位相同**。
+> 这证明它们是**基线过期 / 环境漂移**，不是重设计引入的。
+> → **Phase 1 只需修基线，不需要为重设计"买单"任何回归修复。**
+
+其余门禁在 `f2954bb` 上的实测结果：
+
+| 门禁 | 结果 |
+|---|---|
+| `pnpm typecheck` | ✅ 0 error |
+| `pnpm lint` | ✅ 0 error，11 warning（既有基线） |
+| `pnpm test:run` | ✅ **307 passed**（58 文件；基线 296 → +11） |
+| `pnpm build` | ✅ 成功 |
 
 ### 事实 1：`origin/NRT-Base` 现在就是红的
 
@@ -126,6 +152,7 @@ retries: process.env.CI ? 1 : 0,
   │  Phase 0  本地清基线（不推送）                                 │
   │    → 重生成 win32 视觉基线，人工审查差异                        │
   │    → 确认 z-local-queue 拖拽失败的真实原因                      │
+  │    ⚠️ 在独立 worktree 里做，别动重设计 agent 的工作区           │
   └──────────────────────────┬───────────────────────────────────┘
                              ↓
   ┌──────────────────────────────────────────────────────────────┐
@@ -190,25 +217,66 @@ publish:
 
 ### Phase 0 · 本地清基线（**不推送**，1~2 小时）
 
-这是**唯一必须先做的事**。在干净的分支上做，不要在重设计的工作区里做。
+这是**唯一必须先做的事**。
+
+> ⚠️ **不要在重设计 agent 的工作区里做。**
+> 实测教训：`git switch -c` 会把它的在制品一起带走；用 `git stash` 去"腾地方"
+> 更危险 —— agent 的下一笔改动可能基于被 stash 掉的代码，会静默丢失。
+>
+> **正确做法：开独立 worktree。**
+> ```powershell
+> git worktree add D:\NRT-GIT\musicparty\.baseline-check NRT-Base
+> cd D:\NRT-GIT\musicparty\.baseline-check\linkle-web
+> pnpm install --frozen-lockfile
+> ```
+> 验证完再 `git worktree remove D:\NRT-GIT\musicparty\.baseline-check --force`。
+>
+> （Windows 上若提示 `Permission denied`，先 `git worktree prune` 再
+> `Remove-Item -Recurse -Force`。）
+
+**0.1 确认浏览器可用**
 
 ```powershell
-# 0.1 从当前 HEAD 拉一个干净分支（带上 20 个提交）
-git switch -c ci/refresh-visual-baselines
-
-# 0.2 先确认 e2e 在本地能跑起来
 cd linkle-web
-pnpm build                       # E2E 跑的是构建产物，不是 dev server
 pnpm exec playwright install chromium
 ```
 
-**0.3 单独跑视觉测试，确认只有预期的那些失败**
+> 实测坑：本机的 `PLAYWRIGHT_BROWSERS_PATH` 指向 Cursor 的沙箱缓存目录，
+> **缓存可能是空的** → 所有 e2e 用例会以
+> `Executable doesn't exist at .../chromium_headless_shell-1234/...` 失败。
+> 这个报错**看起来像 16 个用例全挂**，实际一个浏览器就能全部救活。
+> 先跑一次确认浏览器在位，再判断真实失败。
+
+**0.2 起隔离后端并跑一次完整 e2e，拿到真实失败清单**
 
 ```powershell
-pnpm exec playwright test e2e/visual.spec.ts --workers=1
+cd ..\backend-go
+go build -trimpath -o ..\linkle-web\.tmp\e2e-musicparty.exe ./cmd/musicparty
 ```
 
-**0.4 区分「真问题」和「基线过期」**
+后端环境变量（与 CI 一致）：
+
+```powershell
+$env:SERVER_PORT='18085'; $env:APP_MODE='server'
+$env:BASE_URL='http://127.0.0.1:18085'; $env:ALLOWED_ORIGINS='http://127.0.0.1:18085'
+$env:DB_ENABLED='true'; $env:DB_INIT_SCHEMA='true'
+$env:BOOTSTRAP_ADMIN_USERNAME='e2e-admin'; $env:BOOTSTRAP_ADMIN_PASSWORD='E2E-Password-2026!'
+$env:AUTH_SECURE_COOKIES='false'; $env:AUTH_RATE_LIMIT_ENABLED='false'
+$env:ROOM_ACCESS_TOKEN_SECRET='e2e-room-access-secret-32-bytes'
+$env:NETEASE_API_URL='http://127.0.0.1:9'; $env:YOUTUBE_ENABLED='false'; $env:NAVIDROME_ENABLED='false'
+$env:DB_PATH='<worktree>\e2e-base.db'; $env:LOCAL_LIBRARY_PATH='<worktree>\e2e-local'
+$env:STATIC_PATH='<worktree>\linkle-web\dist'
+```
+
+**每轮跑前删库**，否则 `lounge` 房间的队列会残留污染观测。
+
+```powershell
+cd ..\linkle-web
+$env:E2E_BASE_URL='http://127.0.0.1:18085'
+pnpm test:e2e --workers=1
+```
+
+**0.3 区分「真问题」和「基线过期」**
 
 对每个失败的用例，看 `test-results/` 里的 `*-actual.png` 与基线并排比：
 
@@ -221,7 +289,7 @@ pnpm exec playwright test e2e/visual.spec.ts --workers=1
 > 而且 `maxDiffPixelRatio: 0.08` / `maxDiffPixels` 这些阈值是**有意的质量闸门** ——
 > 把它调到能通过，等于把闸门拆了。
 
-**0.5 重生成基线并人工审查**
+**0.4 重生成基线并人工审查**
 
 ```powershell
 pnpm exec playwright test e2e/visual.spec.ts --update-snapshots --workers=1
@@ -233,9 +301,11 @@ git diff --stat linkle-web/e2e/visual.spec.ts-snapshots/
 - `entry-*` 系列（登录前）应该只有极小的字体差异
 - `desktop-main` / `mobile-now-playing` 的差异应该能**逐条解释**
 
-**0.6 顺手确认 `z-local-queue:131`**
+**0.5 顺手确认 `z-local-queue`**
 
-该用例在基线与当前 worktree 均 3/3 失败，**不是**你引入的。但它会持续挂红。
+实测（`f2954bb`）：`z-local-queue.spec.ts:280` 失败，
+断言 `elements.nth(1).readyState` 期望 `4` 实得 `0`
+—— 备用 `<audio>` 元素没有预加载到 `HAVE_ENOUGH_DATA`。
 
 ```powershell
 pnpm exec playwright test e2e/z-local-queue.spec.ts --workers=1
@@ -294,6 +364,18 @@ gh pr create --base NRT-Base --title "test(e2e): refresh Windows visual baseline
 
 重设计 agent 每完成一个**自洽的、可独立验证**的单元，就开一个 PR。
 
+**当前进度（2026-12-01 10:33 实测）**：
+
+| # | PR | 状态 | commit |
+|---|---|---|---|
+| 1 | `feat(video): add local floating and docked room views` | ✅ **已提交**（含 `videoView.ts` / `RoomVideoFrame.vue` / `RoomVideoToolbar.vue` / `RoomVideoSlot.vue`；移除 `style.css` 的 `position: fixed` 面板样式） | `5e07399d` |
+| 2 | `feat(ui): label video queue intent` | ✅ **已提交**（`VideoIntentBadge.vue` + 队列/搜索页徽标） | `d9697c00` |
+| 3 | 进行中（`RoomVideoFrame.vue` +101 行未提交） | 🔨 agent 在制品 | — |
+
+> ⚠️ **这两笔目前还在 `NRT-Base` 本地分支上，还没开 PR，也没推。**
+> 也就是说 `NRT-Base` 本地已经领先 23 个提交，其中包含重设计内容。
+> **在 Phase 1 完成前不要推。**
+
 **切分原则（按此顺序，每个 PR 都能独立通过 CI）：**
 
 | # | PR | 内容 | 为什么能独立 |
@@ -303,6 +385,11 @@ gh pr create --base NRT-Base --title "test(e2e): refresh Windows visual baseline
 | 3 | `feat(video): add the docked and theater views` | 新视图 | 依赖 2 |
 | 4 | `fix(video): keep the picture panel clear of every interactive control` | 修 D2 + V1–V8 断言 | 修缺陷 + 加测试 |
 | 5 | `feat(video): improve the picture panel affordances` | 手势提示、状态指示、文案 | 视觉微调 |
+
+> **实测参考**：`5e07399d` 已经同时包含了 #1 和 #2 的内容（浮动 + 停靠视图一起做）。
+> 它本地跑通了 14/16 e2e（2 个既有失败），**零回归**。
+> 但它**移除了 `style.css` 里的 `.room-video-panel` 定位样式**（52 行），
+> 视觉基线在 CI 上大概率会受影响 —— 合并前必须确认基线已同步更新。
 
 **每个 PR 的强制流程：**
 
@@ -383,17 +470,25 @@ linkle-web/dist/
 > （`.gitignore` 的 `/.tmp/` 和 `linkle-web/.gitignore` 的 `.tmp` 已覆盖，
 > 但 `git add -A` 时要确认）。
 
-### 4.3 最容易踩的三个坑
+### 4.3 最容易踩的坑
 
 | # | 坑 | 后果 | 对策 |
 |---|---|---|---|
 | 1 | **用 `--update-snapshots` 无脑覆盖基线** | 把真实的视觉回归伪装成「基线更新」 | 每张基线都要人工对比并在 PR 里说明 |
 | 2 | **重设计期间 push 到 `NRT-Base`** | 每次推送都推生产镜像；中间态进生产 | 全部走 PR |
-| 3 | **在有 20 个未推送提交 + 22 个未提交改动的混合工作区里操作** | 一个 `git add -A` 把 agent 的半成品全提交了 | 开独立分支；用 `git add <具体路径>` 而非 `-A` |
+| 3 | **在 agent 的工作区里 `git switch` / `git stash`** | agent 的在制品被带走或丢失 | **开独立 worktree**（见 Phase 0） |
+| 4 | **没装浏览器就解读 e2e 结果** | 16 个用例全挂，看起来像全崩 | 先 `pnpm exec playwright install chromium`；本机的沙箱缓存目录**可能是空的** |
+| 5 | **在有 23 个未推送提交 + 在制品的混合工作区里操作** | 一个 `git add -A` 把 agent 的半成品全提交了 | 用 `git add <具体路径>` 而非 `-A` |
 
-### 4.4 关于 `z-local-queue:131`
+### 4.4 关于 `z-local-queue`
 
-这个用例在基线与当前 worktree **均 3/3 失败**。它是**已知的既有失败**，不是重设计引入的。
+这个用例在重设计**前后都失败**。它是**已知的既有失败**，不是重设计引入的。
+
+> 实测（`f2954bb` 与 `d1ce8807` 表现完全一致）：
+> `z-local-queue.spec.ts:280` 断言 `elements.nth(1).readyState` 期望 `4`、实得 `0`
+> —— 备用 `<audio>` 元素没预加载到 `HAVE_ENOUGH_DATA`。
+> （`:131` 那个拖拽用例在本次实测中**已通过**，只剩 `:280` 挂。）
+
 
 但在 Phase 1 之后，它会是 `NRT-Base` 上**唯一**的红灯。
 **建议在 Phase 1 一并处理**（修测试或修功能），否则：
@@ -411,6 +506,8 @@ linkle-web/dist/
 2. 每次提交前必须本地跑通：
    pnpm typecheck && pnpm lint && pnpm test:run && pnpm build
    pnpm exec playwright test --workers=1
+   （若 e2e 报 "Executable doesn't exist"，先 pnpm exec playwright install chromium，
+    那是浏览器缺失，不是代码问题。）
 3. 不要用 --update-snapshots 无脑覆盖视觉基线。
    若视觉变更导致基线失败，在**同一个提交**里更新基线，
    并在 commit message 里逐张说明差异原因。
@@ -420,6 +517,8 @@ linkle-web/dist/
 6. 发现视觉基线失败但**不是你改的**（例如 entry-390x844 的字体差异），
    不要试图在功能 PR 里顺手修 —— 单独开一个基线 PR，
    并在 PR 里说明差异原因。
+7. 不要在别人的工作区里 git switch / git stash / git checkout。
+   需要隔离验证就用 git worktree add。
 ```
 
 ---
@@ -428,7 +527,7 @@ linkle-web/dist/
 
 | 时刻 | 动作 | 触发 CI |
 |---|---|---|
-| **现在** | 切 `ci/refresh-visual-baselines`，本地重生成基线 | 否 |
+| **现在** | 开独立 worktree → 本地重生成基线 → 人工审查 | 否 |
 | Phase 1 | 开 PR（只含基线 + 测试修复）→ squash merge → **确认 `NRT-Base` 全绿** | 是（1 次，含 publish） |
 | Phase 2 | 每个重设计单元 → PR → 等 `gh pr checks --watch` 全绿 → squash merge | 是（每个 PR 1 次，**无 publish**） |
 | Phase 3 | 全部合完 → 确认 `NRT-Base` 绿 → 如需发版打 tag | 是 |
@@ -437,3 +536,10 @@ linkle-web/dist/
 1. 重设计期间**不 push `NRT-Base`**（会推生产镜像）
 2. **基线更新与视觉变更同 PR**
 3. **`--update-snapshots` 前必须人工看差异**
+
+**已验证的事实（2026-12-01）**：
+- 重设计**零回归**：重设计前后 e2e 都是 14 passed / 2 failed，两个失败**完全相同**
+- `entry-390x844` 的 `27622 px (0.09)` 在本地和 CI **逐位相同** → 基线过期，非回归
+- 门禁现状：typecheck ✅ / lint ✅（0 error, 11 warning）/ unit ✅ **307 passed** / build ✅
+- 重设计已提交两笔：`5e07399d`（浮动+停靠视图）、`d9697c00`（队列意图徽标）
+
