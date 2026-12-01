@@ -79,9 +79,12 @@
               </div>
             </div>
             <div class="flex-1 min-w-0">
-              <p class="font-compact text-compact truncate font-semibold" :class="isSelected(item.queueId) ? 'text-primary' : 'text-text-primary'">
-                {{ item.music?.name }}
-              </p>
+              <div class="flex min-w-0 items-center gap-1.5">
+                <p class="font-compact text-compact truncate font-semibold" :class="isSelected(item.queueId) ? 'text-primary' : 'text-text-primary'">
+                  {{ item.music?.name }}
+                </p>
+                <VideoIntentBadge v-if="item.music?.preferredStream === 'video'" />
+              </div>
               <p class="font-caption text-caption truncate" :class="isSelected(item.queueId) ? 'text-primary opacity-80' : 'text-text-secondary'">
                 {{ formatArtists(item.music?.artists) }}
               </p>
@@ -194,6 +197,7 @@ import { useUserStore } from '../../stores/user';
 import { useRoomStore } from '../../stores/room';
 import { createLikedSongsFilename, createLikedSongsText } from '../../utils/likedSongs';
 import { buildQueueReorderPayload, buildQueueReorderPayloadFromDom, isQueueReorderSourceCurrent, restoreDraggedNode } from '../../utils/queueReorder';
+import VideoIntentBadge from '../ui/VideoIntentBadge.vue';
 import { useQueueSelection } from '../../composables/useQueueSelection';
 import { useVirtualQueue } from '../../composables/useVirtualQueue';
 import CoverImage from '../CoverImage.vue';

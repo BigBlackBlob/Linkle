@@ -92,7 +92,8 @@
         </button>
       </div>
 
-      <div v-if="platformSupportsVideo(platform)" class="flex justify-end">
+      <div v-if="platformSupportsVideo(platform)" class="flex items-center justify-end gap-2">
+        <span class="font-micro text-micro text-text-secondary">{{ t('streamPreference.futureTracks') }}</span>
         <StreamModeToggle />
       </div>
 

@@ -7,6 +7,10 @@
     :class="selectionMode ? 'cursor-pointer' : ''"
     @click="handleRowClick"
   >
+    <template v-if="item.music.preferredStream === 'video'" #title-badge>
+      <VideoIntentBadge />
+    </template>
+
     <template #prefix>
       <div v-if="selectionMode" class="flex h-5 w-5 items-center justify-center rounded-full border transition-colors" :class="selected ? 'border-primary bg-primary text-on-primary' : 'border-border-default bg-surface-raised text-transparent'" @click.stop="emit('toggle-select')">
         <Check :size="12" :stroke-width="2.25" aria-hidden="true" />
@@ -58,6 +62,7 @@ import { useI18n } from 'vue-i18n';
 import { Check, ChevronsUp, GripVertical, Trash2 } from 'lucide-vue-next';
 import { useRoomCommandStore } from '../domains/realtime/roomCommandStore';
 import TrackListItem from './ui/TrackListItem.vue';
+import VideoIntentBadge from './ui/VideoIntentBadge.vue';
 
 const props = defineProps({
   item: {

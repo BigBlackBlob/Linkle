@@ -70,7 +70,8 @@
               />
             </div>
 
-            <div v-if="platformSupportsVideo(platform)" class="mt-3 flex justify-end">
+            <div v-if="platformSupportsVideo(platform)" class="mt-3 flex items-center justify-end gap-2">
+              <span class="font-micro text-micro text-text-secondary">{{ t('streamPreference.futureTracks') }}</span>
               <StreamModeToggle />
             </div>
           </div>

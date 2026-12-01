@@ -26,7 +26,11 @@
 
     <!-- Main Content -->
     <div class="flex min-w-0 flex-1 flex-col justify-center overflow-hidden">
-      <p class="text-text-primary font-compact truncate" :class="active ? 'text-primary' : ''">{{ title }}</p>
+      <div v-if="$slots['title-badge']" class="flex min-w-0 items-center gap-1.5">
+        <p class="text-text-primary font-compact truncate" :class="active ? 'text-primary' : ''">{{ title }}</p>
+        <slot name="title-badge" />
+      </div>
+      <p v-else class="text-text-primary font-compact truncate" :class="active ? 'text-primary' : ''">{{ title }}</p>
       <p class="text-text-muted text-caption truncate">{{ artist }}</p>
     </div>
 

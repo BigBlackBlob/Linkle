@@ -8,7 +8,9 @@ export default {
     audio: 'Audio',
     video: 'Video',
     audioHint: 'Listen to the audio only',
-    videoHint: 'Watch the video alongside the audio'
+    videoHint: 'Watch the video alongside the audio',
+    futureTracks: 'For newly added tracks',
+    queuedAsVideo: 'Queued as video'
   },
   common: {
     close: 'Close',

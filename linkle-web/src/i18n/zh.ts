@@ -8,7 +8,9 @@ export default {
     audio: '听音频',
     video: '看视频',
     audioHint: '只播放音频',
-    videoHint: '边听边看视频画面'
+    videoHint: '边听边看视频画面',
+    futureTracks: '仅对之后添加的歌曲生效',
+    queuedAsVideo: '以视频模式加入队列'
   },
   common: {
     close: '关闭',
