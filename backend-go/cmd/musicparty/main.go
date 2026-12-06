@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strings"
 	"syscall"
 	"time"
@@ -46,10 +47,35 @@ const (
 )
 
 func main() {
+	if code, handled := runMulticall(os.Args); handled {
+		os.Exit(code)
+	}
 	if err := run(); err != nil {
 		slog.Error("musicparty stopped", "error", err)
 		os.Exit(1)
 	}
+}
+
+func runMulticall(args []string) (int, bool) {
+	if len(args) == 0 {
+		return 0, false
+	}
+	invoked := strings.TrimSuffix(filepath.Base(args[0]), ".exe")
+	switch invoked {
+	case "dbcheck":
+		return storesqlite.RunDBCheckCLI(args[1:], os.Stdout, os.Stderr), true
+	case "dbsnapshot":
+		return storesqlite.RunDBSnapshotCLI(args[1:], os.Stderr), true
+	}
+	if len(args) > 1 {
+		switch args[1] {
+		case "dbcheck":
+			return storesqlite.RunDBCheckCLI(args[2:], os.Stdout, os.Stderr), true
+		case "dbsnapshot":
+			return storesqlite.RunDBSnapshotCLI(args[2:], os.Stderr), true
+		}
+	}
+	return 0, false
 }
 
 func run() error {

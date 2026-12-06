@@ -10,9 +10,7 @@ WORKDIR /src/backend-go
 COPY backend-go/go.mod backend-go/go.sum ./
 RUN go mod download
 COPY backend-go/ ./
-RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o /out/musicparty ./cmd/musicparty \
-    && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o /out/dbsnapshot ./cmd/dbsnapshot \
-    && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o /out/dbcheck ./cmd/dbcheck
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o /out/musicparty ./cmd/musicparty
 
 FROM alpine:3.23
 
@@ -29,8 +27,12 @@ LABEL org.opencontainers.image.source=$OCI_SOURCE \
 
 WORKDIR /app
 
-RUN apk add --no-cache ca-certificates ffmpeg nodejs python3 py3-pip tzdata wget \
+RUN apk add --no-cache ca-certificates ffmpeg nodejs python3 tzdata wget \
+    && apk add --no-cache --virtual .pip-deps py3-pip \
     && pip3 install --no-cache-dir --break-system-packages "yt-dlp[default]==${YTDLP_VERSION}" \
+    && apk del --no-cache .pip-deps \
+    && find /usr/lib/python3* -type d -name '__pycache__' -exec rm -rf {} + \
+    && rm -rf /root/.cache \
     && test "$(yt-dlp --version)" = "${YTDLP_VERSION}" \
     && node -e "process.exit(Number(process.versions.node.split('.')[0]) >= 22 ? 0 : 1)" \
     && printf "Runtime versions: yt-dlp=%s node=%s ffmpeg=%s\n" "$(yt-dlp --version)" "$(node --version)" "$(ffmpeg -version | head -n 1)" \
@@ -40,8 +42,8 @@ RUN apk add --no-cache ca-certificates ffmpeg nodejs python3 py3-pip tzdata wget
     && chown -R appuser:appgroup /app
 
 COPY --from=backend-builder /out/musicparty /app/musicparty
-COPY --from=backend-builder /out/dbsnapshot /app/dbsnapshot
-COPY --from=backend-builder /out/dbcheck /app/dbcheck
+RUN ln -s /app/musicparty /app/dbsnapshot \
+    && ln -s /app/musicparty /app/dbcheck
 COPY --from=frontend-builder /src/linkle-web/dist /app/static
 
 ENV STATIC_PATH=/app/static

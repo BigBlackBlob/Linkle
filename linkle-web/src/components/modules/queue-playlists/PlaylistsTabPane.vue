@@ -1,308 +1,41 @@
 <template>
 <div class="qp-pane">
   <Transition :name="playlistNavTransition" mode="out-in">
-  <!-- Index View -->
-  <div v-if="viewMode === 'index'" key="pl-index" class="qp-pane">
-    <div class="qp-scope-bar">
-      <div class="qp-capsule-group" role="tablist" :aria-label="t('roomPlaylists.title')">
-        <button
-          v-for="option in scopes"
-          :key="option"
-          type="button"
-          role="tab"
-          class="qp-capsule-btn"
-          :class="{ 'is-active': scope === option }"
-          :aria-selected="scope === option"
-          :disabled="busy"
-          @click="switchScope(option)"
-        >
-          {{ t(option === 'room' ? 'roomPlaylists.roomScope' : 'roomPlaylists.personalScope') }}
-        </button>
-      </div>
+  <PlaylistIndexView
+    v-if="viewMode === 'index'"
+    ref="indexViewRef"
+    key="pl-index"
+    :scope="scope"
+    :busy="busy"
+    :is-guest="user.isGuest"
+    :loading="playlistStore.loading"
+    :can-sort="canSort"
+    :show-create-form="showCreateForm"
+    :new-name="newName"
+    :show-virtual-liked-entry="showVirtualLikedEntry"
+    :viewing-virtual-liked="viewingVirtualLiked"
+    :liked-count="liked.likedSongs.length"
+    :playlists="playlistStore.playlists"
+    :selected-playlist-id="playlistStore.selectedPlaylistId"
+    :set-sort-list="setSortList"
+    @switch-scope="switchScope"
+    @open-create="openCreatePlaylist"
+    @close-create="closeCreatePlaylist"
+    @create="create"
+    @update:new-name="newName = $event"
+    @open-virtual-liked="openVirtualLiked"
+    @select="select"
+    @move-by="moveBy"
+  />
 
-      <button
-        v-if="!(scope === 'personal' && user.isGuest)"
-        type="button"
-        class="qp-pill-btn qp-pill-btn--accent"
-        :disabled="busy"
-        @click="openCreatePlaylist"
-      >
-        <Plus :size="15" :stroke-width="1.75" aria-hidden="true" />
-        <span>{{ t('rooms.create') }}</span>
-      </button>
-    </div>
-
-    <Transition name="qp-slide">
-      <form
-        v-if="showCreateForm && !(scope === 'personal' && user.isGuest)"
-        class="qp-create-row"
-        @submit.prevent="create"
-      >
-        <input
-          ref="createInput"
-          v-model.trim="newName"
-          maxlength="64"
-          class="qp-input"
-          :aria-label="t('roomPlaylists.newPlaceholder')"
-          :placeholder="t('roomPlaylists.newPlaceholder')"
-          :disabled="busy"
-          @keydown.esc.prevent="closeCreatePlaylist"
-        />
-        <button type="submit" class="qp-primary-btn qp-primary-btn--sm" :disabled="busy || !newName">
-          {{ t('rooms.create') }}
-        </button>
-      </form>
-    </Transition>
-
-    <div
-      :ref="viewMode === 'index' ? setSortList : undefined"
-      class="qp-scroll qp-pl-list"
-      :aria-busy="playlistStore.loading"
-    >
-      <!-- Pinned Liked Songs entry inside Personal scope -->
-      <div v-if="showVirtualLikedEntry" class="qp-pl-row-wrap" data-no-drag>
-        <button
-          type="button"
-          class="qp-pl-row"
-          :class="{ 'is-selected': viewingVirtualLiked }"
-          :disabled="busy"
-          @click="openVirtualLiked"
-        >
-          <span class="qp-cover qp-cover--40 qp-cover--liked" aria-hidden="true">
-            <Heart :size="18" :stroke-width="1.75" fill="currentColor" aria-hidden="true" />
-          </span>
-
-          <span class="qp-pl-meta">
-            <span class="qp-pl-name">{{ t('queue.liked') }}</span>
-            <span class="qp-pl-sub">
-              {{ liked.likedSongs.length }} {{ t('queue.tracks') }}
-            </span>
-          </span>
-
-          <ChevronRight class="qp-chevron" :size="18" :stroke-width="1.75" aria-hidden="true" />
-        </button>
-      </div>
-
-      <template v-if="scope === 'personal' && user.isGuest">
-        <div class="qp-guest-note">
-          <Lock :size="15" :stroke-width="1.75" aria-hidden="true" />
-          <span>{{ t('roomPlaylists.personalUnavailable') }}</span>
-        </div>
-      </template>
-
-      <template v-else>
-      <div
-        v-for="playlist in playlistStore.playlists"
-        :key="playlist.id"
-        class="qp-pl-row-wrap"
-        :class="{ 'is-draggable': canSort && !playlist.systemKey }"
-        :data-reorder-id="canSort && !playlist.systemKey ? playlist.id : undefined"
-        @keydown.up.prevent="canSort && !playlist.systemKey && moveBy(playlist.id, -1)"
-        @keydown.down.prevent="canSort && !playlist.systemKey && moveBy(playlist.id, 1)"
-      >
-        <button
-          type="button"
-          class="qp-pl-row"
-          :class="{ 'is-selected': !viewingVirtualLiked && playlistStore.selectedPlaylistId === playlist.id }"
-          :disabled="busy"
-          @click="select(playlist.id)"
-        >
-          <CoverImage
-            v-if="playlist.coverUrl"
-            :src="playlist.coverUrl"
-            alt=""
-            class="qp-cover qp-cover--40"
-          />
-          <span
-            v-else
-            class="qp-cover qp-cover--40"
-            :class="playlist.systemKey === 'liked-songs' ? 'qp-cover--liked' : 'qp-cover--placeholder'"
-            aria-hidden="true"
-          >
-            <Heart v-if="playlist.systemKey === 'liked-songs'" :size="18" :stroke-width="1.75" fill="currentColor" aria-hidden="true" />
-            <Disc3 v-else :size="18" :stroke-width="1.75" aria-hidden="true" />
-          </span>
-
-          <span class="qp-pl-meta">
-            <span class="qp-pl-name">{{ playlist.name }}</span>
-            <span class="qp-pl-sub">
-              <template v-if="playlist.systemKey">
-                <span class="qp-sys-tag">{{ t('roomPlaylists.systemTag') }}</span> &middot;
-              </template>
-              {{ playlist.trackCount }} {{ t('queue.tracks') }}
-            </span>
-          </span>
-
-          <ChevronRight class="qp-chevron" :size="18" :stroke-width="1.75" aria-hidden="true" />
-        </button>
-      </div>
-
-      <div
-        v-if="playlistStore.loading && !playlistStore.playlists.length"
-        class="qp-skeleton-list"
-        aria-busy="true"
-        :aria-label="t('roomPlaylists.loading')"
-      >
-        <div v-for="i in 4" :key="i" class="qp-skeleton-row qp-skeleton-row--pl">
-          <div class="qp-skeleton-box qp-cover--40 animate-shimmer"></div>
-          <div class="qp-skeleton-lines">
-            <div class="qp-skeleton-bar animate-shimmer" :style="{ width: `${52 + (i * 11) % 30}%` }"></div>
-            <div class="qp-skeleton-bar qp-skeleton-bar--sub animate-shimmer" :style="{ width: `${28 + (i * 7) % 18}%` }"></div>
-          </div>
-        </div>
-      </div>
-
-      <div v-else-if="!playlistStore.loading && !playlistStore.playlists.length && !showVirtualLikedEntry" class="qp-empty">
-        <span class="qp-empty-icon" aria-hidden="true">
-          <ListMusic :size="22" :stroke-width="1.75" aria-hidden="true" />
-        </span>
-        <div class="qp-empty-desc">{{ t('roomPlaylists.empty') }}</div>
-      </div>
-      </template>
-    </div>
-  </div>
-
-  <!-- Virtual Liked Songs Detail View (inside Personal) -->
-  <div v-else-if="viewingVirtualLiked" key="pl-liked-detail" class="qp-pane">
-    <header class="qp-detail-header">
-      <button
-        type="button"
-        class="qp-icon-btn"
-        :aria-label="t('common.back')"
-        :title="t('common.back')"
-        @click="goBack"
-      >
-        <ChevronLeft :size="17" :stroke-width="1.75" aria-hidden="true" />
-      </button>
-
-      <div class="qp-detail-cover-wrap">
-        <span class="qp-cover qp-cover--44 qp-cover--liked" aria-hidden="true">
-          <Heart :size="18" :stroke-width="1.75" fill="currentColor" aria-hidden="true" />
-        </span>
-      </div>
-
-      <div class="qp-detail-title-wrap">
-        <span class="qp-detail-name">{{ t('queue.liked') }}</span>
-      </div>
-
-      <div class="qp-detail-actions">
-        <button
-          v-if="liked.likedSongs.length && hasRoom"
-          type="button"
-          class="qp-primary-btn qp-primary-btn--sm"
-          :aria-label="t('roomPlaylists.playAll')"
-          :title="t('roomPlaylists.playAll')"
-          :disabled="busy || !commands.canOperate"
-          @click="queueAllLiked"
-        >
-          <Play :size="15" :stroke-width="1.75" fill="currentColor" aria-hidden="true" />
-          <span class="qp-play-all-label">{{ t('roomPlaylists.playAll') }}</span>
-        </button>
-      </div>
-    </header>
-
-    <div ref="likedListRef" class="qp-scroll qp-detail-tracks">
-      <div v-if="liked.likedSongs.length === 0" class="qp-empty">
-        <span class="qp-empty-icon" aria-hidden="true">
-          <Heart :size="22" :stroke-width="1.75" aria-hidden="true" />
-        </span>
-        <div class="qp-empty-title">{{ t('queue.noLiked') }}</div>
-        <div class="qp-empty-desc">{{ t('queue.likedDesc') }}</div>
-      </div>
-
-      <div
-        v-for="(song, index) in liked.likedSongs"
-        v-else
-        :key="song.key"
-        class="qp-track-entry"
-        :class="{ 'is-editing': editingTrackId === song.key }"
-      >
-        <div
-          class="qp-pl-track-row is-clickable"
-          @click="onLikedSongRowClick(song)"
-        >
-          <span class="qp-track-index">{{ index + 1 }}</span>
-
-          <CoverImage
-            v-if="song.coverUrl"
-            :src="song.coverUrl"
-            alt=""
-            class="qp-cover qp-cover--36"
-          />
-          <span v-else class="qp-cover qp-cover--36 qp-cover--placeholder" aria-hidden="true">
-            <Music :size="16" :stroke-width="1.75" aria-hidden="true" />
-          </span>
-
-          <div class="qp-track-meta">
-            <p class="qp-track-title">{{ song.name }}</p>
-            <p class="qp-track-artist">{{ formatArtists(song.artists) }}</p>
-          </div>
-
-          <div class="qp-track-actions" data-no-drag @click.stop>
-            <button
-              v-if="hasRoom"
-              type="button"
-              class="qp-icon-btn qp-icon-btn--sm qp-icon-btn--accent"
-              :aria-label="t('roomPlaylists.addToQueue')"
-              :title="t('roomPlaylists.addToQueue')"
-              :disabled="busy || !commands.canOperate"
-              @click="commands.enqueue(song.platform, song.id)"
-            >
-              <Plus :size="15" :stroke-width="1.75" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              class="qp-icon-btn qp-icon-btn--sm qp-icon-btn--danger"
-              :aria-label="t('queue.remove')"
-              :title="t('queue.remove')"
-              @click="liked.removeAndSync(song.key)"
-            >
-              <HeartMinus :size="15" :stroke-width="1.75" aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-
-        <!-- Commentary Display -->
-        <p
-          v-if="song.notes && editingTrackId !== song.key"
-          class="qp-commentary-display is-clickable"
-          @click="editLikedNotes(song)"
-        >
-          {{ song.notes }}
-        </p>
-
-        <!-- Inline Commentary Textarea -->
-        <Transition name="qp-slide">
-          <div v-if="editingTrackId === song.key" class="qp-commentary-wrap">
-            <textarea
-              v-model="trackNotes"
-              rows="2"
-              maxlength="1000"
-              data-playlist-note
-              class="qp-commentary-textarea"
-              :aria-label="t('roomPlaylists.editNotes')"
-              :placeholder="t('roomPlaylists.editNotes')"
-              @keydown.enter.exact.prevent="saveLikedNotes(song)"
-              @keydown.esc.prevent="cancelNotes"
-              @blur="cancelNotes"
-            ></textarea>
-          </div>
-        </Transition>
-      </div>
-    </div>
-
-    <footer class="qp-bottom-bar">
-      <span class="qp-bottom-meta">{{ liked.likedSongs.length }} {{ t('queue.tracks') }}</span>
-      <button
-        type="button"
-        class="qp-bar-btn"
-        :disabled="liked.likedSongs.length === 0"
-        @click="exportLikedSongs"
-      >
-        {{ t('common.export') }}
-      </button>
-    </footer>
-  </div>
+  <PlaylistVirtualLikedView
+    v-else-if="viewingVirtualLiked"
+    key="pl-liked-detail"
+    :busy="busy"
+    :has-room="hasRoom"
+    @back="goBack"
+    @save-notes="saveLikedSongNotes"
+  />
 
   <!-- Detail View -->
   <div v-else-if="playlistStore.selectedPlaylist" key="pl-detail" class="qp-pane">
@@ -609,13 +342,9 @@ import { useI18n } from 'vue-i18n'
 import {
   Camera,
   ChevronLeft,
-  ChevronRight,
   Disc3,
   Download,
-  Heart,
   HeartMinus,
-  ListMusic,
-  Lock,
   Minus,
   Music,
   Play,
@@ -624,8 +353,7 @@ import {
 import { useQuery } from '@tanstack/vue-query'
 import { musicApi } from '../../../api/music'
 import type { PlaylistTrack } from '../../../contracts/generated/models'
-import { useLikedSongsStore, type LikedSong } from '../../../domains/playback/likedSongs'
-import { createLikedSongsFilename, createLikedSongsText } from '../../../utils/likedSongs'
+import { useLikedSongsStore } from '../../../domains/playback/likedSongs'
 import { useRoomCommandStore } from '../../../domains/realtime/roomCommandStore'
 import { bindPlaylistSort } from '../../../domains/playlists/playlistSort'
 import {
@@ -641,6 +369,9 @@ import { useRoomPlaylistsStore } from '../../../stores/roomPlaylists'
 import { useUserStore } from '../../../stores/user'
 import { useUserPlaylistsStore } from '../../../stores/userPlaylists'
 import CoverImage from '../../CoverImage.vue'
+import PlaylistIndexView from './PlaylistIndexView.vue'
+import PlaylistVirtualLikedView from './PlaylistVirtualLikedView.vue'
+import './playlists-tab.css'
 
 const props = defineProps<{
   scope: PlaylistScope['type']
@@ -660,7 +391,6 @@ const roomPlaylists = useRoomPlaylistsStore()
 const personalPlaylists = useUserPlaylistsStore()
 const { t } = useI18n()
 
-const scopes = ['room', 'personal'] as const
 const exportFormats = ['txt', 'csv', 'json'] as const
 const scope = computed(() => props.scope)
 const viewMode = ref<'index' | 'detail'>('index')
@@ -718,10 +448,9 @@ const renameValue = ref('')
 const editingTrackId = ref<string | null>(null)
 const trackNotes = ref('')
 const sortList = ref<HTMLElement | null>(null)
-const likedListRef = ref<HTMLElement | null>(null)
 const coverInput = ref<HTMLInputElement | null>(null)
 const renameInput = ref<HTMLInputElement | null>(null)
-const createInput = ref<HTMLInputElement | null>(null)
+const indexViewRef = ref<InstanceType<typeof PlaylistIndexView> | null>(null)
 const importInput = ref<HTMLInputElement | null>(null)
 
 watch([sortList, canSort, busy, viewMode], ([list, enabled, pending], _, onCleanup) => {
@@ -763,29 +492,9 @@ function openVirtualLiked() {
   editor.value = null
 }
 
-function queueAllLiked() {
-  if (!hasRoom.value || !commands.canOperate || !liked.likedSongs.length) return
-  for (const song of liked.likedSongs) {
-    commands.enqueue(song.platform, song.id)
-  }
+function saveLikedSongNotes(songKey: string, notes: string) {
+  void run(() => liked.updateTrackNotes(songKey, notes))
 }
-
-function exportLikedSongs() {
-  if (!liked.likedSongs.length) return
-  const blob = new Blob([createLikedSongsText(liked.likedSongs)], { type: 'text/plain;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = createLikedSongsFilename()
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
-  URL.revokeObjectURL(url)
-}
-
-const formatArtists = (artists?: string[] | null) => (
-  Array.isArray(artists) && artists.length ? artists.join(' / ') : t('common.unknownArtist')
-)
 
 async function toggleImportBar() {
   showImportBar.value = !showImportBar.value
@@ -807,7 +516,7 @@ async function openCreatePlaylist() {
   if (viewMode.value === 'detail') goBack()
   showCreateForm.value = true
   await nextTick()
-  createInput.value?.focus()
+  indexViewRef.value?.focusCreateInput()
 }
 
 function closeCreatePlaylist() {
@@ -904,30 +613,6 @@ function onTrackRowClick(track: PlaylistTrack) {
   void editNotes(track)
 }
 
-function onLikedSongRowClick(song: LikedSong) {
-  if (editingTrackId.value === song.key) {
-    cancelNotes()
-    return
-  }
-  void editLikedNotes(song)
-}
-
-async function editLikedNotes(song: LikedSong) {
-  if (editingTrackId.value === song.key) return
-  trackNotes.value = song.notes ?? ''
-  editingTrackId.value = song.key
-  await nextTick()
-  likedListRef.value?.querySelector<HTMLTextAreaElement>('[data-playlist-note]')?.focus()
-}
-
-function saveLikedNotes(song: LikedSong) {
-  if (editingTrackId.value !== song.key || busy.value) return
-  const notes = trackNotes.value
-  editingTrackId.value = null
-  if (notes.trim() === (song.notes ?? '').trim()) return
-  void run(() => liked.updateTrackNotes(song.key, notes))
-}
-
 async function editNotes(track: PlaylistTrack) {
   if (editingTrackId.value === track.id) return
   trackNotes.value = track.notes ?? ''
@@ -1018,519 +703,3 @@ defineExpose({
   openCreatePlaylist,
 })
 </script>
-
-<style scoped>
-/* ============================================================
-   PLAYLISTS INDEX VIEW (36px scope bar + flat rows)
-   ============================================================ */
-.qp-scope-bar {
-  height: 40px;
-  padding: 0 12px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-sm);
-  border-bottom: 1px solid var(--border-subtle);
-  background: var(--surface-1);
-  flex-shrink: 0;
-}
-
-.qp-capsule-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 2px;
-  border-radius: var(--radius-full);
-  background: var(--surface-control);
-  border: 1px solid var(--border-subtle);
-}
-
-.qp-capsule-btn {
-  height: 24px;
-  padding: 0 11px;
-  border-radius: var(--radius-full);
-  font-size: 11.5px;
-  font-weight: 500;
-  color: var(--text-tertiary);
-  transition: background var(--motion-exit) var(--motion-ease-standard),
-    color var(--motion-exit) var(--motion-ease-standard),
-    transform var(--motion-press) var(--motion-ease-standard);
-}
-
-.qp-capsule-btn:hover:not(:disabled) {
-  color: var(--text-primary);
-}
-
-.qp-capsule-btn.is-active {
-  background: var(--accent-muted);
-  color: var(--accent);
-  font-weight: 600;
-}
-
-.qp-create-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: var(--spacing-sm) 10px;
-  border-bottom: 1px solid var(--border-subtle);
-  background: var(--surface-2);
-  flex-shrink: 0;
-}
-
-.qp-pl-list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.qp-pl-row-wrap {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.qp-pl-row {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 7px var(--spacing-sm);
-  border-radius: var(--radius-md);
-  border: 1px solid transparent;
-  text-align: left;
-  transition: background var(--motion-exit) var(--motion-ease-out),
-    border-color var(--motion-exit) var(--motion-ease-out);
-}
-
-.qp-pl-row:hover:not(:disabled),
-.qp-pl-row.is-selected {
-  background: var(--surface-2);
-  border-color: var(--border-subtle);
-}
-
-.qp-pl-meta {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.qp-pl-name {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.qp-pl-sub {
-  font-size: 11.5px;
-  color: var(--text-tertiary);
-}
-
-.qp-sys-tag {
-  color: var(--accent);
-  font-weight: 500;
-}
-
-.qp-chevron {
-  color: var(--text-tertiary);
-  flex-shrink: 0;
-  transition: transform var(--motion-exit) var(--motion-ease-standard),
-    color var(--motion-exit) var(--motion-ease-standard);
-}
-
-.qp-pl-row:hover:not(:disabled) .qp-chevron {
-  transform: translateX(2px);
-  color: var(--text-secondary);
-}
-
-.qp-pl-row-wrap.is-draggable .qp-pl-row,
-.qp-track-entry.is-draggable .qp-pl-track-row {
-  cursor: grab;
-}
-
-.qp-pl-row-wrap.is-draggable .qp-pl-row:active,
-.qp-track-entry.is-draggable .qp-pl-track-row:active {
-  cursor: grabbing;
-}
-
-.qp-cover--liked {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--accent-subtle);
-  border: 1px solid var(--border-accent);
-  color: var(--accent);
-}
-
-.qp-guest-note {
-  margin-top: 8px;
-  padding: 10px 12px;
-  border-radius: var(--radius-md);
-  background: var(--surface-control);
-  border: 1px solid var(--border-subtle);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  color: var(--text-tertiary);
-}
-
-/* ============================================================
-   COVERS
-   ============================================================ */
-.qp-cover {
-  flex-shrink: 0;
-  object-fit: cover;
-  border-radius: var(--radius-sm);
-}
-
-.qp-cover--36 { width: 36px; height: 36px; }
-.qp-cover--40 { width: 40px; height: 40px; border-radius: var(--radius-md); }
-.qp-cover--44 { width: 44px; height: 44px; border-radius: var(--radius-md); }
-
-.qp-cover--placeholder {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--surface-3);
-  border: 1px solid var(--border-subtle);
-  color: var(--accent);
-}
-
-/* ============================================================
-   PLAYLIST DETAIL VIEW (44px header + import bar + commentary)
-   ============================================================ */
-.qp-detail-header {
-  min-height: 44px;
-  padding: 6px 10px 6px 6px;
-  border-bottom: 1px solid var(--border-subtle);
-  background: var(--surface-1);
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-sm);
-  flex-shrink: 0;
-}
-
-.qp-detail-cover-wrap {
-  position: relative;
-  width: 44px;
-  height: 44px;
-  flex-shrink: 0;
-}
-
-.qp-cover-cam {
-  position: absolute;
-  inset: 0;
-  border-radius: var(--radius-md);
-  background: var(--surface-scrim);
-  color: var(--text-primary);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  opacity: 0;
-  transition: opacity var(--motion-exit) var(--motion-ease-out);
-}
-
-.qp-detail-cover-wrap:hover .qp-cover-cam,
-.qp-detail-cover-wrap:focus-within .qp-cover-cam {
-  opacity: 1;
-}
-
-.qp-detail-title-wrap {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-}
-
-.qp-detail-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-xs);
-  flex-shrink: 0;
-}
-
-.qp-detail-name-btn {
-  max-width: 100%;
-  text-align: left;
-  padding: 2px 4px;
-  margin-left: -4px;
-  border-radius: var(--radius-xs);
-  transition: background var(--motion-exit) var(--motion-ease-out);
-}
-
-.qp-detail-name-btn:hover {
-  background: var(--surface-control);
-}
-
-.qp-detail-name {
-  display: block;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.qp-inline-title-input {
-  width: 100%;
-  height: 28px;
-  padding: 0 var(--spacing-sm);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  border: 1px solid var(--border-accent);
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.qp-import-bar {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  border-bottom: 1px solid var(--border-subtle);
-  background: var(--surface-2);
-  flex-shrink: 0;
-}
-
-.qp-input,
-.qp-select {
-  height: 26px;
-  padding: 0 var(--spacing-sm);
-  border-radius: var(--radius-sm);
-  background: var(--surface-1);
-  border: 1px solid var(--border-subtle);
-  font-size: 11.5px;
-  color: var(--text-primary);
-}
-
-.qp-input::placeholder {
-  color: var(--text-tertiary);
-}
-
-.qp-input:focus,
-.qp-select:focus {
-  border-color: var(--border-accent);
-}
-
-.qp-import-select {
-  flex: 0 0 auto;
-  max-width: 104px;
-}
-
-.qp-import-input {
-  flex: 1;
-  min-width: 0;
-}
-
-.qp-export-select {
-  width: 62px;
-  padding: 0 6px;
-  background: var(--surface-1);
-}
-
-/* Playlist Track Rows + Commentary */
-.qp-detail-tracks {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.qp-track-entry {
-  border-radius: var(--radius-md);
-  border: 1px solid transparent;
-  transition: background var(--motion-exit) var(--motion-ease-out),
-    border-color var(--motion-exit) var(--motion-ease-out);
-}
-
-.qp-track-entry:hover,
-.qp-track-entry.is-editing {
-  background: var(--surface-2);
-  border-color: var(--border-subtle);
-}
-
-.qp-pl-track-row {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-sm);
-  padding: 6px var(--spacing-sm);
-  position: relative;
-}
-
-.qp-pl-track-row.is-clickable {
-  cursor: pointer;
-}
-
-.qp-track-index {
-  width: 18px;
-  font-size: 11px;
-  color: var(--text-tertiary);
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-  flex-shrink: 0;
-}
-
-.qp-track-meta {
-  flex: 1;
-  min-width: 0;
-}
-
-.qp-track-title {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.qp-track-artist {
-  font-size: 11.5px;
-  color: var(--text-tertiary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.qp-track-actions {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  opacity: 0;
-  pointer-events: none;
-  flex-shrink: 0;
-  transition: opacity var(--motion-exit) var(--motion-ease-out);
-}
-
-.qp-track-entry:hover .qp-track-actions,
-.qp-track-entry:focus-within .qp-track-actions,
-.qp-track-entry.is-editing .qp-track-actions {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.qp-commentary-display {
-  margin: 0 var(--spacing-sm) var(--spacing-sm) 34px;
-  padding: 5px var(--spacing-sm);
-  border-left: 2px solid var(--border-accent);
-  background: var(--accent-subtle);
-  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-  font-size: 11.5px;
-  line-height: 1.45;
-  color: var(--text-secondary);
-  word-break: break-word;
-}
-
-.qp-commentary-display.is-clickable {
-  cursor: pointer;
-}
-
-.qp-commentary-display.is-clickable:hover {
-  background: var(--accent-muted);
-}
-
-.qp-commentary-wrap {
-  margin: 0 var(--spacing-sm) var(--spacing-sm) 34px;
-}
-
-.qp-commentary-textarea {
-  width: 100%;
-  min-height: 48px;
-  padding: 6px var(--spacing-sm);
-  border-radius: var(--radius-sm);
-  background: var(--surface-1);
-  border: 1px solid var(--border-accent);
-  color: var(--text-primary);
-  font-size: 12px;
-  line-height: 1.45;
-  resize: vertical;
-  display: block;
-}
-
-.qp-commentary-textarea::placeholder {
-  color: var(--text-tertiary);
-}
-
-.qp-delete-confirm {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-sm);
-}
-
-.qp-delete-text {
-  font-size: 11.5px;
-  color: var(--error);
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Skeleton Loading Rows */
-.qp-skeleton-list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 2px 0;
-}
-
-.qp-skeleton-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 8px;
-  border-radius: var(--radius-md);
-}
-
-.qp-skeleton-row--track {
-  padding: 5px 8px;
-}
-
-.qp-skeleton-box {
-  flex-shrink: 0;
-  border-radius: var(--radius-sm);
-}
-
-.qp-skeleton-lines {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.qp-skeleton-bar {
-  height: 11px;
-  border-radius: var(--radius-xs);
-}
-
-.qp-skeleton-bar--sub {
-  height: 9px;
-  opacity: 0.72;
-}
-
-.qp-skeleton-bar--idx {
-  width: 14px;
-  height: 10px;
-  flex-shrink: 0;
-}
-
-@container (max-width: 315px) {
-  .qp-play-all-label {
-    display: none;
-  }
-
-  .qp-import-select {
-    max-width: 84px;
-  }
-}
-</style>
