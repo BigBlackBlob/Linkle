@@ -20,7 +20,7 @@ docker compose -f docker-compose.yml -f docker-compose.navidrome.yml --env-file 
 `music-party` uses `MUSIC_PARTY_IMAGE` from `docker-compose.yml`. Keep the default for GHCR, or set it to the Aliyun ACR image before running the same commands:
 
 ```bash
-MUSIC_PARTY_IMAGE=registry.example.com/nrt-base/nrt-music-party@sha256:<digest> docker compose -f docker-compose.yml -f docker-compose.navidrome.yml --env-file .env.navidrome up -d
+MUSIC_PARTY_IMAGE=<your-acr-registry>/<namespace>/linkle@sha256:<digest> docker compose -f docker-compose.yml -f docker-compose.navidrome.yml --env-file .env.navidrome up -d
 ```
 
 ## Permissions

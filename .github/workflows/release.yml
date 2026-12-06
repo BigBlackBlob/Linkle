@@ -20,8 +20,8 @@ permissions:
 env:
   GHCR_IMAGE: ghcr.io/bigblackblob/musicparty
   LEGACY_GHCR_IMAGE: ghcr.io/bigblackblob/musicparty-go
-  ACR_REGISTRY: registry.example.com
-  ACR_IMAGE: registry.example.com/nrt-base/nrt-music-party
+  ACR_REGISTRY: ${{ vars.ACR_REGISTRY }}
+  ACR_IMAGE: ${{ vars.ACR_IMAGE }}
   LEGACY_GHCR_ALIAS_ENABLED: 'true'
 
 jobs:
@@ -38,6 +38,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - uses: docker/login-action@v3
+        if: env.ACR_REGISTRY != '' && env.ACR_IMAGE != ''
         with:
           registry: ${{ env.ACR_REGISTRY }}
           username: ${{ secrets.ALIYUN_ACR_USERNAME }}
@@ -79,13 +80,15 @@ jobs:
           set -euo pipefail
           sha_tag="sha-${SOURCE_SHA}"
           ghcr_ref="${GHCR_IMAGE}:${sha_tag}"
-          acr_ref="${ACR_IMAGE}:${sha_tag}"
           ghcr_digest=$(docker buildx imagetools inspect "$ghcr_ref" | awk '/^Digest:/ {print $2; exit}')
-          acr_digest=$(docker buildx imagetools inspect "$acr_ref" | awk '/^Digest:/ {print $2; exit}')
           test -n "$ghcr_digest"
-          test "$ghcr_digest" = "$acr_digest"
           docker buildx imagetools inspect "$ghcr_ref" --format '{{json .Image.Config.Labels}}' | grep -F "$SOURCE_SHA"
-          docker buildx imagetools inspect "$acr_ref" --format '{{json .Image.Config.Labels}}' | grep -F "$SOURCE_SHA"
+          if [[ -n "${ACR_REGISTRY:-}" && -n "${ACR_IMAGE:-}" ]]; then
+            acr_ref="${ACR_IMAGE}:${sha_tag}"
+            acr_digest=$(docker buildx imagetools inspect "$acr_ref" | awk '/^Digest:/ {print $2; exit}')
+            test "$ghcr_digest" = "$acr_digest"
+            docker buildx imagetools inspect "$acr_ref" --format '{{json .Image.Config.Labels}}' | grep -F "$SOURCE_SHA"
+          fi
           echo "SOURCE_DIGEST=$ghcr_digest" >> "$GITHUB_ENV"
       - name: Copy verified image to release tags
         shell: bash
@@ -108,7 +111,9 @@ jobs:
           fi
           for tag in "${tags[@]}"; do
             docker buildx imagetools create --tag "${GHCR_IMAGE}:${tag}" "${GHCR_IMAGE}:${source_tag}"
-            docker buildx imagetools create --tag "${ACR_IMAGE}:${tag}" "${ACR_IMAGE}:${source_tag}"
+            if [[ -n "${ACR_REGISTRY:-}" && -n "${ACR_IMAGE:-}" ]]; then
+              docker buildx imagetools create --tag "${ACR_IMAGE}:${tag}" "${ACR_IMAGE}:${source_tag}"
+            fi
             if [[ "$LEGACY_GHCR_ALIAS_ENABLED" == "true" ]]; then
               docker buildx imagetools create --tag "${LEGACY_GHCR_IMAGE}:${tag}" "${GHCR_IMAGE}:${source_tag}"
             fi
@@ -129,8 +134,10 @@ jobs:
             echo "Source commit: \`$SOURCE_SHA\`"
             echo
             echo "GHCR: \`${GHCR_IMAGE}@${SOURCE_DIGEST}\`"
-            echo
-            echo "Aliyun ACR: \`${ACR_IMAGE}@${SOURCE_DIGEST}\`"
+            if [[ -n "${ACR_REGISTRY:-}" && -n "${ACR_IMAGE:-}" ]]; then
+              echo
+              echo "Aliyun ACR: \`${ACR_IMAGE}@${SOURCE_DIGEST}\`"
+            fi
           } >> "$RUNNER_TEMP/release-body.md"
           prerelease_args=()
           if [[ "$PRERELEASE" == "true" ]]; then prerelease_args+=(--prerelease); fi
@@ -148,5 +155,7 @@ jobs:
             echo "release=${RELEASE_TAG}"
             echo "source_sha=${SOURCE_SHA}"
             echo "GHCR_IMAGE=${GHCR_IMAGE}@${SOURCE_DIGEST}"
-            echo "ACR_IMAGE=${ACR_IMAGE}@${SOURCE_DIGEST}"
+            if [[ -n "${ACR_REGISTRY:-}" && -n "${ACR_IMAGE:-}" ]]; then
+              echo "ACR_IMAGE=${ACR_IMAGE}@${SOURCE_DIGEST}"
+            fi
           } >> "$GITHUB_STEP_SUMMARY"

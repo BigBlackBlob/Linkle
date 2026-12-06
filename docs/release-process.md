@@ -9,8 +9,9 @@ The same verified image is published as:
 ```text
 ghcr.io/bigblackblob/musicparty:sha-<40-character commit SHA>
 ghcr.io/bigblackblob/musicparty:nrt-base
-registry.example.com/nrt-base/nrt-music-party:sha-<40-character commit SHA>
-registry.example.com/nrt-base/nrt-music-party:nrt-base
+# Optional mirror when repository variables ACR_REGISTRY and ACR_IMAGE are configured:
+<ACR_IMAGE>:sha-<40-character commit SHA>
+<ACR_IMAGE>:nrt-base
 ```
 
 Until `v1.1.0`, the workflow also updates the `ghcr.io/bigblackblob/musicparty-go` compatibility alias. A PR builds and scans but never logs in or pushes.

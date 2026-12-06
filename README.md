@@ -76,10 +76,10 @@ BOOTSTRAP_ADMIN_USERNAME=admin
 BOOTSTRAP_ADMIN_PASSWORD=replace-with-a-strong-password
 ```
 
-生产环境请使用 GitHub Actions 摘要中的不可变 `@sha256:` digest；`nrt-base` 滚动标签仅适合临时验证。如果服务器访问 GHCR 不稳定，可使用同一次构建发布至阿里云 ACR 的镜像：
+生产环境请使用 GitHub Actions 摘要中的不可变 `@sha256:` digest；`nrt-base` 滚动标签仅适合临时验证。如果服务器访问 GHCR 不稳定，也可以配置自己的阿里云 ACR 镜像仓库并使用同一构建的不可变 digest：
 
 ```dotenv
-MUSIC_PARTY_IMAGE=registry.example.com/nrt-base/nrt-music-party@sha256:<immutable-digest>
+MUSIC_PARTY_IMAGE=<your-acr-registry>/<namespace>/linkle@sha256:<immutable-digest>
 ```
 
 #### 2. 检查数据目录权限
@@ -278,10 +278,10 @@ BOOTSTRAP_ADMIN_USERNAME=admin
 BOOTSTRAP_ADMIN_PASSWORD=replace-with-a-strong-password
 ```
 
-Production deployments must pin an immutable `@sha256:` digest from the GitHub Actions summary (`nrt-base` is a moving tag for temporary testing only). If GHCR is unreliable from your host, use the identical image published to Alibaba Cloud ACR:
+Production deployments must pin an immutable `@sha256:` digest from the GitHub Actions summary (`nrt-base` is a moving tag for temporary testing only). If GHCR is unreliable from your host, you can also mirror the same build to your own Alibaba Cloud ACR registry using its immutable digest:
 
 ```dotenv
-MUSIC_PARTY_IMAGE=registry.example.com/nrt-base/nrt-music-party@sha256:<immutable-digest>
+MUSIC_PARTY_IMAGE=<your-acr-registry>/<namespace>/linkle@sha256:<immutable-digest>
 ```
 
 #### 2. Verify bind-mount permissions
