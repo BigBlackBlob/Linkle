@@ -6,6 +6,7 @@
         :alt="alt"
         :loading="loading"
         :decoding="decoding"
+        referrerpolicy="no-referrer"
         class="h-full w-full object-cover transition-opacity duration-300"
         @error="hasError = true"
     />

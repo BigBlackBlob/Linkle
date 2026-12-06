@@ -52,7 +52,7 @@
       <footer class="ambl-dock">
         <div class="ambl-track">
           <div class="ambl-track__cover" aria-hidden="true">
-            <img v-if="coverUrl" :src="coverUrl" alt="" draggable="false" class="ambl-track__cover-img" />
+            <img v-if="coverUrl" :src="coverUrl" alt="" draggable="false" referrerpolicy="no-referrer" class="ambl-track__cover-img" />
             <div v-else class="ambl-track__cover-fallback ambient-canvas" />
           </div>
           <div class="ambl-track__info">

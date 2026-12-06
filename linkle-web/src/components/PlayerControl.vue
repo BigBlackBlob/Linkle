@@ -2,7 +2,7 @@
   <div class="w-full h-full flex items-center justify-between px-6">
     <div class="flex items-center gap-4 w-1/3 min-w-0">
       <!-- Now Playing Mini -->
-      <img v-if="currentCover" :src="currentCover" class="w-12 h-12 rounded object-cover" />
+      <img v-if="currentCover" :src="currentCover" referrerpolicy="no-referrer" class="w-12 h-12 rounded object-cover" />
       <div v-if="player.nowPlaying" class="flex flex-col min-w-0 flex-1">
         <span class="text-sm font-bold truncate">{{ player.nowPlaying.music.name }}</span>
         <span class="text-xs text-text-tertiary truncate">{{ player.nowPlaying.music.artists.join(' / ') }}</span>

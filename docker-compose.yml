@@ -63,15 +63,15 @@ services:
       - NETEASE_COOKIE=""            # 网易云 Cookie
       - NETEASE_QUALITY=exhigh       # 网易云音质 (standard, higher, exhigh, lossless, hires)
       # [可选] YouTube 搜索/点歌；需要 YouTube Data API Key，镜像内默认提供 yt-dlp
-      - YOUTUBE_ENABLED=true
-      - YOUTUBE_API_KEY=
+      - YOUTUBE_ENABLED=${YOUTUBE_ENABLED:-true}
+      - YOUTUBE_API_KEY=${YOUTUBE_API_KEY:-}
       - YTDLP_PATH=yt-dlp
       - YOUTUBE_SEARCH_LIMIT=20
       # [可选] SoundCloud 播放。只需公开的 client_id，不需要 OAuth token：
       # 音频由镜像内的 yt-dlp 取回，ffmpeg 合并成可拖动的单文件。
       # SoundCloud 只允许在当前会话内缓存音频，所以这里的缓存独立且会自动过期。
-      - SOUNDCLOUD_ENABLED=false
-      - SOUNDCLOUD_CLIENT_ID=
+      - SOUNDCLOUD_ENABLED=${SOUNDCLOUD_ENABLED:-false}
+      - SOUNDCLOUD_CLIENT_ID=${SOUNDCLOUD_CLIENT_ID:-}
       - SOUNDCLOUD_YTDLP_PATH=yt-dlp
       - SOUNDCLOUD_FFMPEG_PATH=ffmpeg
       - SOUNDCLOUD_CACHE_MAX_SIZE=256MB
