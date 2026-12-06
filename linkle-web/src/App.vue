@@ -148,6 +148,7 @@
     </Transition>
 
     <PrivateRoomAccessDialog
+      v-if="privateRoomDialogOpen"
       :open="privateRoomDialogOpen"
       :room="privateRoomDialogRoom"
       :loading="privateRoomDialogLoading"
@@ -174,13 +175,13 @@
     </MainLayout>
 
     <!-- 4. 全局弹窗 -->
-    <SearchModal v-if="!isMobileLayout" :isOpen="showSearch" @close="showSearch = false" />
+    <SearchModal v-if="!isMobileLayout && (showSearch || hasOpenedSearch)" :isOpen="showSearch" @close="showSearch = false" />
     <NamePromptModal />
   </div>
 </template>
 
 <script setup>
-import { computed, provide, ref, onMounted, onBeforeUnmount, watch } from 'vue';
+import { computed, defineAsyncComponent, provide, ref, onMounted, onBeforeUnmount, watch } from 'vue';
 import { usePhoneLayout } from './composables/useIsMobileLayout';
 import { useRoomRealtimeCoordinator } from './domains/realtime/roomRealtimeCoordinator';
 import { useRealtimeConnectionStore } from './domains/realtime/realtimeConnectionStore';
@@ -196,12 +197,13 @@ import MainLayout from './components/layout/MainLayout.vue';
 import LayoutRenderer from './layouts/LayoutRenderer.vue';
 import AudioEngine from './components/AudioEngine.vue';
 import AuthOverlay from './components/AuthOverlay.vue';
-import SearchModal from './components/SearchModal.vue';
 import NamePromptModal from './components/NamePromptModal.vue';
 import ToastNotification from './components/ToastNotification.vue';
-import PrivateRoomAccessDialog from './components/PrivateRoomAccessDialog.vue';
-import MobileLayout from './components/mobile/MobileLayout.vue';
-import MobilePreviewShell from './components/mobile/MobilePreviewShell.vue';
+
+const SearchModal = defineAsyncComponent(() => import('./components/SearchModal.vue'));
+const PrivateRoomAccessDialog = defineAsyncComponent(() => import('./components/PrivateRoomAccessDialog.vue'));
+const MobileLayout = defineAsyncComponent(() => import('./components/mobile/MobileLayout.vue'));
+const MobilePreviewShell = defineAsyncComponent(() => import('./components/mobile/MobilePreviewShell.vue'));
 
 const player = useRoomRealtimeCoordinator();
 const realtimeConnection = useRealtimeConnectionStore();
@@ -212,6 +214,10 @@ const hasStarted = ref(false);
 const pendingStart = ref(false);
 const pendingRoomCreate = ref(null);
 const showSearch = ref(false);
+const hasOpenedSearch = ref(false);
+watch(showSearch, (open) => {
+  if (open) hasOpenedSearch.value = true;
+});
 const newRoomName = ref('');
 const newRoomPrivate = ref(false);
 const newRoomPassword = ref('');

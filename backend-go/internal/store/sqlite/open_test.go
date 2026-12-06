@@ -16,6 +16,8 @@ func TestOpenEnablesCompatibilityPragmas(t *testing.T) {
 	for query, want := range map[string]string{
 		"PRAGMA foreign_keys": "1",
 		"PRAGMA journal_mode": "wal",
+		"PRAGMA temp_store":   "2",
+		"PRAGMA cache_size":   "-16000",
 	} {
 		var got string
 		if err := database.QueryRow(query).Scan(&got); err != nil {

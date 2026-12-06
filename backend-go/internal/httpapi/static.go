@@ -35,17 +35,33 @@ func (api *StaticAPI) serve(w http.ResponseWriter, r *http.Request) {
 	}
 	relative := strings.TrimPrefix(filepath.ToSlash(filepath.Clean(r.URL.Path)), "/")
 	path := filepath.Join(api.root, filepath.FromSlash(relative))
+	isFallback := false
 	if relative == "" {
 		path = filepath.Join(api.root, "index.html")
+		isFallback = true
 	}
 	if info, err := os.Stat(path); err != nil || info.IsDir() {
 		path = filepath.Join(api.root, "index.html")
+		isFallback = true
 	}
 	if _, err := os.Stat(path); err != nil {
 		writeError(w, http.StatusNotFound, "NOT_FOUND", "Not found")
 		return
 	}
+	setStaticCacheHeaders(w.Header(), relative, isFallback)
 	http.ServeFile(w, r, path)
+}
+
+func setStaticCacheHeaders(header http.Header, relative string, isFallback bool) {
+	if isFallback || relative == "index.html" {
+		header.Set("Cache-Control", "no-cache")
+		return
+	}
+	if strings.HasPrefix(relative, "assets/") {
+		header.Set("Cache-Control", "public, max-age=31536000, immutable")
+		return
+	}
+	header.Set("Cache-Control", "public, max-age=3600")
 }
 
 func reservedStaticPath(path string) bool {

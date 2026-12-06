@@ -34,6 +34,8 @@ func openDatabase(ctx context.Context, path string, busyTimeout time.Duration, m
 	pragmas := []string{
 		"foreign_keys(1)",
 		"busy_timeout(" + strconv.FormatInt(busyTimeout.Milliseconds(), 10) + ")",
+		"temp_store(MEMORY)",
+		"cache_size(-16000)",
 	}
 	query := url.Values{"_pragma": pragmas}
 	if readOnly {

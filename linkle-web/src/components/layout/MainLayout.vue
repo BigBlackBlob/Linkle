@@ -163,6 +163,7 @@
         <SettingsCenter v-if="isSettingsOpen" @close="isSettingsOpen = false" />
       </Transition>
       <PrivateRoomAccessDialog
+        v-if="privateRoomDialogOpen"
         :open="privateRoomDialogOpen"
         :room="privateRoomDialogRoom"
         :loading="privateRoomDialogLoading"
@@ -194,14 +195,15 @@
 
 
 <script setup lang="ts">
-import { computed, onMounted, onBeforeUnmount, ref } from 'vue';
+import { computed, defineAsyncComponent, onMounted, onBeforeUnmount, ref } from 'vue';
 import { useVideoViewStore } from '../../domains/playback/videoView';
 import { useI18n } from 'vue-i18n';
 import type { RoomSummary } from '../../contracts/generated/models';
-import SettingsCenter from '../SettingsCenter.vue';
 import StageBackground from '../ui/StageBackground.vue';
-import PrivateRoomAccessDialog from '../PrivateRoomAccessDialog.vue';
 import UserList from '../UserList.vue';
+
+const SettingsCenter = defineAsyncComponent(() => import('../SettingsCenter.vue'));
+const PrivateRoomAccessDialog = defineAsyncComponent(() => import('../PrivateRoomAccessDialog.vue'));
 import { useUserStore } from '../../stores/user';
 import { useUiStore } from '../../stores/ui';
 import { ROOM_SWITCH_PASSWORD_REQUIRED, useRoomRealtimeCoordinator } from '../../domains/realtime/roomRealtimeCoordinator';

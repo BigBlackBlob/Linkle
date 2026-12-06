@@ -166,13 +166,14 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useQuery } from '@tanstack/vue-query';
 import { musicApi } from '../api/music';
 import { queryKeys } from '../domains/queryKeys';
-import AdminSettingsPanel from './AdminSettingsPanel.vue';
 import PersonalInfoPanel from './PersonalInfoPanel.vue';
+
+const AdminSettingsPanel = defineAsyncComponent(() => import('./AdminSettingsPanel.vue'));
 import { useUiStore } from '../stores/ui';
 import { useUserStore } from '../stores/user';
 import { useRoomStore } from '../stores/room';
