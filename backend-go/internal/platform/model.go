@@ -109,19 +109,3 @@ type VideoStreamResolver interface {
 type StreamCacheable interface {
 	StreamCacheable() bool
 }
-
-type Unsupported struct{ Platform string }
-
-func (u Unsupported) Name() string                                            { return u.Platform }
-func (Unsupported) Available() bool                                           { return true }
-func (Unsupported) Search(context.Context, string, int, int) ([]Music, error) { return []Music{}, nil }
-func (Unsupported) UserPlaylists(context.Context, string) ([]Playlist, error) {
-	return []Playlist{}, nil
-}
-func (Unsupported) PlaylistSongs(context.Context, string, int, int) ([]Music, error) {
-	return []Music{}, nil
-}
-func (Unsupported) SearchAlbums(context.Context, string) ([]Album, error) { return []Album{}, nil }
-func (Unsupported) AlbumSongs(context.Context, string) ([]Music, error)   { return []Music{}, nil }
-func (Unsupported) SearchUsers(context.Context, string) ([]User, error)   { return []User{}, nil }
-func (Unsupported) Lyric(context.Context, string) (Lyric, error)          { return Lyric{}, nil }

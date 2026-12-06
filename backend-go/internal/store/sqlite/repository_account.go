@@ -39,12 +39,6 @@ func (repository *UserAccountRepository) ClaimAdminBootstrap(ctx context.Context
 	return claimed, err
 }
 
-func (repository *UserAccountRepository) UsernameExists(ctx context.Context, username string) (bool, error) {
-	var count int
-	err := repository.store.reader.QueryRowContext(ctx, "select count(1) from user_account where username = ?", username).Scan(&count)
-	return count > 0, err
-}
-
 func (repository *UserAccountRepository) Create(ctx context.Context, account UserAccount) error {
 	return repository.store.Write(ctx, func(ctx context.Context, tx *sql.Tx) error {
 		_, err := tx.ExecContext(ctx, `
@@ -67,10 +61,6 @@ func (repository *UserAccountRepository) UpdatePasswordHash(ctx context.Context,
 		_, err := tx.ExecContext(ctx, `update user_account set password_hash = ?, updated_at = ? where username = ?`, passwordHash, updatedAt, username)
 		return err
 	})
-}
-
-func (repository *UserAccountRepository) FindByUsername(ctx context.Context, username string) (*UserAccount, error) {
-	return repository.find(ctx, "where username = ?", username)
 }
 
 func (repository *UserAccountRepository) FindByPublicID(ctx context.Context, publicID string) (*UserAccount, error) {

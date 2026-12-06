@@ -3,7 +3,6 @@ package sqlite
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
 	securitycompat "github.com/BigBlackBlob/MusicParty/backend-go/internal/security"
 )
@@ -72,36 +71,6 @@ func (repository *SiteSettingRepository) Upsert(ctx context.Context, setting Sit
 		`, setting.Key, nullableString(setting.Value), setting.Secret, setting.UpdatedAt)
 		return err
 	})
-}
-
-// InitializeSecret returns the committed winner without replacing an existing key.
-// An empty existing key needs operator repair; silently replacing it can lose credentials.
-func (repository *SiteSettingRepository) InitializeSecret(ctx context.Context, key, candidate string, now int64) (string, error) {
-	var value sql.NullString
-	err := repository.store.Write(ctx, func(ctx context.Context, tx *sql.Tx) error {
-		// A missing key with encrypted sources is data loss, not first initialization.
-		// Keep those credentials intact for operator recovery rather than minting a new key.
-		if key == "security.site-secret.v1" {
-			var lostKey bool
-			if err := tx.QueryRowContext(ctx, `select not exists(select 1 from site_setting where setting_key=?) and exists(select 1 from subsonic_source where password like 'enc:v1:%')`, key).Scan(&lostKey); err != nil {
-				return err
-			}
-			if lostKey {
-				return errors.New("site secret is missing for existing encrypted credentials; restore the original key")
-			}
-		}
-		if _, err := tx.ExecContext(ctx, `insert into site_setting(setting_key,setting_value,secret,updated_at) values(?,?,1,?) on conflict(setting_key) do nothing`, key, candidate, now); err != nil {
-			return err
-		}
-		if err := tx.QueryRowContext(ctx, "select setting_value from site_setting where setting_key=?", key).Scan(&value); err != nil {
-			return err
-		}
-		if !value.Valid || value.String == "" {
-			return errors.New("existing site secret is empty; repair the setting before saving credentials")
-		}
-		return nil
-	})
-	return value.String, err
 }
 
 type SubsonicSourceRepository struct{ store *Store }
@@ -254,13 +223,6 @@ func (repository *SubsonicSourceRepository) RemoveBindingAndUnusedSource(ctx con
 			return sql.ErrNoRows
 		}
 		_, err = tx.ExecContext(ctx, `delete from subsonic_source where id=? and system=0 and not exists(select 1 from room_subsonic_source where source_id=?)`, sourceID, sourceID)
-		return err
-	})
-}
-
-func (repository *SubsonicSourceRepository) DeleteRoomBinding(ctx context.Context, roomID, sourceID string) error {
-	return repository.store.Write(ctx, func(ctx context.Context, tx *sql.Tx) error {
-		_, err := tx.ExecContext(ctx, "delete from room_subsonic_source where room_id = ? and source_id = ?", roomID, sourceID)
 		return err
 	})
 }

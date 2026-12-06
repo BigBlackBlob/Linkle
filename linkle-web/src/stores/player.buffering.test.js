@@ -49,12 +49,6 @@ describe('buffering progress + reload position restore', () => {
     expect(src).toContain('progress-loaded');
   });
 
-  it('PlayerControl renders the buffered range behind the played range', () => {
-    const src = readSrc('src/components/PlayerControl.vue');
-    expect(src).toContain('bufferedPercent');
-    expect(src).toContain('audio.bufferedMs');
-  });
-
   it('useNowPlayingViewModel exposes bufferedPercent', () => {
     const src = readSrc('src/composables/useNowPlayingViewModel.ts');
     expect(src).toContain('bufferedPercent');

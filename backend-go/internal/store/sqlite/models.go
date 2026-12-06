@@ -50,10 +50,6 @@ type RoomMembership struct {
 	UpdatedAt int64
 }
 
-func (membership RoomMembership) Owner() bool {
-	return membership.Role == "OWNER"
-}
-
 type RoomInvite struct {
 	ID                string
 	RoomID            string

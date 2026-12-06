@@ -27,17 +27,6 @@ func (repository *RoomAccessRepository) UpsertMembership(ctx context.Context, me
 	})
 }
 
-func (repository *RoomAccessRepository) FindMembership(ctx context.Context, roomID, publicID string) (*RoomMembership, error) {
-	var membership RoomMembership
-	err := repository.store.reader.QueryRowContext(ctx, `
-		select room_id, public_id, role, created_at, updated_at from room_membership where room_id = ? and public_id = ?
-	`, roomID, publicID).Scan(&membership.RoomID, &membership.PublicID, &membership.Role, &membership.CreatedAt, &membership.UpdatedAt)
-	if err != nil {
-		return nil, fmt.Errorf("find room membership: %w", err)
-	}
-	return &membership, nil
-}
-
 func (repository *RoomAccessRepository) ListMemberships(ctx context.Context, roomID string) ([]RoomMembership, error) {
 	rows, err := repository.store.reader.QueryContext(ctx, `
 		select room_id, public_id, role, created_at, updated_at from room_membership where room_id = ? order by created_at
@@ -63,13 +52,6 @@ func (repository *RoomAccessRepository) CountOwners(ctx context.Context, roomID 
 	return count, err
 }
 
-func (repository *RoomAccessRepository) DeleteMembership(ctx context.Context, roomID, publicID string) error {
-	return repository.store.Write(ctx, func(ctx context.Context, tx *sql.Tx) error {
-		_, err := tx.ExecContext(ctx, `delete from room_membership where room_id = ? and public_id = ?`, roomID, publicID)
-		return err
-	})
-}
-
 func (repository *RoomAccessRepository) CreateInvite(ctx context.Context, invite RoomInvite) error {
 	return repository.store.Write(ctx, func(ctx context.Context, tx *sql.Tx) error {
 		if err := RequireActiveRoom(ctx, tx, invite.RoomID); err != nil {
@@ -84,32 +66,8 @@ func (repository *RoomAccessRepository) CreateInvite(ctx context.Context, invite
 	})
 }
 
-func (repository *RoomAccessRepository) FindInviteByID(ctx context.Context, inviteID string) (*RoomInvite, error) {
-	return repository.findInvite(ctx, "where id = ?", inviteID)
-}
-
 func (repository *RoomAccessRepository) FindInviteBySecretHash(ctx context.Context, secretHash string) (*RoomInvite, error) {
 	return repository.findInvite(ctx, "where secret_hash = ?", secretHash)
-}
-
-func (repository *RoomAccessRepository) ListInvites(ctx context.Context, roomID string) ([]RoomInvite, error) {
-	rows, err := repository.store.reader.QueryContext(ctx, `
-		select id, room_id, created_by_public_id, secret_hash, label, expires_at, max_uses, used_at, used_by_public_id, revoked_at, created_at
-		from room_invite where room_id = ? order by created_at desc
-	`, roomID)
-	if err != nil {
-		return nil, fmt.Errorf("list room invites: %w", err)
-	}
-	defer rows.Close()
-	invites := []RoomInvite{}
-	for rows.Next() {
-		invite, err := scanInvite(rows)
-		if err != nil {
-			return nil, fmt.Errorf("scan room invite: %w", err)
-		}
-		invites = append(invites, invite)
-	}
-	return invites, rows.Err()
 }
 
 func (repository *RoomAccessRepository) ConsumeInvite(ctx context.Context, inviteID, publicID string, usedAt int64) (bool, error) {
@@ -117,14 +75,6 @@ func (repository *RoomAccessRepository) ConsumeInvite(ctx context.Context, invit
 		update room_invite set used_at = ?, used_by_public_id = ?
 		where id = ? and used_at is null and revoked_at is null and expires_at >= ?
 	`, usedAt, publicID, inviteID, usedAt)
-}
-
-func (repository *RoomAccessRepository) RevokeInvite(ctx context.Context, inviteID string, revokedAt int64) (bool, error) {
-	return repository.updateInvite(ctx, `update room_invite set revoked_at = ? where id = ? and revoked_at is null`, revokedAt, inviteID)
-}
-
-func (repository *RoomAccessRepository) RevokeRoomInvite(ctx context.Context, roomID, inviteID string, revokedAt int64) (bool, error) {
-	return repository.updateInvite(ctx, `update room_invite set revoked_at = ? where room_id = ? and id = ? and revoked_at is null`, revokedAt, roomID, inviteID)
 }
 
 func (repository *RoomAccessRepository) findInvite(ctx context.Context, condition string, argument string) (*RoomInvite, error) {

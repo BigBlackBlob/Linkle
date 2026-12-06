@@ -29,18 +29,18 @@ const widgetOptions = {
 
 type WidgetOptions = typeof widgetOptions & { auto_play: boolean; callback: () => void };
 type SoundCloudWidget = {
-  bind: (event: string, handler: () => void) => void;
-  unbind: (event: string) => void;
-  load: (url: string, options: WidgetOptions) => void;
+  bind: (_event: string, _handler: () => void) => void;
+  unbind: (_event: string) => void;
+  load: (_url: string, _options: WidgetOptions) => void;
   play: () => void;
   pause: () => void;
-  seekTo: (positionMs: number) => void;
+  seekTo: (_positionMs: number) => void;
   setVolume: (_volume: number) => void;
-  getPosition: (callback: (positionMs: number) => void) => void;
+  getPosition: (_callback: (_positionMs: number) => void) => void;
   getDuration: (_callback: (_durationMs: number) => void) => void;
 };
 type SoundCloudAPI = {
-  Widget: ((iframe: HTMLIFrameElement) => SoundCloudWidget) & { Events: Record<WidgetEvent, string> };
+  Widget: ((_iframe: HTMLIFrameElement) => SoundCloudWidget) & { Events: Record<WidgetEvent, string> };
 };
 
 let soundCloudApiPromise: Promise<SoundCloudAPI> | undefined;
