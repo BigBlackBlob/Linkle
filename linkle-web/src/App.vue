@@ -8,45 +8,62 @@
     <!-- 1. 认证遮罩 -->
     <AuthOverlay v-if="!userStore.isAuthPassed" />
 
-    <!-- 2. 启动页 (Start Screen) -->
+    <!-- 2. 启动页 (Start Screen - Standard M3 Room Picker) -->
     <!-- 注意：点击 Connect 后，我们先不销毁它，直到 socket 连接成功，或者直接切换布局 -->
-    <div v-if="userStore.isAuthPassed && !hasStarted" class="absolute inset-0 z-[var(--z-overlay)] ambient-canvas flex flex-col items-center justify-center gap-8 px-5">
-      <div class="brand-lockup" aria-hidden="true">
-        <span class="material-symbols-outlined brand-lockup__mark">graphic_eq</span>
-        <span class="brand-lockup__type">
-          <span class="brand-lockup__name">Linkle</span>
-        </span>
-      </div>
-      <div class="w-full max-w-md border-y border-[var(--border-default)] py-5">
-        <div class="mb-3 flex items-center justify-between">
-          <span class="text-base font-semibold text-[var(--text-primary)]">{{ $t('rooms.title') }}</span>
-          <button @click="roomStore.fetchRooms" class="text-xs text-[var(--accent)]">{{ $t('common.refresh') }}</button>
+    <div v-if="userStore.isAuthPassed && !hasStarted" class="absolute inset-0 z-[var(--z-overlay)] ambient-canvas flex flex-col items-center justify-center p-4 sm:p-6">
+      <div class="m3-card w-full max-w-[460px] p-6 shadow-xl">
+        <div class="mb-5 flex items-center justify-between gap-3">
+          <div class="brand-lockup" aria-hidden="true">
+            <span class="material-symbols-outlined brand-lockup__mark">graphic_eq</span>
+            <span class="brand-lockup__type">
+              <span class="brand-lockup__name">Linkle</span>
+            </span>
+          </div>
+          <div class="flex items-center gap-1">
+            <button
+              type="button"
+              class="flex h-9 w-9 items-center justify-center rounded-full text-on-surface-variant transition-colors hover:bg-[var(--m3-state-hover)] hover:text-on-surface"
+              :aria-label="$t('settings.toggleTheme')"
+              :title="$t('settings.toggleTheme')"
+              @click="uiStore.toggleDarkMode"
+            >
+              <span class="material-symbols-outlined text-[20px]">{{ uiStore.isDarkMode ? 'light_mode' : 'dark_mode' }}</span>
+            </button>
+          </div>
         </div>
-        <div class="grid max-h-[40vh] sm:max-h-52 gap-2 overflow-y-auto">
+
+        <div class="mb-3 flex items-center justify-between">
+          <span class="text-sm font-semibold tracking-tight text-on-surface">{{ $t('rooms.title') }}</span>
+          <button @click="roomStore.fetchRooms" class="rounded-full px-2.5 py-1 text-xs font-semibold text-primary transition-colors hover:bg-[var(--m3-state-hover)]">{{ $t('common.refresh') }}</button>
+        </div>
+
+        <div class="grid max-h-[38vh] sm:max-h-56 gap-2 overflow-y-auto pr-0.5">
           <div
               v-for="room in roomStore.rooms"
               :key="room.roomId"
-              class="flex items-center justify-between gap-2 rounded-xl border px-3 py-3 text-left transition-colors"
-              :class="roomStore.currentRoomId === room.roomId ? 'border-[var(--accent)] bg-[var(--accent-subtle)]' : 'border-[var(--border-default)] bg-[var(--surface-2)] hover:bg-[var(--surface-3)]'"
+              class="flex items-center justify-between gap-2 rounded-xl border px-3.5 py-3 text-left transition-colors"
+              :class="roomStore.currentRoomId === room.roomId ? 'border-primary/40 bg-secondary-container text-on-secondary-container' : 'border-outline-variant bg-surface-container text-on-surface hover:bg-surface-container-high'"
           >
             <button class="min-w-0 flex-1 text-left" @click="selectRoomBeforeStart(room)">
-              <span class="flex items-center gap-1 truncate font-semibold text-[var(--text-primary)]">
-                <span v-if="room.privateRoom" class="material-symbols-outlined text-[15px] text-[var(--accent)]">lock</span>
+              <span class="flex items-center gap-1.5 truncate text-sm font-semibold">
+                <span v-if="room.privateRoom" class="material-symbols-outlined text-[15px] text-primary">lock</span>
                 <span class="truncate">{{ room.name }}</span>
               </span>
-              <span class="text-xs text-[var(--text-tertiary)]">{{ room.onlineCount || 0 }} {{ $t('settings.active') }}</span>
+              <span class="mt-0.5 block text-xs opacity-75">{{ room.onlineCount || 0 }} {{ $t('settings.active') }}</span>
             </button>
             <div v-if="canManageRoom(room)" class="flex flex-shrink-0 items-center gap-1">
               <button
-                class="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--text-tertiary)] transition-colors hover:bg-[var(--surface-3)] hover:text-[var(--text-primary)]"
-                title="Edit room"
+                class="flex h-8 w-8 items-center justify-center rounded-full text-on-surface-variant transition-colors hover:bg-[var(--m3-state-hover)] hover:text-on-surface"
+                :title="$t('rooms.edit')"
+                :aria-label="$t('rooms.edit')"
                 @click="openEditRoom(room)"
               >
                 <span class="material-symbols-outlined text-[18px]">edit</span>
               </button>
               <button
-                class="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--text-tertiary)] transition-colors hover:bg-[var(--error-soft-bg)] hover:text-[var(--error-soft-text)]"
-                title="Delete room"
+                class="flex h-8 w-8 items-center justify-center rounded-full text-on-surface-variant transition-colors hover:bg-[var(--error-soft-bg)] hover:text-[var(--error-soft-text)]"
+                :title="$t('rooms.delete')"
+                :aria-label="$t('rooms.delete')"
                 @click="openDeleteRoom(room)"
               >
                 <span class="material-symbols-outlined text-[18px]">delete</span>
@@ -54,94 +71,105 @@
             </div>
           </div>
         </div>
-        <div v-if="userStore.capabilities.canCreateRoom" class="mt-3 flex gap-2">
+
+        <div v-if="userStore.capabilities.canCreateRoom" class="mt-4 border-t border-outline-variant pt-4">
+          <div class="flex gap-2">
+            <input
+                v-model="newRoomName"
+                class="min-w-0 flex-1 rounded-xl border border-outline-variant bg-surface-container-high px-3.5 py-2 text-sm text-on-surface placeholder:text-on-surface-variant outline-none transition-colors focus:border-primary"
+                placeholder="Create a room..."
+                @keyup.enter="createRoom"
+            />
+            <button
+              @click="createRoom"
+              :disabled="!newRoomName.trim() || (newRoomPrivate && !newRoomPassword.trim())"
+              class="m3-tonal-btn px-4 py-2 text-sm disabled:opacity-45 disabled:cursor-not-allowed"
+            >
+              {{ $t('rooms.create') }}
+            </button>
+          </div>
+          <label class="mt-2.5 flex items-center gap-2 text-xs text-on-surface-variant">
+            <input v-model="newRoomPrivate" type="checkbox" class="h-4 w-4 accent-[var(--accent)]" />
+            {{ $t('rooms.createPrivate') }}
+          </label>
           <input
-              v-model="newRoomName"
-              class="min-w-0 flex-1 rounded-xl border border-[var(--border-default)] bg-[var(--surface-2)] px-3 py-2 text-sm outline-none focus:border-[var(--accent)]"
-              placeholder="Create a room..."
-              @keyup.enter="createRoom"
+            v-if="newRoomPrivate"
+            v-model="newRoomPassword"
+            type="password"
+            class="mt-2 w-full rounded-xl border border-outline-variant bg-surface-container-high px-3.5 py-2 text-sm text-on-surface placeholder:text-on-surface-variant outline-none transition-colors focus:border-primary"
+            :placeholder="$t('rooms.newRoomPassword')"
+            autocomplete="new-password"
+            @keyup.enter="createRoom"
           />
-          <button @click="createRoom" class="rounded-xl bg-[var(--accent)] px-4 text-sm font-semibold text-[var(--on-primary)]">{{ $t('rooms.create') }}</button>
         </div>
-        <label v-if="userStore.capabilities.canCreateRoom" class="mt-2 flex items-center gap-2 text-xs text-[var(--text-secondary)]">
-          <input v-model="newRoomPrivate" type="checkbox" class="h-4 w-4 accent-[var(--accent)]" />
-          {{ $t('rooms.createPrivate') }}
-        </label>
-        <input
-          v-if="userStore.capabilities.canCreateRoom && newRoomPrivate"
-          v-model="newRoomPassword"
-          type="password"
-          class="mt-2 w-full rounded-xl border border-[var(--border-default)] bg-[var(--surface-2)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
-          :placeholder="$t('rooms.newRoomPassword')"
-          autocomplete="new-password"
-          @keyup.enter="createRoom"
-        />
+
+        <button
+            @click="startGame"
+            :disabled="roomStore.transition.status === 'connecting'"
+            class="m3-filled-btn mt-5 min-h-[46px] w-full px-6 text-base shadow-md"
+        >
+          {{ roomStore.transition.status === 'connecting' ? $t('common.connecting') : $t('rooms.enter', { name: roomStore.currentRoom?.name || $t('app.lounge') }) }}
+        </button>
+
+        <p v-if="roomStore.transition.status === 'failed' && !privateRoomDialogOpen" class="mt-3 rounded-xl bg-[var(--error-soft-bg)] px-3 py-2 text-center text-sm text-[var(--error-soft-text)]" role="alert">
+          {{ roomStore.transition.error.message }}
+        </p>
       </div>
-      <button
-          @click="startGame"
-          :disabled="roomStore.transition.status === 'connecting'"
-          class="min-h-[44px] px-8 py-3 sm:px-12 sm:py-4 bg-[var(--accent)] text-[var(--on-primary)] font-semibold text-base sm:text-lg hover:bg-[var(--accent-hover)] active:scale-[0.98] transition-colors rounded-xl shadow-lg"
-      >
-        {{ roomStore.transition.status === 'connecting' ? $t('common.connecting') : $t('rooms.enter', { name: roomStore.currentRoom?.name || $t('app.lounge') }) }}
-      </button>
-      <p v-if="roomStore.transition.status === 'failed' && !privateRoomDialogOpen" class="max-w-md text-center text-sm text-[var(--error-soft-text)]" role="alert">
-        {{ roomStore.transition.error.message }}
-      </p>
     </div>
 
     <Transition name="mp-modal-fade">
-    <div v-if="editingRoom" class="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-bg-base/70 p-4 backdrop-blur-xl">
-      <div class="mp-modal-panel w-full max-w-md rounded-2xl border border-[var(--border-default)] bg-[var(--surface-4)] p-6 shadow-2xl">
+    <div v-if="editingRoom" class="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-[var(--overlay-backdrop)] p-4 backdrop-blur-sm">
+      <div class="mp-modal-panel w-full max-w-md rounded-[28px] border border-outline-variant bg-surface-container-high p-6 shadow-2xl">
         <div class="mb-5 flex items-center justify-between">
-          <h2 class="text-lg font-bold text-[var(--text-primary)]">Edit Lounge</h2>
-          <button class="text-[var(--text-tertiary)] hover:text-[var(--text-primary)]" @click="closeRoomDialog">
+          <h2 class="text-lg font-bold text-on-surface">{{ $t('rooms.edit') }}</h2>
+          <button class="flex h-8 w-8 items-center justify-center rounded-full text-on-surface-variant transition-colors hover:bg-[var(--m3-state-hover)] hover:text-on-surface" @click="closeRoomDialog">
             <span class="material-symbols-outlined text-[20px]">close</span>
           </button>
         </div>
         <div class="space-y-4">
           <label class="block">
-            <span class="mb-1 block text-xs font-semibold uppercase tracking-[0.16em] text-[var(--text-tertiary)]">Name</span>
+            <span class="mb-1.5 block text-xs font-semibold text-on-surface-variant">{{ $t('rooms.nameLabel') }}</span>
             <input
               v-model="roomForm.name"
-              class="w-full rounded-xl border border-[var(--border-default)] bg-[var(--surface-2)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+              class="w-full rounded-xl border border-outline-variant bg-surface-container px-3.5 py-2.5 text-sm text-on-surface outline-none focus:border-primary"
             />
           </label>
-          <label class="flex items-center justify-between rounded-xl border border-[var(--border-default)] bg-[var(--surface-2)] px-3 py-2">
-            <span class="text-sm font-semibold text-[var(--text-primary)]">Private Lounge</span>
+          <label class="flex items-center justify-between rounded-xl border border-outline-variant bg-surface-container px-3.5 py-2.5">
+            <span class="text-sm font-medium text-on-surface">{{ $t('rooms.privateLounge') }}</span>
             <input v-model="roomForm.isPrivate" type="checkbox" class="h-4 w-4 accent-[var(--accent)]" />
           </label>
           <label v-if="roomForm.isPrivate" class="block">
-            <span class="mb-1 block text-xs font-semibold uppercase tracking-[0.16em] text-[var(--text-tertiary)]">Password</span>
+            <span class="mb-1.5 block text-xs font-semibold text-on-surface-variant">{{ $t('rooms.password') }}</span>
             <input
               v-model="roomForm.password"
               type="password"
-              class="w-full rounded-xl border border-[var(--border-default)] bg-[var(--surface-2)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
-              :placeholder="roomForm.keepExistingPassword ? 'Leave blank to keep current password' : 'Required for private Lounge'"
+              class="w-full rounded-xl border border-outline-variant bg-surface-container px-3.5 py-2.5 text-sm text-on-surface outline-none focus:border-primary"
+              :placeholder="roomForm.keepExistingPassword ? $t('rooms.keepPasswordPlaceholder') : $t('rooms.requiredPasswordPlaceholder')"
             />
           </label>
-          <label v-if="roomForm.isPrivate && editingRoom.privateRoom" class="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
+          <label v-if="roomForm.isPrivate && editingRoom.privateRoom" class="flex items-center gap-2 text-sm text-on-surface-variant">
             <input v-model="roomForm.keepExistingPassword" type="checkbox" class="h-4 w-4 accent-[var(--accent)]" />
-            Keep existing password
+            {{ $t('rooms.keepExistingPassword') }}
           </label>
           <div v-if="roomDialogError" class="text-sm text-[var(--error-soft-text)]">{{ roomDialogError }}</div>
         </div>
         <div class="mt-6 flex justify-end gap-2">
-          <button class="rounded-xl border border-[var(--border-default)] px-4 py-2 text-sm text-[var(--text-secondary)] hover:bg-[var(--surface-3)]" @click="closeRoomDialog">Cancel</button>
-          <button class="rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--on-primary)] hover:bg-[var(--accent-hover)]" @click="saveRoomEdit">Save</button>
+          <button class="m3-outlined-btn px-4 py-2 text-sm" @click="closeRoomDialog">{{ $t('common.cancel') }}</button>
+          <button class="m3-filled-btn px-5 py-2 text-sm" @click="saveRoomEdit">{{ $t('rooms.save') }}</button>
         </div>
       </div>
     </div>
     </Transition>
 
     <Transition name="mp-modal-fade">
-    <div v-if="deletingRoom" class="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-bg-base/70 p-4 backdrop-blur-xl">
-      <div class="mp-modal-panel w-full max-w-sm rounded-2xl border border-[var(--border-default)] bg-[var(--surface-4)] p-6 shadow-2xl">
-        <h2 class="text-lg font-bold text-[var(--text-primary)]">Delete Lounge</h2>
-        <p class="mt-2 text-sm text-[var(--text-secondary)]">Delete {{ deletingRoom.name }} and move listeners back to Lounge?</p>
+    <div v-if="deletingRoom" class="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-[var(--overlay-backdrop)] p-4 backdrop-blur-sm">
+      <div class="mp-modal-panel w-full max-w-sm rounded-[28px] border border-outline-variant bg-surface-container-high p-6 shadow-2xl">
+        <h2 class="text-lg font-bold text-on-surface">{{ $t('rooms.deleteTitle') }}</h2>
+        <p class="mt-2 text-sm text-on-surface-variant">{{ $t('rooms.deleteConfirm', { name: deletingRoom.name }) }}</p>
         <div v-if="roomDialogError" class="mt-3 text-sm text-[var(--error-soft-text)]">{{ roomDialogError }}</div>
         <div class="mt-6 flex justify-end gap-2">
-          <button class="rounded-xl border border-[var(--border-default)] px-4 py-2 text-sm text-[var(--text-secondary)] hover:bg-[var(--surface-3)]" @click="closeRoomDialog">Cancel</button>
-          <button class="rounded-xl bg-[var(--error-soft-bg)] px-4 py-2 text-sm font-semibold text-[var(--error-soft-text)] hover:brightness-110" @click="confirmDeleteRoom">Delete</button>
+          <button class="m3-outlined-btn px-4 py-2 text-sm" @click="closeRoomDialog">{{ $t('common.cancel') }}</button>
+          <button class="rounded-full bg-[var(--error-soft-bg)] px-5 py-2 text-sm font-semibold text-[var(--error-soft-text)] transition-all hover:brightness-110" @click="confirmDeleteRoom">{{ $t('rooms.delete') }}</button>
         </div>
       </div>
     </div>

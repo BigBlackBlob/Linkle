@@ -43,9 +43,8 @@
                 'bg-[var(--surface-3)] text-[var(--text-secondary)]'
               ]"
             >
-              <span v-if="isEnqueuerById(u.publicId)" :aria-label="t('userList.dj')">DJ</span>
-              <Zap v-else-if="isLikedUser(u.publicId)" class="w-4 h-4 fill-current text-[var(--on-primary)]" />
-              <span v-else :aria-label="isSelf(u) ? t('userList.me') : t('settings.member')">{{ getInitials(u.name) }}</span>
+              <Zap v-if="isLikedUser(u.publicId)" class="w-4 h-4 fill-current text-[var(--on-primary)]" />
+              <span v-else :aria-label="isEnqueuerById(u.publicId) ? t('userList.dj') : (isSelf(u) ? t('userList.me') : t('settings.member'))">{{ getInitials(u.name) }}</span>
             </div>
 
             <div class="flex min-w-0 flex-1 flex-col gap-1">
@@ -112,9 +111,8 @@
                 'bg-[var(--surface-3)] text-[var(--text-primary)]'
             ]"
         >
-          <span v-if="isEnqueuerById(userStore.publicId)" :aria-label="t('userList.dj')">DJ</span>
-          <Zap v-else-if="isLikedUser(userStore.publicId)" class="w-4 h-4 fill-current text-[var(--on-primary)]" />
-          <span v-else :aria-label="t('userList.me')">{{ getInitials(me.name) }}</span>
+          <Zap v-if="isLikedUser(userStore.publicId)" class="w-4 h-4 fill-current text-[var(--on-primary)]" />
+          <span v-else :aria-label="isEnqueuerById(userStore.publicId) ? t('userList.dj') : t('userList.me')">{{ getInitials(me.name) }}</span>
         </div>
         <div class="flex min-w-0 flex-1 flex-col gap-1">
           <input
@@ -159,9 +157,8 @@
                 'bg-[var(--surface-3)] text-[var(--text-secondary)]'
             ]"
         >
-          <span v-if="isEnqueuerById(u.publicId)" :aria-label="t('userList.dj')">DJ</span>
-          <Zap v-else-if="isLikedUser(u.publicId)" class="w-4 h-4 fill-current text-[var(--on-primary)]" />
-          <span v-else :aria-label="t('settings.member')">{{ getInitials(u.name) }}</span>
+          <Zap v-if="isLikedUser(u.publicId)" class="w-4 h-4 fill-current text-[var(--on-primary)]" />
+          <span v-else :aria-label="isEnqueuerById(u.publicId) ? t('userList.dj') : t('settings.member')">{{ getInitials(u.name) }}</span>
         </div>
         <div class="flex min-w-0 flex-1 flex-col gap-1">
           <div

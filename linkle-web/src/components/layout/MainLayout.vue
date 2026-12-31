@@ -2,58 +2,60 @@
   <div class="h-[var(--app-height)] w-full relative flex flex-col overflow-hidden bg-bg-base text-text-primary font-body text-body selection:bg-primary selection:text-on-primary" style="--top-bar-height: 64px;">
     <StageBackground />
 
-      <!-- Top Navigation Bar -->
-      <header class="desktop-top-bar fixed top-0 z-50 grid h-[64px] w-full items-center gap-6 bg-transparent px-5">
-        <div class="desktop-top-bar__room flex min-w-0 items-center gap-5">
-          <div class="flex min-w-0 items-center gap-2">
+      <!-- Standard M3 Top App Bar -->
+      <header class="desktop-top-bar fixed top-0 z-50 grid h-[64px] w-full items-center gap-4 border-b border-outline-variant bg-surface-container-lowest/90 px-5 backdrop-blur-md">
+        <div class="desktop-top-bar__room flex min-w-0 items-center gap-3">
+          <div class="flex min-w-0 items-center">
             <button
-              class="font-display flex min-w-0 items-center gap-2 text-[24px] font-black leading-tight tracking-tighter text-primary transition-opacity hover:opacity-80"
+              class="flex min-w-0 items-center gap-2 rounded-full border border-outline-variant bg-surface-container-low px-3.5 py-1.5 text-sm font-bold tracking-tight text-on-surface transition-colors hover:bg-surface-container-high focus-visible:ring-2 focus-visible:ring-[var(--accent-muted)]"
               @click="toggleRoomMenu"
               :aria-label="t('rooms.currentRoom', { name: currentRoomName })"
               :title="t('rooms.currentRoom', { name: currentRoomName })"
             >
-              <span class="truncate py-1">{{ currentRoomName }}</span>
               <span
-                class="material-symbols-outlined text-[18px] transition-transform duration-200"
+                class="h-2 w-2 shrink-0 rounded-full"
+                :class="realtimeConnection.connected ? 'bg-primary' : 'bg-error'"
+                :title="realtimeConnection.connected ? t('settings.connected') : t('settings.disconnected')"
+              />
+              <span class="truncate">{{ currentRoomName }}</span>
+              <span
+                class="material-symbols-outlined text-[18px] text-on-surface-variant transition-transform duration-200"
                 :class="{ 'rotate-180': isRoomMenuOpen }"
               >expand_more</span>
             </button>
-            <span
-              class="h-2 w-2 shrink-0 rounded-full"
-              :class="realtimeConnection.connected ? 'bg-primary' : 'bg-error'"
-              :title="realtimeConnection.connected ? t('settings.connected') : t('settings.disconnected')"
-            />
           </div>
           <Transition name="mp-popover-fade">
           <div
             v-if="isRoomMenuOpen"
-            class="absolute left-5 top-14 z-50 w-[340px] origin-top-left rounded-lg border border-border-default bg-surface-panel p-3 shadow-2xl backdrop-blur-xl"
+            class="absolute left-5 top-[60px] z-50 w-[340px] origin-top-left rounded-2xl border border-outline-variant bg-surface-container p-3.5 shadow-2xl"
           >
-            <div class="mb-3 flex items-center justify-between">
-              <span class="font-micro text-[10px] font-black uppercase tracking-[0.18em] text-text-tertiary">{{ t('rooms.title') }}</span>
-              <button class="text-[10px] font-bold text-text-muted hover:text-primary transition-colors" @click="roomStore.fetchRooms()">{{ t('common.refresh') }}</button>
+            <div class="mb-3 flex items-center justify-between px-1">
+              <span class="font-micro text-[10px] font-bold uppercase tracking-[0.14em] text-on-surface-variant">{{ t('rooms.title') }}</span>
+              <button class="rounded-full px-2 py-0.5 text-[11px] font-semibold text-primary transition-colors hover:bg-[var(--m3-state-hover)]" @click="roomStore.fetchRooms()">{{ t('common.refresh') }}</button>
             </div>
-            <div class="max-h-[320px] space-y-1 overflow-y-auto pr-1 custom-scrollbar">
+            <div class="max-h-[320px] space-y-1.5 overflow-y-auto pr-1 custom-scrollbar">
               <button
                 v-for="room in roomStore.rooms"
                 :key="room.roomId"
-                class="flex w-full items-center justify-between rounded-md px-3 py-2.5 text-left transition-all group"
-                :class="roomStore.currentRoomId === room.roomId ? 'bg-primary/15 text-primary' : 'text-text-secondary hover:bg-surface-raised hover:text-text-primary'"
+                class="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left transition-colors group"
+                :class="roomStore.currentRoomId === room.roomId ? 'bg-secondary-container text-on-secondary-container' : 'text-on-surface hover:bg-surface-container-high'"
                 @click="attemptSwitchRoom(room)"
               >
                 <div class="flex flex-col min-w-0 flex-1">
-                  <span class="flex items-center gap-1 truncate font-compact text-sm font-bold">
+                  <span class="flex items-center gap-1.5 truncate font-compact text-sm font-semibold">
                     <span v-if="room.privateRoom" class="material-symbols-outlined text-[14px] text-primary">lock</span>
                     <span class="truncate">{{ room.name }}</span>
                   </span>
-                  <span class="text-[10px] opacity-60 font-mono tracking-tight">{{ room.onlineCount || 0 }} {{ t('settings.active') }}</span>
+                  <span class="text-[11px] opacity-70 font-mono tracking-tight">
+                    {{ room.roomId === roomStore.currentRoomId ? Math.max(room.onlineCount || 0, presenceStore.count) : (room.onlineCount || 0) }} {{ t('settings.active') }}
+                  </span>
                 </div>
                 
                 <div class="ml-3 flex items-center gap-2">
-                  <span v-if="roomStore.currentRoomId === room.roomId" class="h-1.5 w-1.5 rounded-full bg-primary shadow-[0_0_8px_var(--accent)]"></span>
+                  <span v-if="roomStore.currentRoomId === room.roomId" class="h-2 w-2 rounded-full bg-primary"></span>
                   <button
                     v-if="canDeleteRoom(room)"
-                    class="material-symbols-outlined text-[18px] opacity-0 group-hover:opacity-60 hover:!opacity-100 hover:text-error transition-all"
+                    class="material-symbols-outlined text-[18px] opacity-0 group-hover:opacity-70 hover:!opacity-100 hover:text-error transition-all"
                     :aria-label="t('rooms.delete')"
                     :title="t('rooms.delete')"
                     @click.stop="deleteRoom(room)"
@@ -63,16 +65,22 @@
                 </div>
               </button>
             </div>
-            <div class="mt-3 flex gap-2 border-t border-border-default pt-3">
+            <div class="mt-3 flex gap-2 border-t border-outline-variant pt-3">
               <input
                 v-model="newRoomName"
-                class="min-w-0 flex-1 rounded-md border border-border-default bg-surface-raised px-3 py-2 text-sm outline-none focus:border-primary text-text-primary placeholder:text-text-tertiary transition-colors"
+                class="min-w-0 flex-1 rounded-xl border border-outline-variant bg-surface-container-high px-3 py-2 text-sm outline-none focus:border-primary text-on-surface placeholder:text-on-surface-variant transition-colors"
                 :placeholder="t('rooms.newRoomPlaceholder')"
                 @keyup.enter="createRoom"
               />
-              <button class="rounded-md bg-primary px-4 text-xs font-black uppercase tracking-widest text-on-primary hover:bg-[var(--accent-hover)] transition-colors" @click="createRoom">{{ t('rooms.create') }}</button>
+              <button
+                class="m3-filled-btn px-4 text-xs"
+                :disabled="!newRoomName.trim() || (newRoomPrivate && !newRoomPassword.trim())"
+                @click="createRoom"
+              >
+                {{ t('rooms.create') }}
+              </button>
             </div>
-            <label class="mt-2 flex items-center gap-2 text-xs text-text-secondary">
+            <label class="mt-2.5 flex items-center gap-2 text-xs text-on-surface-variant">
               <input v-model="newRoomPrivate" type="checkbox" class="h-4 w-4 accent-[var(--accent)]" />
               {{ t('rooms.createPrivate') }}
             </label>
@@ -80,7 +88,7 @@
               v-if="newRoomPrivate"
               v-model="newRoomPassword"
               type="password"
-              class="mt-2 w-full rounded-md border border-border-default bg-surface-raised px-3 py-2 text-sm text-text-primary outline-none focus:border-primary"
+              class="mt-2 w-full rounded-xl border border-outline-variant bg-surface-container-high px-3 py-2 text-sm text-on-surface outline-none focus:border-primary"
               :placeholder="t('rooms.newRoomPassword')"
               autocomplete="new-password"
               @keyup.enter="createRoom"
@@ -90,46 +98,49 @@
         </div>
           <button
             type="button"
-            class="desktop-top-bar__search flex min-w-0 w-full cursor-pointer items-center gap-3 rounded-md border border-border-subtle bg-[var(--surface-control)] px-3.5 py-2 text-left transition-all hover:border-[var(--border-default)] hover:bg-[var(--surface-control-hover)] focus-visible:ring-2 focus-visible:ring-[var(--accent-muted)]"
+            class="desktop-top-bar__search flex h-10 min-w-0 w-full cursor-pointer items-center gap-2.5 rounded-full border border-outline-variant bg-surface-container-high px-4 text-left transition-colors hover:bg-surface-container-highest focus-visible:ring-2 focus-visible:ring-[var(--accent-muted)]"
             :aria-label="t('search.searchAndAdd')"
             :title="t('search.searchAndAdd')"
             @click="handleSearchClick"
           >
-            <span class="material-symbols-outlined text-text-muted text-[18px]">search</span>
-            <span class="text-text-muted font-compact text-compact truncate tracking-tight">{{ t('search.placeholder') }}</span>
-            <kbd class="ml-auto hidden sm:inline-flex items-center rounded border border-border-subtle bg-[var(--surface-2)] px-1.5 py-0.5 font-mono text-[10px] font-medium text-text-tertiary">Ctrl K</kbd>
+            <span class="material-symbols-outlined text-on-surface-variant text-[18px]">search</span>
+            <span class="text-on-surface-variant font-compact text-compact truncate">{{ t('search.placeholder') }}</span>
+            <kbd class="ml-auto hidden sm:inline-flex items-center rounded-md border border-outline-variant bg-surface-container-highest px-1.5 py-0.5 font-mono text-[10px] font-medium text-on-surface-variant">Ctrl K</kbd>
           </button>
-        <div class="desktop-top-bar__actions flex flex-shrink-0 items-center justify-end gap-3">
+        <div class="desktop-top-bar__actions flex flex-shrink-0 items-center justify-end gap-2">
           <div ref="videoControls" class="flex items-center gap-2 empty:hidden" />
           <div class="relative">
             <button
               type="button"
-              class="mr-4 flex -space-x-2 items-center cursor-pointer rounded-md transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-[var(--accent-muted)]"
+              class="mr-4 flex items-center gap-1.5 cursor-pointer rounded-full border border-outline-variant bg-surface-container-high p-1 xl:pl-1 xl:pr-2.5 transition-colors hover:bg-surface-container-highest focus-visible:ring-2 focus-visible:ring-[var(--accent-muted)]"
               :aria-label="t('settings.activeUsers')"
               :title="t('settings.activeUsers')"
               @click="toggleUserList"
             >
-              <div
-                v-for="user in visibleUsers"
-                :key="user.publicId || user.name"
-                class="flex h-8 w-8 items-center justify-center online-user-avatar text-primary"
-                :title="user.name"
-              >
-                <span class="font-micro text-micro uppercase">{{ getInitials(user.name) }}</span>
+              <div class="flex -space-x-1.5 items-center">
+                <div
+                  v-for="user in visibleUsers"
+                  :key="user.publicId || user.name"
+                  class="flex h-7 w-7 items-center justify-center online-user-avatar text-on-primary-container"
+                  :title="user.name"
+                >
+                  <span class="font-micro text-[10px] font-bold uppercase">{{ getInitials(user.name) }}</span>
+                </div>
+                <div
+                  v-if="extraUserCount > 0"
+                  class="flex h-7 min-w-7 items-center justify-center rounded-full border-2 border-surface-container-high bg-secondary-container px-1.5 text-on-secondary-container"
+                  :title="t('settings.moreActiveUsers', { count: extraUserCount })"
+                >
+                  <span class="font-micro text-[10px] font-bold">+{{ extraUserCount }}</span>
+                </div>
               </div>
-              <div
-                v-if="extraUserCount > 0"
-                class="flex h-8 min-w-8 items-center justify-center rounded-full border-2 border-surface-overlay bg-accent-subtle px-2 text-primary shadow-lg"
-                :title="t('settings.moreActiveUsers', { count: extraUserCount })"
-              >
-                <span class="font-micro text-micro">+{{ extraUserCount }}</span>
-              </div>
+              <span class="hidden xl:inline text-xs font-semibold tabular-nums text-on-surface-variant">{{ presenceStore.count }}</span>
             </button>
 
             <Transition name="mp-popover-fade">
             <div
               v-if="isUserListOpen"
-              class="absolute right-4 top-12 z-50 w-[320px] origin-top-right overflow-y-auto rounded-lg border border-border-default bg-surface-overlay/95 shadow-lg backdrop-blur-xl"
+              class="absolute right-0 top-12 z-50 w-[320px] origin-top-right overflow-y-auto rounded-2xl border border-outline-variant bg-surface-container shadow-2xl"
               style="max-height: min(520px, calc(var(--app-height) - 96px));"
             >
               <UserList />
@@ -137,23 +148,37 @@
             </Transition>
           </div>
 
-          <button @click="uiStore.toggleDarkMode" class="flex h-10 w-10 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-[var(--surface-control-hover)] hover:text-text-primary" :aria-label="t('settings.toggleTheme')" :title="t('settings.toggleTheme')">
-            <span class="material-symbols-outlined">{{ uiStore.isDarkMode ? 'light_mode' : 'dark_mode' }}</span>
+          <button
+            v-if="showStudioSideSheetToggle"
+            type="button"
+            class="m3-tonal-btn h-9 px-3 text-xs whitespace-nowrap"
+            :aria-label="t('layout.sideSheetAria')"
+            :title="uiStore.desktopSideSheetOpen ? t('layout.collapseSideSheet') : t('layout.expandSideSheet')"
+            :aria-expanded="uiStore.desktopSideSheetOpen"
+            @click="uiStore.toggleDesktopSideSheet"
+          >
+            <PanelRightClose v-if="uiStore.desktopSideSheetOpen" :size="16" :stroke-width="1.9" aria-hidden="true" />
+            <PanelRightOpen v-else :size="16" :stroke-width="1.9" aria-hidden="true" />
+            <span class="hidden lg:inline">{{ uiStore.desktopSideSheetOpen ? t('layout.collapseSideSheet') : t('layout.expandSideSheet') }}</span>
+          </button>
+
+          <button @click="uiStore.toggleDarkMode" class="flex h-9 w-9 items-center justify-center rounded-full text-on-surface-variant transition-colors hover:bg-[var(--m3-state-hover)] hover:text-on-surface" :aria-label="t('settings.toggleTheme')" :title="t('settings.toggleTheme')">
+            <span class="material-symbols-outlined text-[20px]">{{ uiStore.isDarkMode ? 'light_mode' : 'dark_mode' }}</span>
           </button>
 
           <button
             @click="layoutStore.enterEditMode"
-            class="flex h-10 w-10 items-center justify-center rounded-md transition-all hover:bg-[var(--surface-control-hover)] active:scale-95"
-            :class="layoutStore.isEditMode ? 'text-primary bg-primary/10' : 'text-text-secondary hover:text-text-primary'"
+            class="flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:bg-[var(--m3-state-hover)] active:scale-95"
+            :class="layoutStore.isEditMode ? 'bg-secondary-container text-on-secondary-container' : 'text-on-surface-variant hover:text-on-surface'"
             :aria-label="t('layout.editLayout')"
             :title="t('layout.editLayout')"
           >
-            <span class="material-symbols-outlined">grid_view</span>
+            <span class="material-symbols-outlined text-[20px]">grid_view</span>
           </button>
 
           <div class="relative">
-            <button @click="toggleSettings" class="flex h-10 w-10 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-[var(--surface-control-hover)] hover:text-text-primary" :aria-label="t('settings.title')" :title="t('settings.title')">
-              <span class="material-symbols-outlined">settings</span>
+            <button @click="toggleSettings" class="flex h-9 w-9 items-center justify-center rounded-full text-on-surface-variant transition-colors hover:bg-[var(--m3-state-hover)] hover:text-on-surface" :aria-label="t('settings.title')" :title="t('settings.title')">
+              <span class="material-symbols-outlined text-[20px]">settings</span>
             </button>
 
           </div>
@@ -196,6 +221,7 @@
 
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onMounted, onBeforeUnmount, ref } from 'vue';
+import { PanelRightClose, PanelRightOpen } from 'lucide-vue-next';
 import { useVideoViewStore } from '../../domains/playback/videoView';
 import { useI18n } from 'vue-i18n';
 import type { RoomSummary } from '../../contracts/generated/models';
@@ -243,6 +269,13 @@ const privateRoomDialogError = ref('');
 const currentRoomName = computed(() => roomStore.currentRoom?.name || t('app.lounge'));
 const visibleUsers = computed(() => presenceStore.users.slice(0, 3));
 const extraUserCount = computed(() => Math.max(0, presenceStore.count - visibleUsers.value.length));
+const showStudioSideSheetToggle = computed(() => (
+  !layoutStore.isEditMode
+  && !videoView.isDocked
+  && layoutStore.placedModuleIds.includes('nowplaying')
+  && layoutStore.placedModuleIds.includes('lyrics')
+  && layoutStore.placedModuleIds.includes('queue-playlists')
+));
 
 onMounted(() => {
   uiStore.fetchConfig();
@@ -348,13 +381,23 @@ const getInitials = (name = '') => {
 
 <style scoped>
 .desktop-top-bar {
-  grid-template-columns: minmax(0, 1fr) minmax(0, min(400px, calc(100vw - 640px))) minmax(0, 1fr);
+  grid-template-columns: minmax(140px, 1fr) minmax(200px, 400px) minmax(280px, 1fr);
+}
+
+@media (max-width: 1200px) {
+  .desktop-top-bar {
+    grid-template-columns: auto minmax(180px, 1fr) auto;
+  }
+
+  .desktop-top-bar__actions button.mr-4 {
+    margin-right: 0;
+  }
 }
 
 .online-user-avatar {
   border-radius: 50%;
-  background: color-mix(in srgb, var(--stage-tint) 88%, var(--accent));
-  box-shadow: 0 0 0 1.5px var(--stage-tint);
+  background: var(--m3-primary-container);
+  box-shadow: 0 0 0 1.5px var(--m3-surface-container-high);
 }
 
 .desktop-top-bar__actions { min-width: 0; }
