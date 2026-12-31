@@ -315,8 +315,8 @@
   --m3-on-secondary-container: #16291f;
   --m3-on-surface: #171d1a;
   --m3-on-surface-variant: #4c5952;
-  --m3-outline: rgba(23, 29, 26, 0.28);
-  --m3-outline-variant: rgba(23, 29, 26, 0.12);
+  --m3-outline: rgba(23, 29, 26, 0.30);
+  --m3-outline-variant: rgba(23, 29, 26, 0.17);
   --m3-state-hover: rgba(23, 29, 26, 0.07);
   --m3-state-pressed: rgba(23, 29, 26, 0.11);
 

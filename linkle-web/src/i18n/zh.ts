@@ -86,6 +86,29 @@ export default {
       invalidPassword: '密码错误',
       passwordEmpty: '密码不能为空',
       setupFailed: '初始化失败'
+    },
+    entry: {
+      restoring: '正在恢复会话…',
+      welcome: '欢迎来到 Linkle',
+      chooseMethod: '选择进入方式，房间将在下一步选择。',
+      guestButton: '以访客身份进入',
+      adminButton: '平台管理员登录',
+      unableTitle: '暂时无法进入',
+      unableDesc: 'Linkle 没有完成会话检查。',
+      guestSubtitle: '输入昵称即可开始一起听歌。',
+      nicknameLabel: '昵称',
+      nicknamePlaceholder: '你想被怎样称呼',
+      entering: '正在进入…',
+      enterNow: '立即进入',
+      backToEntry: '返回进入方式',
+      adminTitle: '管理员登录',
+      adminSubtitle: '需要管理权限才能登录。',
+      adminUsernameLabel: '管理员账号',
+      adminPasswordLabel: '管理员密码',
+      signingIn: '正在登录…',
+      networkError: '无法连接服务器，请检查网络后重试。',
+      guestFailed: '创建访客会话失败，请重试。',
+      adminInvalid: '管理员账号或密码无效。'
     }
   },
   rooms: {
@@ -223,6 +246,7 @@ export default {
       grantNavidrome: '开启 Navidrome',
       revokeNavidrome: '关闭 Navidrome',
       userAccess: '用户授权',
+      userAccessHint: '按目标昵称为当前房间授予或关闭 Navidrome 音源权限。',
       platformCredentials: '平台凭据',
       platformCredentialsHint: '提交后会立即生效，输入内容不会再次显示。',
       neteaseCookie: '网易云 Cookie',
@@ -350,6 +374,7 @@ export default {
     waitingFirstTrackHint: '下一首歌曲会显示在这里。',
     addFirstTrack: '点歌',
     stageReadySubtitle: '支持网易云、Bilibili、YouTube 与本地曲库，同步逐字歌词与好友一起听。',
+    noLyricsSubtle: '当前曲目暂无同步歌词。',
     nowPlayingIn: '正在播放',
     requestedByShort: '点歌',
     listenersShort: '收听'

@@ -2,16 +2,15 @@
   <section class="flex flex-col h-full bg-transparent relative overflow-hidden">
     <!-- Top Navigation (Standard M3 Compact Top Bar) -->
     <header class="flex items-center justify-between px-md w-full h-[60px] flex-shrink-0 z-20 relative">
-      <div class="w-[76px] flex justify-start">
-        <span
-          class="inline-flex h-2 w-2 rounded-full"
-          :class="realtimeConnection.connected ? 'bg-primary' : 'bg-error'"
-          :title="realtimeConnection.connected ? t('settings.connected') : t('settings.disconnected')"
-          :aria-label="realtimeConnection.connected ? t('settings.connected') : t('settings.disconnected')"
-        />
-      </div>
+      <div class="w-[76px]" aria-hidden="true" />
       <div class="flex-1 flex flex-col items-center justify-center min-w-0">
-        <span class="inline-flex items-center gap-1.5 rounded-full border border-outline-variant bg-surface-container-low px-3 py-1 text-xs font-semibold text-on-surface max-w-[190px]">
+        <span class="inline-flex items-center gap-2 rounded-full border border-outline-variant bg-surface-container-low px-3.5 py-1 text-xs font-semibold text-on-surface max-w-[200px]">
+          <span
+            class="inline-flex h-2 w-2 shrink-0 rounded-full"
+            :class="realtimeConnection.connected ? 'bg-primary' : 'bg-error'"
+            :title="realtimeConnection.connected ? t('settings.connected') : t('settings.disconnected')"
+            :aria-label="realtimeConnection.connected ? t('settings.connected') : t('settings.disconnected')"
+          />
           <span class="truncate">{{ roomStore.currentRoom?.name || t('app.lounge') }}</span>
         </span>
       </div>
@@ -95,7 +94,7 @@
       <div class="mobile-now-playing-spacer flex-1 min-h-[15px] flex-shrink-0" aria-hidden="true" />
 
       <!-- Track Info, Volume & Like -->
-      <div v-if="music || player.isLoading || player.isBuffering || player.isErrorState" class="mobile-now-playing-track flex items-center justify-between mb-8 flex-shrink-0 z-10 mx-auto">
+      <div v-if="music || player.isLoading || player.isBuffering || player.isErrorState" class="mobile-now-playing-track flex items-center justify-between mb-5 flex-shrink-0 z-10 mx-auto">
         <div class="flex min-w-0 flex-1 flex-col overflow-hidden">
           <h1 class="font-title text-title text-text-primary line-clamp-2 break-words leading-snug tracking-tight">{{ trackTitle }}</h1>
           <p class="font-body text-body text-text-secondary truncate mt-1">{{ artistLine }}</p>
@@ -147,7 +146,7 @@
       </div>
 
       <!-- Progress Bar -->
-      <div class="mobile-now-playing-progress flex flex-col gap-xs mb-8 flex-shrink-0 z-10 mx-auto">
+      <div class="mobile-now-playing-progress flex flex-col gap-xs mb-6 flex-shrink-0 z-10 mx-auto">
         <ProgressScrubber
           :current-ms="player.playbackPositionMs"
           :duration="durationMs"
@@ -162,8 +161,8 @@
           class="h-1.5"
         />
         <div class="flex justify-between font-micro text-micro text-text-secondary mt-1">
-          <span>{{ formatTime(player.playbackPositionMs) }}</span>
-          <span>{{ formatTime(durationMs) }}</span>
+          <span>{{ formatShortDuration(player.playbackPositionMs) }}</span>
+          <span>{{ formatShortDuration(durationMs) }}</span>
         </div>
       </div>
 
@@ -279,6 +278,7 @@ import CoverImage from '../CoverImage.vue';
 import ProgressScrubber from '../ui/ProgressScrubber.vue';
 import RoomVideoSlot from '../video/RoomVideoSlot.vue';
 import { useVideoViewStore } from '../../domains/playback/videoView';
+import { formatShortDuration } from '../../utils/format';
 
 const { t } = useI18n();
 const roomStore = useRoomStore();
@@ -324,15 +324,6 @@ watch(volumePanelOpen, (open) => {
 onUnmounted(() => {
   document.removeEventListener('pointerdown', handleDocumentPointerDown, true);
 });
-
-
-const formatTime = (ms) => {
-  if (!ms || isNaN(ms)) return '0:00';
-  const totalSeconds = Math.floor(ms / 1000);
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  return `${minutes}:${seconds.toString().padStart(2, '0')}`;
-};
 
 defineProps({ settingsOpen: Boolean });
 defineEmits(['close', 'open-settings']);
@@ -396,7 +387,7 @@ main.mobile-now-playing-main {
 }
 
 :global(.light) .mobile-now-playing-art {
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.16);
+  box-shadow: 0 12px 26px -8px rgba(23, 29, 26, 0.14);
 }
 
 

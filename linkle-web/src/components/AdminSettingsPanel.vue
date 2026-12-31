@@ -267,6 +267,7 @@
 
       <div class="admin-panel">
         <h4>{{ t('settings.admin.userAccess') }}</h4>
+        <p class="admin-hint">{{ t('settings.admin.userAccessHint') }}</p>
         <label class="admin-field">
           <span>{{ t('settings.admin.userPlaceholder') }}</span>
           <input
@@ -289,17 +290,23 @@
       <div class="admin-panel">
         <h4>{{ t('settings.admin.platformCredentials') }}</h4>
         <p class="admin-hint">{{ t('settings.admin.platformCredentialsHint') }}</p>
-        <div class="grid grid-cols-[minmax(0,1fr)_auto] gap-2.5">
-          <input v-model="neteaseCredential" type="password" autocomplete="off" class="admin-input" :placeholder="t('settings.admin.neteaseCookiePlaceholder')" :aria-label="t('settings.admin.neteaseCookie')" />
-          <button class="admin-action admin-action--tonal" type="button" :disabled="busy || !neteaseCredential.trim()" @click="updatePlatformCredential('netease')">
-            {{ t('settings.admin.updateCredential') }}
-          </button>
+        <div class="admin-field">
+          <label for="admin-netease-cookie">{{ t('settings.admin.neteaseCookie') }}</label>
+          <div class="grid grid-cols-[minmax(0,1fr)_auto] gap-2.5">
+            <input id="admin-netease-cookie" v-model="neteaseCredential" type="password" autocomplete="off" class="admin-input" :placeholder="t('settings.admin.neteaseCookiePlaceholder')" />
+            <button class="admin-action admin-action--tonal" type="button" :disabled="busy || !neteaseCredential.trim()" @click="updatePlatformCredential('netease')">
+              {{ t('settings.admin.updateCredential') }}
+            </button>
+          </div>
         </div>
-        <div class="grid grid-cols-[minmax(0,1fr)_auto] gap-2.5">
-          <input v-model="bilibiliCredential" type="password" autocomplete="off" class="admin-input" :placeholder="t('settings.admin.bilibiliSessdataPlaceholder')" :aria-label="t('settings.admin.bilibiliSessdata')" />
-          <button class="admin-action admin-action--tonal" type="button" :disabled="busy || !bilibiliCredential.trim()" @click="updatePlatformCredential('bilibili')">
-            {{ t('settings.admin.updateCredential') }}
-          </button>
+        <div class="admin-field">
+          <label for="admin-bilibili-sessdata">{{ t('settings.admin.bilibiliSessdata') }}</label>
+          <div class="grid grid-cols-[minmax(0,1fr)_auto] gap-2.5">
+            <input id="admin-bilibili-sessdata" v-model="bilibiliCredential" type="password" autocomplete="off" class="admin-input" :placeholder="t('settings.admin.bilibiliSessdataPlaceholder')" />
+            <button class="admin-action admin-action--tonal" type="button" :disabled="busy || !bilibiliCredential.trim()" @click="updatePlatformCredential('bilibili')">
+              {{ t('settings.admin.updateCredential') }}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -616,8 +623,8 @@ watch(
 .admin-session-pill {
   min-height: 28px;
   border-radius: 9999px;
-  background: var(--m3-secondary-container);
-  color: var(--m3-on-secondary-container);
+  background: var(--accent);
+  color: var(--on-primary);
   display: inline-flex;
   align-items: center;
   padding: 0 12px;
@@ -634,9 +641,10 @@ watch(
   gap: 6px;
 }
 
-.admin-field > span {
+.admin-field > span,
+.admin-field > label {
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--m3-on-surface-variant);
 }
 

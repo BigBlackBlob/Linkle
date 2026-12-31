@@ -112,7 +112,7 @@
           <div class="relative">
             <button
               type="button"
-              class="mr-4 flex items-center gap-1.5 cursor-pointer rounded-full border border-outline-variant bg-surface-container-high p-1 xl:pl-1 xl:pr-2.5 transition-colors hover:bg-surface-container-highest focus-visible:ring-2 focus-visible:ring-[var(--accent-muted)]"
+              class="mr-4 flex items-center gap-1.5 cursor-pointer rounded-full border border-outline-variant bg-surface-container-high py-1 pl-1 pr-2.5 transition-colors hover:bg-surface-container-highest focus-visible:ring-2 focus-visible:ring-[var(--accent-muted)]"
               :aria-label="t('settings.activeUsers')"
               :title="t('settings.activeUsers')"
               @click="toggleUserList"
@@ -134,7 +134,7 @@
                   <span class="font-micro text-[10px] font-bold">+{{ extraUserCount }}</span>
                 </div>
               </div>
-              <span class="hidden xl:inline text-xs font-semibold tabular-nums text-on-surface-variant">{{ presenceStore.count }}</span>
+              <span class="text-xs font-semibold tabular-nums text-on-surface-variant">{{ presenceStore.count }}</span>
             </button>
 
             <Transition name="mp-popover-fade">

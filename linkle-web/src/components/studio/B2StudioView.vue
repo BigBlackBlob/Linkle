@@ -79,10 +79,10 @@
           <!-- Meta Header Strip -->
           <div class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-outline-variant pb-3">
             <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-2 text-xs font-semibold text-primary">
+              <div class="flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-primary">
                 <span class="inline-block h-1.5 w-1.5 rounded-full bg-primary" aria-hidden="true" />
                 <span class="truncate">
-                  {{ music ? `${trackTitle} · ${artistLine}` : currentRoomName }}
+                  {{ music ? `${t('player.nowPlaying')} · ${platformLabel}` : currentRoomName }}
                 </span>
               </div>
             </div>
@@ -99,27 +99,45 @@
             </div>
           </div>
 
-          <!-- Lyrics Stage or Calm Editorial Empty State -->
-          <div class="min-h-0 flex-1 overflow-hidden pt-2">
-            <AppleLyricsPanel
-              v-if="music || player.isLoading || player.isBuffering || player.isErrorState"
-              class="h-full w-full"
-              :lyrics="player.lyricDetail.lyric || player.lyricText"
-              :translated-lyrics="player.lyricDetail.translatedLyric"
-              :romanized-lyrics="player.lyricDetail.romanizedLyric"
-              :word-lyric="player.lyricDetail.wordLyric"
-              :word-translated-lyric="player.lyricDetail.wordTranslatedLyric"
-              :word-romanized-lyric="player.lyricDetail.wordRomanizedLyric"
-              :show-translation="uiStore.showLyricTranslation"
-              :show-romanization="uiStore.showLyricRomanization"
-              :current-time-ms="progressMs"
-              :is-playing="!player.isPaused"
-              :is-dark-mode="uiStore.isDarkMode"
-              :bg-color="ambientAccent"
-              :lyrics-loaded="!!music"
-              @toggle-translation="uiStore.toggleLyricTranslation"
-              @toggle-romanization="uiStore.toggleLyricRomanization"
-            />
+          <!-- Editorial Hero Title + Synced Lyrics or Rich No-Lyrics Stage -->
+          <div class="flex min-h-0 flex-1 flex-col overflow-hidden pt-3">
+            <template v-if="music || player.isLoading || player.isBuffering || player.isErrorState">
+              <template v-if="hasLyrics">
+                <div class="shrink-0 pb-2">
+                  <h1 class="truncate text-xl font-bold tracking-tight text-on-surface lg:text-2xl" :title="trackTitle">{{ trackTitle }}</h1>
+                  <p class="mt-0.5 truncate text-sm font-medium text-primary" :title="artistLine">{{ artistLine }}</p>
+                </div>
+                <AppleLyricsPanel
+                  class="min-h-0 flex-1 w-full"
+                  :lyrics="player.lyricDetail.lyric || player.lyricText"
+                  :translated-lyrics="player.lyricDetail.translatedLyric"
+                  :romanized-lyrics="player.lyricDetail.romanizedLyric"
+                  :word-lyric="player.lyricDetail.wordLyric"
+                  :word-translated-lyric="player.lyricDetail.wordTranslatedLyric"
+                  :word-romanized-lyric="player.lyricDetail.wordRomanizedLyric"
+                  :show-translation="uiStore.showLyricTranslation"
+                  :show-romanization="uiStore.showLyricRomanization"
+                  :current-time-ms="progressMs"
+                  :is-playing="!player.isPaused"
+                  :is-dark-mode="uiStore.isDarkMode"
+                  :bg-color="ambientAccent"
+                  :lyrics-loaded="!!music"
+                  @toggle-translation="uiStore.toggleLyricTranslation"
+                  @toggle-romanization="uiStore.toggleLyricRomanization"
+                />
+              </template>
+              <div v-else class="flex flex-1 flex-col justify-center gap-3 px-1 py-4">
+                <h1 class="max-w-[540px] text-2xl font-extrabold leading-tight tracking-tight text-on-surface lg:text-[32px] break-words line-clamp-2" :title="trackTitle">
+                  {{ trackTitle }}
+                </h1>
+                <p class="max-w-[520px] truncate text-base font-semibold text-primary lg:text-lg" :title="artistLine">
+                  {{ artistLine }}
+                </p>
+                <p class="mt-2 max-w-[420px] text-xs leading-relaxed text-on-surface-variant">
+                  {{ t('player.noLyricsSubtle') }}
+                </p>
+              </div>
+            </template>
             <div v-else class="flex h-full flex-col justify-center gap-3 px-2 py-4" role="status">
               <div class="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-primary">
                 {{ t('player.nowPlaying') }}
@@ -259,7 +277,7 @@
                 class="material-symbols-outlined text-[11px] text-on-surface-variant opacity-60"
                 :title="t('player.onlyRequester')"
               >lock</span>
-              <span class="font-mono text-[10px] tabular-nums text-on-surface-variant">{{ formatDuration(progressMs) }}</span>
+              <span class="font-mono text-[10.5px] tabular-nums text-on-surface-variant">{{ formatShortDuration(progressMs) }}</span>
             </div>
             <button
               type="button"
@@ -279,12 +297,12 @@
                 <span v-if="canSeek" class="b2-seek-thumb" :style="{ left: progressPercent }" aria-hidden="true" />
               </span>
             </button>
-            <span class="w-10 font-mono text-[10px] tabular-nums text-on-surface-variant">{{ formatDuration(durationMs) }}</span>
+            <span class="w-10 font-mono text-[10.5px] tabular-nums text-on-surface-variant">{{ formatShortDuration(durationMs) }}</span>
           </div>
         </div>
 
-        <!-- Right: Volume + Quick Add Track CTA -->
-        <div class="flex shrink-0 items-center justify-end gap-2">
+        <!-- Right: Clean Volume Control (Play/Pause stays sole primary visual focal point) -->
+        <div class="flex shrink-0 items-center justify-end gap-1.5">
           <div class="hidden sm:flex items-center gap-1.5">
             <button
               type="button"
@@ -298,7 +316,7 @@
             </button>
             <input
               v-model.number="uiStore.volume"
-              class="w-16 lg:w-20"
+              class="w-20 lg:w-24"
               min="0"
               max="1"
               step="0.01"
@@ -306,16 +324,6 @@
               :aria-label="t('player.volume')"
             />
           </div>
-          <button
-            v-if="openSearch"
-            type="button"
-            class="h-8 px-3 text-xs whitespace-nowrap"
-            :class="music ? 'm3-filled-btn' : 'm3-tonal-btn'"
-            @click="openSearch()"
-          >
-            <span class="material-symbols-outlined text-[15px]">add</span>
-            <span>{{ t('player.addFirstTrack') }}</span>
-          </button>
         </div>
       </div>
     </div>
@@ -333,7 +341,7 @@ import QueuePlaylistsModule from '../modules/QueuePlaylistsModule.vue'
 import { useNowPlayingViewModel } from '../../composables/useNowPlayingViewModel'
 import { useRoomRuntimeStore } from '../../domains/realtime/roomRuntimeStore'
 import { useRoomStore } from '../../stores/room'
-import { formatDuration } from '../../utils/format'
+import { formatShortDuration } from '../../utils/format'
 
 const { t } = useI18n()
 const roomStore = useRoomStore()
@@ -374,6 +382,9 @@ watch(isNarrowViewport, (narrow) => {
 }, { immediate: true })
 
 const currentRoomName = computed(() => roomStore.currentRoom?.name || t('app.lounge'))
+const hasLyrics = computed(() => Boolean(
+  (player.lyricDetail.lyric || player.lyricText || player.lyricDetail.wordLyric || '').trim()
+))
 const trackKey = computed(() => (
   music.value ? `${music.value.platform || ''}:${music.value.id || trackTitle.value}` : 'empty'
 ))
@@ -439,7 +450,7 @@ const toggleMute = () => {
 }
 
 :global(.light) .b2-floating-dock {
-  box-shadow: 0 6px 20px -6px rgba(23, 29, 26, 0.14);
+  box-shadow: 0 4px 14px -4px rgba(23, 29, 26, 0.10);
 }
 
 .b2-dock-icon-btn {
@@ -470,9 +481,9 @@ const toggleMute = () => {
 }
 
 .b2-fab-play {
-  width: 38px;
-  height: 38px;
-  border-radius: var(--radius-md);
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-full);
 }
 
 .b2-seek-thumb {
@@ -482,8 +493,8 @@ const toggleMute = () => {
   height: 10px;
   border-radius: var(--radius-full);
   background: var(--accent);
-  transform: translate(-50%, -50%) scale(0.7);
-  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.85);
+  opacity: 0.92;
   pointer-events: none;
   transition: opacity var(--motion-exit) var(--motion-ease-standard),
     transform var(--motion-exit) var(--motion-ease-standard);
@@ -492,7 +503,7 @@ const toggleMute = () => {
 .b2-seek-bar.is-seekable:hover .b2-seek-thumb,
 .b2-seek-bar.is-seekable:focus-visible .b2-seek-thumb {
   opacity: 1;
-  transform: translate(-50%, -50%) scale(1);
+  transform: translate(-50%, -50%) scale(1.15);
 }
 
 .b2-fade-enter-active,

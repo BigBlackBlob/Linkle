@@ -25,10 +25,10 @@
     </template>
 
     <template #meta>
-      <!-- Meta fallback is duration, but maybe we just show status or index -->
       <span v-if="index !== undefined">{{ String(index + 1).padStart(2, '0') }}</span>
-      <span v-if="item.status === 'DOWNLOADING' || item.status === 'PENDING'" class="text-primary animate-pulse ml-2">{{ t('queue.loading') }}</span>
-      <span v-if="item.status === 'FAILED'" class="text-error ml-2">{{ t('queue.failed') }}</span>
+      <span v-if="item.status === 'DOWNLOADING'" class="text-primary animate-pulse ml-2">{{ t('queue.loading') }}</span>
+      <span v-else-if="item.status === 'FAILED'" class="text-error ml-2">{{ t('queue.failed') }}</span>
+      <span v-else-if="item.music?.duration > 0" class="ml-2 font-mono tabular-nums opacity-75">{{ formatShortDuration(item.music.duration) }}</span>
     </template>
 
     <template #suffix>
@@ -61,6 +61,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Check, ChevronsUp, GripVertical, Trash2 } from 'lucide-vue-next';
 import { useRoomCommandStore } from '../domains/realtime/roomCommandStore';
+import { formatShortDuration } from '../utils/format';
 import TrackListItem from './ui/TrackListItem.vue';
 import VideoIntentBadge from './ui/VideoIntentBadge.vue';
 

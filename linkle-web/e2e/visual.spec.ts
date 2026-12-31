@@ -25,10 +25,10 @@ async function waitForFonts(page: Page): Promise<void> {
 
 async function loginAsAdmin(page: Page): Promise<void> {
   await page.goto('/')
-  await page.getByRole('button', { name: '平台管理员登录' }).click()
-  await page.getByLabel('管理员账号').fill(adminUsername)
-  await page.getByLabel('管理员密码').fill(adminPassword)
-  await page.getByRole('button', { name: '平台管理员登录' }).click()
+  await page.getByRole('button', { name: /Admin sign in|平台管理员登录/ }).click()
+  await page.getByLabel(/Admin username|管理员账号/).fill(adminUsername)
+  await page.getByLabel(/Admin password|管理员密码/).fill(adminPassword)
+  await page.getByRole('button', { name: /Admin sign in|平台管理员登录/ }).click()
   await expect(page.getByPlaceholder('Create a room...')).toBeVisible()
   await waitForFonts(page)
 }
@@ -78,7 +78,7 @@ test.describe('visual baselines', () => {
     ]) {
       await page.setViewportSize(viewport)
       await page.goto('/')
-      await expect(page.getByRole('button', { name: '以访客身份进入' })).toBeVisible()
+      await expect(page.getByRole('button', { name: /Continue as guest|以访客身份进入/ })).toBeVisible()
       await waitForFonts(page)
       await expect(page).toHaveScreenshot(`entry-${viewport.name}.png`, {
         animations: 'disabled',
@@ -190,9 +190,9 @@ test.describe('visual baselines', () => {
     await installVisualFonts(guestContext)
     const page = await guestContext.newPage()
     await page.goto('/')
-    await page.getByRole('button', { name: '以访客身份进入' }).click()
-    await page.getByLabel('昵称').fill('Visual Guest')
-    await page.getByRole('button', { name: '立即进入' }).click()
+    await page.getByRole('button', { name: /Continue as guest|以访客身份进入/ }).click()
+    await page.getByLabel(/Nickname|昵称/).fill('Visual Guest')
+    await page.getByRole('button', { name: /Join now|立即进入/ }).click()
     await page.getByText(roomName, { exact: true }).click()
     const accessDialog = page.getByRole('dialog', { name: /Join private room|加入私有房间/ })
     await expect(accessDialog).toBeVisible()

@@ -86,6 +86,29 @@ export default {
       invalidPassword: 'Invalid password',
       passwordEmpty: 'Password cannot be empty',
       setupFailed: 'Setup failed'
+    },
+    entry: {
+      restoring: 'Restoring your session…',
+      welcome: 'Welcome to Linkle',
+      chooseMethod: 'Choose how to join. You will pick a room next.',
+      guestButton: 'Continue as guest',
+      adminButton: 'Admin sign in',
+      unableTitle: 'Unable to continue',
+      unableDesc: 'Linkle could not verify your session.',
+      guestSubtitle: 'Pick a nickname to start listening together.',
+      nicknameLabel: 'Nickname',
+      nicknamePlaceholder: 'What should we call you?',
+      entering: 'Joining…',
+      enterNow: 'Join now',
+      backToEntry: 'Back to sign-in options',
+      adminTitle: 'Administrator sign in',
+      adminSubtitle: 'Sign in with an administrator account.',
+      adminUsernameLabel: 'Admin username',
+      adminPasswordLabel: 'Admin password',
+      signingIn: 'Signing in…',
+      networkError: 'Cannot reach the server. Check your connection and try again.',
+      guestFailed: 'Could not create a guest session. Please try again.',
+      adminInvalid: 'Invalid administrator username or password.'
     }
   },
     rooms: {
@@ -223,6 +246,7 @@ export default {
       grantNavidrome: 'Enable Navidrome',
       revokeNavidrome: 'Disable Navidrome',
       userAccess: 'User access',
+      userAccessHint: 'Grant or revoke Navidrome source access for the target user in the current room.',
       platformCredentials: 'Platform credentials',
       platformCredentialsHint: 'Updates apply immediately. Submitted values are not shown again.',
       neteaseCookie: 'Netease Cookie',
@@ -350,6 +374,7 @@ export default {
     waitingFirstTrackHint: 'The next song will appear here.',
     addFirstTrack: 'Add a track',
     stageReadySubtitle: 'Search across Netease, Bilibili, YouTube, and local library to listen together with synced lyrics.',
+    noLyricsSubtle: 'Synced lyrics are not available for this track.',
     nowPlayingIn: 'NOW PLAYING',
     requestedByShort: 'Req',
     listenersShort: 'Listeners'

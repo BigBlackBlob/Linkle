@@ -32,7 +32,13 @@
                 class="flex-1 bg-surface-container-high border border-outline-variant rounded-full px-5 py-2.5 text-sm focus:border-primary outline-none text-on-surface placeholder:text-on-surface-variant transition-colors"
                 @keyup.enter="handleSearchAction"
               />
-              <button @click="handleSearchAction" class="m3-filled-btn px-6 text-xs" :aria-label="t('search.searchAria')" :title="t('search.searchAria')">
+              <button
+                @click="handleSearchAction"
+                :disabled="!keyword.trim() && platform !== 'local' && searchType !== PLAYLIST_SEARCH_TYPE"
+                class="m3-filled-btn px-6 text-xs disabled:bg-surface-container-highest disabled:text-on-surface-variant disabled:opacity-75"
+                :aria-label="t('search.searchAria')"
+                :title="t('search.searchAria')"
+              >
                 {{ t('search.title') }}
               </button>
             </div>
@@ -181,10 +187,10 @@
                         <span>{{ expandedAlbumIds.has(item.id) ? t('search.collapseAlbumSongs') : t('search.viewAlbumSongs') }}</span>
                         <span class="material-symbols-outlined text-[16px]">{{ expandedAlbumIds.has(item.id) ? 'expand_less' : 'expand_more' }}</span>
                       </button>
-                      <button @click.stop="handleAddClick(item)" class="text-primary hover:text-text-primary" :title="resultMode === ALBUM_SEARCH_TYPE ? t('search.addAlbum') : t('search.addSong')" :aria-label="resultMode === ALBUM_SEARCH_TYPE ? t('search.addAlbum') : t('search.addSong')">
+                      <button @click.stop="handleAddClick(item)" class="inline-flex h-8 w-8 items-center justify-center rounded-full text-primary transition-colors hover:bg-[var(--m3-state-hover)]" :title="resultMode === ALBUM_SEARCH_TYPE ? t('search.addAlbum') : t('search.addSong')" :aria-label="resultMode === ALBUM_SEARCH_TYPE ? t('search.addAlbum') : t('search.addSong')">
                         <span class="material-symbols-outlined text-[20px]">{{ resultMode === 'album' ? 'library_add' : 'add_circle' }}</span>
                       </button>
-                      <button v-if="resultMode !== ALBUM_SEARCH_TYPE" @click.stop="saveSingleSong(item)" class="text-text-muted hover:text-primary" :title="t('personalPlaylists.saveSong')" :aria-label="t('personalPlaylists.saveSong')">
+                      <button v-if="resultMode !== ALBUM_SEARCH_TYPE" @click.stop="saveSingleSong(item)" class="inline-flex h-8 w-8 items-center justify-center rounded-full text-on-surface-variant transition-colors hover:bg-[var(--m3-state-hover)] hover:text-primary" :title="t('personalPlaylists.saveSong')" :aria-label="t('personalPlaylists.saveSong')">
                         <span class="material-symbols-outlined text-[20px]">playlist_add</span>
                       </button>
                     </div>

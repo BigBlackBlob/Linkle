@@ -20,7 +20,7 @@
         <div class="personal-info__avatar">{{ initials }}</div>
         <div class="personal-info__identity">
           <strong>{{ userStore.currentUser.name }}</strong>
-          <span>{{ accountUsername }}</span>
+          <span v-if="accountUsername && accountUsername !== userStore.currentUser.name">{{ accountUsername }}</span>
         </div>
         <dl class="personal-info__facts">
           <div>
@@ -50,7 +50,7 @@
               aria-describedby="account-profile-status"
             />
           </label>
-          <button type="submit" :disabled="savingProfile || !displayName">
+          <button type="submit" :disabled="savingProfile || !displayName || displayName === userStore.currentUser.name">
             {{ savingProfile ? t('settings.account.saving') : t('settings.account.saveProfile') }}
           </button>
         </form>
@@ -294,6 +294,7 @@ const logout = async () => {
 
 .personal-info__identity {
   min-width: 0;
+  align-self: center;
 }
 
 .personal-info__identity strong,
@@ -380,10 +381,11 @@ const logout = async () => {
 
 .personal-info__form input {
   width: 100%;
+  height: 42px;
   border: 1px solid var(--m3-outline-variant);
   border-radius: 12px;
   background: var(--m3-surface-container-high);
-  padding: 10px 14px;
+  padding: 0 14px;
   color: var(--m3-on-surface);
 }
 
@@ -402,7 +404,7 @@ const logout = async () => {
 .personal-info__form button,
 .personal-info__secondary {
   align-self: end;
-  min-height: 40px;
+  min-height: 42px;
   border: 1px solid transparent;
   border-radius: 9999px;
   padding: 10px 18px;
@@ -436,7 +438,10 @@ const logout = async () => {
 }
 
 .personal-info__form button:disabled {
-  opacity: 0.8;
+  background: var(--m3-surface-container-highest);
+  color: var(--m3-on-surface-variant);
+  opacity: 0.72;
+  cursor: not-allowed;
 }
 
 .personal-info__actions {
@@ -454,6 +459,7 @@ const logout = async () => {
 
 /* Security actions use a neutral surface while profile saving uses the accent. */
 .personal-info__actions > .personal-info__secondary {
+  align-self: flex-start;
   border-color: var(--border-default);
   background: var(--surface-2);
   color: var(--text-primary);
@@ -583,7 +589,7 @@ const logout = async () => {
   }
 
   .personal-info__actions {
-    align-items: stretch;
+    align-items: flex-start;
     flex-direction: column;
   }
 

@@ -64,7 +64,7 @@
         <div class="flex items-center justify-center gap-3">
           <div class="flex items-center justify-end gap-1 w-14">
             <span v-if="!canSeek && durationMs > 0" class="material-symbols-outlined text-[12px] text-text-muted opacity-50" :title="t('player.onlyRequester')">lock</span>
-            <span class="text-right font-micro text-micro tabular-nums text-text-muted">{{ formatDuration(progressMs) }}</span>
+            <span class="text-right font-micro text-micro tabular-nums text-text-muted">{{ formatShortDuration(progressMs) }}</span>
           </div>
           <button
             class="np-seek-bar flex h-4 flex-1 items-center rounded-full"
@@ -79,7 +79,7 @@
               <span v-if="canSeek" class="np-seek-thumb" :style="{ left: progressPercent }" aria-hidden="true" />
             </span>
           </button>
-          <span class="w-14 font-micro text-micro tabular-nums text-text-muted">{{ formatDuration(durationMs) }}</span>
+          <span class="w-14 font-micro text-micro tabular-nums text-text-muted">{{ formatShortDuration(durationMs) }}</span>
         </div>
 
         <div class="player-transport flex w-full items-center justify-between gap-1">
@@ -200,7 +200,7 @@ import { Shuffle, SkipBack, Play, Pause, SkipForward, Heart, VolumeX, Volume2, L
 import CoverImage from '../CoverImage.vue';
 import { useNowPlayingViewModel } from '../../composables/useNowPlayingViewModel';
 import { useLayoutStore } from '../../stores/layout';
-import { formatDuration } from '../../utils/format';
+import { formatShortDuration } from '../../utils/format';
 
 const { t } = useI18n();
 const layoutStore = useLayoutStore();

@@ -11,6 +11,6 @@ describe('AuthOverlay guest/admin entry', () => {
     expect(source).not.toContain('redeemInvite');
     expect(source).not.toContain('secretFromLocation');
     expect(source).toContain('loginAccount');
-    expect(source).toContain('平台管理员登录');
+    expect(source).toContain("t('auth.entry.adminButton')");
   });
 });

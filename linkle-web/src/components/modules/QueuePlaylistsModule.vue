@@ -78,6 +78,7 @@ import type { PlaylistScope } from '../../domains/playlists/playlistService'
 import { useRoomRuntimeStore } from '../../domains/realtime/roomRuntimeStore'
 import { useRoomPlaylistsStore } from '../../stores/roomPlaylists'
 import { useUserPlaylistsStore } from '../../stores/userPlaylists'
+import { useUserStore } from '../../stores/user'
 import { useChatStore } from '../../stores/chat'
 import { useUiStore } from '../../stores/ui'
 import QueueTabPane from './queue-playlists/QueueTabPane.vue'
@@ -94,6 +95,7 @@ const props = withDefaults(defineProps<{
 const runtime = useRoomRuntimeStore()
 const roomPlaylists = useRoomPlaylistsStore()
 const personalPlaylists = useUserPlaylistsStore()
+const userStore = useUserStore()
 const chatStore = useChatStore()
 const uiStore = useUiStore()
 const { t } = useI18n()
@@ -126,11 +128,9 @@ const playlistsPaneRef = ref<InstanceType<typeof PlaylistsTabPane> | null>(null)
 const queue = computed(() => runtime.queue)
 const playlistStore = computed(() => (scope.value === 'room' ? roomPlaylists : personalPlaylists))
 const playlistTabCount = computed(() => {
-  const base = playlistStore.value.playlists.length
-  if (scope.value === 'personal' && !playlistStore.value.playlists.some(p => p.systemKey === 'liked-songs')) {
-    return base + 1
-  }
-  return base
+  const roomCount = roomPlaylists.playlists.length
+  const personalCount = userStore.isGuest ? 0 : personalPlaylists.playlists.length
+  return roomCount + personalCount
 })
 
 watch(activeTab, () => {
@@ -141,6 +141,9 @@ const formatCount = (count: number) => (count > 99 ? '99+' : String(count))
 
 onMounted(() => {
   void roomPlaylists.loadPlaylists()
+  if (!userStore.isGuest && userStore.isSignedIn) {
+    void personalPlaylists.loadPlaylists().catch(() => {})
+  }
 })
 </script>
 
