@@ -27,7 +27,7 @@
     <template #meta>
       <!-- Meta fallback is duration, but maybe we just show status or index -->
       <span v-if="index !== undefined">{{ String(index + 1).padStart(2, '0') }}</span>
-      <span v-if="item.status === 'DOWNLOADING' || item.status === 'PENDING'" class="text-accent animate-pulse ml-2">{{ t('queue.loading') }}</span>
+      <span v-if="item.status === 'DOWNLOADING' || item.status === 'PENDING'" class="text-primary animate-pulse ml-2">{{ t('queue.loading') }}</span>
       <span v-if="item.status === 'FAILED'" class="text-error ml-2">{{ t('queue.failed') }}</span>
     </template>
 

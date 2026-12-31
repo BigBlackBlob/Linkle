@@ -77,7 +77,6 @@ async function copy() {
   padding: 7px 10px;
   color: var(--text-primary);
   font-size: 13px;
-  color-scheme: dark;
 }
 .invite-row button {
   min-height: 36px;

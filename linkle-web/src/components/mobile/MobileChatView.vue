@@ -74,7 +74,7 @@
         <div class="flex-1 flex items-center bg-surface-panel h-[48px] rounded-2xl px-4 border border-border-default focus-within:border-primary/50 transition-colors group">
           <input 
             v-model="input"
-            class="flex-1 bg-transparent border-none outline-none text-body font-body text-primary placeholder-text-muted w-full" 
+            class="flex-1 bg-transparent border-none outline-none text-body font-body text-text-primary placeholder-text-muted w-full" 
             :placeholder="t('chat.placeholder')" 
             type="text"
             autocomplete="off"

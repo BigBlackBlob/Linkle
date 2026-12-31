@@ -6,7 +6,7 @@
         :key="size"
         type="button"
         class="min-h-[36px] rounded-xl px-3 text-xs font-semibold transition-colors"
-        :class="ui.mobilePreviewWidth === size ? 'bg-[var(--accent)] text-[var(--text-inverse)]' : 'text-[var(--text-secondary)] hover:bg-[var(--surface-3)]'"
+        :class="ui.mobilePreviewWidth === size ? 'bg-[var(--accent)] text-[var(--on-primary)]' : 'text-[var(--text-secondary)] hover:bg-[var(--surface-3)]'"
         @click="ui.setMobilePreviewWidth(size)"
       >
         {{ size }}

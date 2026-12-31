@@ -460,6 +460,7 @@ export default {
     sectionCurrentDj: '当前点歌者',
     sectionLiked: '已点赞当前曲目',
     sectionListeners: '其他在线听众',
+    sectionAllListeners: '在线听众',
     nowSpinning: '正在播放 · 由 {name} 点播',
     onlineCount: '{count} 人在线',
     empty: '暂无在线成员。'

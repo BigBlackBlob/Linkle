@@ -61,7 +61,7 @@
               placeholder="Create a room..."
               @keyup.enter="createRoom"
           />
-          <button @click="createRoom" class="rounded-xl bg-[var(--accent)] px-4 text-sm font-semibold text-[var(--text-inverse)]">{{ $t('rooms.create') }}</button>
+          <button @click="createRoom" class="rounded-xl bg-[var(--accent)] px-4 text-sm font-semibold text-[var(--on-primary)]">{{ $t('rooms.create') }}</button>
         </div>
         <label v-if="userStore.capabilities.canCreateRoom" class="mt-2 flex items-center gap-2 text-xs text-[var(--text-secondary)]">
           <input v-model="newRoomPrivate" type="checkbox" class="h-4 w-4 accent-[var(--accent)]" />
@@ -90,7 +90,7 @@
     </div>
 
     <Transition name="mp-modal-fade">
-    <div v-if="editingRoom" class="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-[var(--surface-0)]/70 p-4 backdrop-blur-xl">
+    <div v-if="editingRoom" class="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-bg-base/70 p-4 backdrop-blur-xl">
       <div class="mp-modal-panel w-full max-w-md rounded-2xl border border-[var(--border-default)] bg-[var(--surface-4)] p-6 shadow-2xl">
         <div class="mb-5 flex items-center justify-between">
           <h2 class="text-lg font-bold text-[var(--text-primary)]">Edit Lounge</h2>
@@ -127,14 +127,14 @@
         </div>
         <div class="mt-6 flex justify-end gap-2">
           <button class="rounded-xl border border-[var(--border-default)] px-4 py-2 text-sm text-[var(--text-secondary)] hover:bg-[var(--surface-3)]" @click="closeRoomDialog">Cancel</button>
-          <button class="rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--text-inverse)] hover:bg-[var(--accent-hover)]" @click="saveRoomEdit">Save</button>
+          <button class="rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--on-primary)] hover:bg-[var(--accent-hover)]" @click="saveRoomEdit">Save</button>
         </div>
       </div>
     </div>
     </Transition>
 
     <Transition name="mp-modal-fade">
-    <div v-if="deletingRoom" class="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-[var(--surface-0)]/70 p-4 backdrop-blur-xl">
+    <div v-if="deletingRoom" class="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-bg-base/70 p-4 backdrop-blur-xl">
       <div class="mp-modal-panel w-full max-w-sm rounded-2xl border border-[var(--border-default)] bg-[var(--surface-4)] p-6 shadow-2xl">
         <h2 class="text-lg font-bold text-[var(--text-primary)]">Delete Lounge</h2>
         <p class="mt-2 text-sm text-[var(--text-secondary)]">Delete {{ deletingRoom.name }} and move listeners back to Lounge?</p>

@@ -1,5 +1,21 @@
 /* Shared styles for QueuePlaylistsModule and its tab panes */
 
+:where(.qp-module) :where(button, input, select, textarea) {
+  font-family: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+}
+
+:where(.qp-module) button {
+  cursor: pointer;
+}
+
+:where(.qp-module) button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
 .qp-icon-btn {
   width: 30px;
   height: 30px;

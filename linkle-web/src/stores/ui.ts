@@ -79,17 +79,28 @@ export const useUiStore = defineStore('ui', () => {
   const activeTheme = computed<CoverTheme>(() => deriveCoverTheme(dynamicAccent.value?.accent, isDarkMode.value))
   const stageGradient = computed(() => activeTheme.value.stageGradient)
 
+  const hexToRgbChannels = (hexColor: string): string | null => {
+    const match = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(hexColor.trim())
+    if (!match) return null
+    return `${parseInt(match[1]!, 16)} ${parseInt(match[2]!, 16)} ${parseInt(match[3]!, 16)}`
+  }
+
   const syncThemeClass = (val: boolean): void => {
     const root = document.documentElement
+    root.classList.add('theme-switching')
     root.classList.toggle('dark', val)
     root.classList.toggle('light', !val)
     syncAccentVariables()
+    void root.offsetHeight
+    root.classList.remove('theme-switching')
   }
 
   const syncAccentVariables = (): void => {
     const root = document.documentElement
     const active = activeTheme.value
     root.style.setProperty('--accent', active.accent)
+    const accentRgb = hexToRgbChannels(active.accent)
+    if (accentRgb) root.style.setProperty('--accent-rgb', accentRgb)
     root.style.setProperty('--accent-hover', active.accentHover)
     root.style.setProperty('--accent-muted', active.accentMuted)
     root.style.setProperty('--accent-subtle', active.accentSubtle)

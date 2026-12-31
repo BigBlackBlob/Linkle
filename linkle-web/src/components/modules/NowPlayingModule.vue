@@ -97,13 +97,13 @@
           </button>
           <button
             class="player-play-button"
-            :disabled="player.isPauseLocked && !player.isPaused"
+            :disabled="!music || (player.isPauseLocked && !player.isPaused)"
             @click="player.togglePause"
-            :aria-label="player.isPaused ? t('player.play') : t('player.pause')"
-            :title="player.isPaused ? t('player.play') : t('player.pause')"
+            :aria-label="!music || player.isPaused ? t('player.play') : t('player.pause')"
+            :title="!music || player.isPaused ? t('player.play') : t('player.pause')"
           >
             <Transition name="np-icon" mode="out-in">
-              <Play v-if="player.isPaused" key="play" :stroke-width="1.75" fill="currentColor" aria-hidden="true" />
+              <Play v-if="!music || player.isPaused" key="play" :stroke-width="1.75" fill="currentColor" aria-hidden="true" />
               <Pause v-else key="pause" :stroke-width="1.75" fill="currentColor" aria-hidden="true" />
             </Transition>
           </button>

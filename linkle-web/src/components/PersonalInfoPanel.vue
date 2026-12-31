@@ -253,7 +253,7 @@ const logout = async () => {
   font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
-  transition: background 160ms var(--ease-out, ease), color 160ms var(--ease-out, ease);
+  transition: background 160ms var(--motion-ease-out), color 160ms var(--motion-ease-out);
 }
 
 .personal-info__role--admin {
@@ -414,7 +414,7 @@ const logout = async () => {
   font-size: 12px;
   font-weight: 600;
   line-height: 1;
-  transition: background 160ms var(--ease-out, ease), color 160ms var(--ease-out, ease), opacity 160ms var(--ease-out, ease), transform 120ms var(--ease-out, ease);
+  transition: background 160ms var(--motion-ease-out), color 160ms var(--motion-ease-out), opacity 160ms var(--motion-ease-out), transform 120ms var(--motion-ease-out);
 }
 
 .personal-info__form button:hover:not(:disabled) {

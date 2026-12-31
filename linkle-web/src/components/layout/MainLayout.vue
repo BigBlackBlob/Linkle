@@ -50,7 +50,7 @@
                 </div>
                 
                 <div class="ml-3 flex items-center gap-2">
-                  <span v-if="roomStore.currentRoomId === room.roomId" class="h-1.5 w-1.5 rounded-full bg-primary shadow-[0_0_8px_var(--primary)]"></span>
+                  <span v-if="roomStore.currentRoomId === room.roomId" class="h-1.5 w-1.5 rounded-full bg-primary shadow-[0_0_8px_var(--accent)]"></span>
                   <button
                     v-if="canDeleteRoom(room)"
                     class="material-symbols-outlined text-[18px] opacity-0 group-hover:opacity-60 hover:!opacity-100 hover:text-error transition-all"

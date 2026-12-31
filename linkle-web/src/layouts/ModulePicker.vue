@@ -28,20 +28,20 @@
             v-for="mod in availableModules"
             :key="mod.id"
             @click="addModule(mod.id)"
-            class="group flex items-center gap-4 p-4 rounded-xl border border-border-subtle bg-surface-raised hover:border-accent hover:bg-accent/5 transition-all text-left"
+            class="group flex items-center gap-4 p-4 rounded-xl border border-border-subtle bg-surface-raised hover:border-primary hover:bg-primary/10 transition-all text-left"
           >
-            <div class="w-10 h-10 flex items-center justify-center rounded-lg bg-surface-overlay border border-border-subtle text-text-muted group-hover:text-accent group-hover:border-accent/50 transition-colors">
+            <div class="w-10 h-10 flex items-center justify-center rounded-lg bg-surface-overlay border border-border-subtle text-text-muted group-hover:text-primary group-hover:border-primary/50 transition-colors">
               <span class="material-symbols-outlined text-[24px]">{{ mod.icon }}</span>
             </div>
             <div class="flex-1 min-w-0">
-              <div class="text-sm font-bold text-text-primary group-hover:text-accent transition-colors">
+              <div class="text-sm font-bold text-text-primary group-hover:text-primary transition-colors">
                 {{ te(`layout.modules.${mod.id}`) ? t(`layout.modules.${mod.id}`) : mod.label[locale === 'zh' ? 'zh' : 'en'] }}
               </div>
               <div class="text-[10px] text-text-muted uppercase tracking-wider mt-0.5">
                 {{ mod.id }}
               </div>
             </div>
-            <span class="material-symbols-outlined text-text-muted group-hover:text-accent opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
+            <span class="material-symbols-outlined text-text-muted group-hover:text-primary opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
               add_circle
             </span>
           </button>

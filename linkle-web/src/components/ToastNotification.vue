@@ -15,7 +15,7 @@
     <div
         v-for="toast in toastStore.toasts"
         :key="toast.id"
-        class="flex w-[min(92vw,480px)] cursor-pointer items-start gap-3 rounded-lg border border-border-default bg-bg-base px-4 py-3 text-[var(--text-primary)] shadow-[var(--toast-shadow)] pointer-events-auto"
+        class="flex w-[min(92vw,480px)] cursor-pointer items-start gap-3 rounded-lg border px-4 py-3 text-[var(--text-primary)] shadow-[var(--toast-shadow)] pointer-events-auto"
         :class="getTypeClass(toast.type)"
         @click="toastStore.remove(toast.id)"
     >

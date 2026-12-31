@@ -47,7 +47,7 @@
       >
         <button
           @click="$emit('add-module', column.id)"
-          class="flex items-center gap-2 px-4 py-2 rounded-full border border-dashed border-border-accent text-accent hover:bg-accent/5 transition-colors"
+          class="flex items-center gap-2 px-4 py-2 rounded-full border border-dashed border-[var(--border-accent)] text-primary hover:bg-primary/10 transition-colors"
         >
           <span class="material-symbols-outlined text-[20px]">add</span>
           <span class="text-xs font-bold uppercase tracking-widest">{{ t('layout.addModule') }}</span>

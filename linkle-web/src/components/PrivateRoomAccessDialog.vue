@@ -5,7 +5,7 @@
       role="dialog"
       aria-modal="true"
       :aria-labelledby="titleId"
-      class="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-[var(--surface-0)]/70 p-4 backdrop-blur-xl"
+      class="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-bg-base/70 p-4 backdrop-blur-xl"
       @click.self="emitCancel"
     >
       <form

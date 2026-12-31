@@ -37,14 +37,14 @@
             <div
               class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold uppercase transition-colors"
               :class="[
-                isEnqueuerById(u.publicId) ? 'bg-[var(--accent)] text-[var(--text-inverse)]' :
-                isLikedUser(u.publicId) ? 'bg-[var(--accent)] text-[var(--text-inverse)]' :
+                isEnqueuerById(u.publicId) ? 'bg-[var(--accent)] text-[var(--on-primary)]' :
+                isLikedUser(u.publicId) ? 'bg-[var(--accent)] text-[var(--on-primary)]' :
                 isSelf(u) ? 'bg-[var(--surface-3)] text-[var(--text-primary)]' :
                 'bg-[var(--surface-3)] text-[var(--text-secondary)]'
               ]"
             >
               <span v-if="isEnqueuerById(u.publicId)" :aria-label="t('userList.dj')">DJ</span>
-              <Zap v-else-if="isLikedUser(u.publicId)" class="w-4 h-4 fill-current text-[var(--text-inverse)]" />
+              <Zap v-else-if="isLikedUser(u.publicId)" class="w-4 h-4 fill-current text-[var(--on-primary)]" />
               <span v-else :aria-label="isSelf(u) ? t('userList.me') : t('settings.member')">{{ getInitials(u.name) }}</span>
             </div>
 
@@ -107,13 +107,13 @@
         <div
             class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold uppercase transition-colors"
             :class="[
-                isEnqueuerById(userStore.publicId) ? 'bg-[var(--accent)] text-[var(--text-inverse)]' :
-                isLikedUser(userStore.publicId) ? 'bg-[var(--accent)] text-[var(--text-inverse)]' :
+                isEnqueuerById(userStore.publicId) ? 'bg-[var(--accent)] text-[var(--on-primary)]' :
+                isLikedUser(userStore.publicId) ? 'bg-[var(--accent)] text-[var(--on-primary)]' :
                 'bg-[var(--surface-3)] text-[var(--text-primary)]'
             ]"
         >
           <span v-if="isEnqueuerById(userStore.publicId)" :aria-label="t('userList.dj')">DJ</span>
-          <Zap v-else-if="isLikedUser(userStore.publicId)" class="w-4 h-4 fill-current text-[var(--text-inverse)]" />
+          <Zap v-else-if="isLikedUser(userStore.publicId)" class="w-4 h-4 fill-current text-[var(--on-primary)]" />
           <span v-else :aria-label="t('userList.me')">{{ getInitials(me.name) }}</span>
         </div>
         <div class="flex min-w-0 flex-1 flex-col gap-1">
@@ -154,13 +154,13 @@
         <div
             class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold uppercase transition-colors"
             :class="[
-                isEnqueuerById(u.publicId) ? 'bg-[var(--accent)] text-[var(--text-inverse)]' :
-                isLikedUser(u.publicId) ? 'bg-[var(--accent)] text-[var(--text-inverse)]' :
+                isEnqueuerById(u.publicId) ? 'bg-[var(--accent)] text-[var(--on-primary)]' :
+                isLikedUser(u.publicId) ? 'bg-[var(--accent)] text-[var(--on-primary)]' :
                 'bg-[var(--surface-3)] text-[var(--text-secondary)]'
             ]"
         >
           <span v-if="isEnqueuerById(u.publicId)" :aria-label="t('userList.dj')">DJ</span>
-          <Zap v-else-if="isLikedUser(u.publicId)" class="w-4 h-4 fill-current text-[var(--text-inverse)]" />
+          <Zap v-else-if="isLikedUser(u.publicId)" class="w-4 h-4 fill-current text-[var(--on-primary)]" />
           <span v-else :aria-label="t('settings.member')">{{ getInitials(u.name) }}</span>
         </div>
         <div class="flex min-w-0 flex-1 flex-col gap-1">
@@ -249,10 +249,11 @@ const groupedSections = computed(() => {
   const djs = sortSelfFirst(users.value.filter(u => isEnqueuerById(u.publicId)));
   const liked = sortSelfFirst(users.value.filter(u => !isEnqueuerById(u.publicId) && isLikedUser(u.publicId)));
   const listeners = sortSelfFirst(users.value.filter(u => !isEnqueuerById(u.publicId) && !isLikedUser(u.publicId)));
+  const hasPriorGroups = djs.length > 0 || liked.length > 0;
   return [
     { key: 'dj', label: t('userList.sectionCurrentDj'), members: djs },
     { key: 'liked', label: t('userList.sectionLiked'), members: liked },
-    { key: 'listeners', label: t('userList.sectionListeners'), members: listeners }
+    { key: 'listeners', label: hasPriorGroups ? t('userList.sectionListeners') : t('userList.sectionAllListeners'), members: listeners }
   ].filter(section => section.members.length > 0);
 });
 

@@ -461,6 +461,7 @@ export default {
     sectionCurrentDj: 'Current DJ',
     sectionLiked: 'Liked current track',
     sectionListeners: 'Other listeners',
+    sectionAllListeners: 'Listeners',
     nowSpinning: 'Now playing · Requested by {name}',
     onlineCount: '{count} online',
     empty: 'No online members yet.'

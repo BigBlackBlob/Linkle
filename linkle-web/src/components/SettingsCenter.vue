@@ -331,7 +331,7 @@ const getInitials = (name = '') => {
   place-items: center;
   border-radius: 8px;
   color: var(--text-secondary);
-  transition: background 160ms var(--ease-out, ease), color 160ms var(--ease-out, ease), box-shadow 160ms var(--ease-out, ease);
+  transition: background 160ms var(--motion-ease-out), color 160ms var(--motion-ease-out), box-shadow 160ms var(--motion-ease-out);
 }
 
 .settings-center__close:hover {
@@ -372,7 +372,7 @@ const getInitials = (name = '') => {
   font-size: 13px;
   font-weight: 600;
   color: var(--text-secondary);
-  transition: background 160ms var(--ease-out, ease), color 160ms var(--ease-out, ease), box-shadow 160ms var(--ease-out, ease);
+  transition: background 160ms var(--motion-ease-out), color 160ms var(--motion-ease-out), box-shadow 160ms var(--motion-ease-out);
 }
 
 .settings-center__nav-item:hover,
@@ -435,7 +435,7 @@ const getInitials = (name = '') => {
   gap: 12px;
   padding: 12px 14px;
   color: var(--text-secondary);
-  transition: background 160ms var(--ease-out, ease), color 160ms var(--ease-out, ease), box-shadow 160ms var(--ease-out, ease);
+  transition: background 160ms var(--motion-ease-out), color 160ms var(--motion-ease-out), box-shadow 160ms var(--motion-ease-out);
 }
 
 .settings-row:hover {
@@ -481,7 +481,7 @@ const getInitials = (name = '') => {
   font-weight: 600;
   color: var(--text-secondary);
   background: var(--surface-2);
-  transition: background 160ms var(--ease-out, ease), color 160ms var(--ease-out, ease), box-shadow 160ms var(--ease-out, ease);
+  transition: background 160ms var(--motion-ease-out), color 160ms var(--motion-ease-out), box-shadow 160ms var(--motion-ease-out);
 }
 
 .settings-segment button.active {

@@ -20,7 +20,13 @@
           >
             <span class="material-symbols-outlined text-text-secondary">download</span>
           </button>
-          <button class="w-[44px] h-[44px] flex items-center justify-center rounded-full hover:bg-surface-raised transition-colors">
+          <button
+            type="button"
+            class="w-[44px] h-[44px] flex items-center justify-center rounded-full hover:bg-surface-raised transition-colors"
+            :aria-label="t('nav.search')"
+            :title="t('nav.search')"
+            @click="ui.setMobileActiveTab('search')"
+          >
             <span class="material-symbols-outlined text-text-secondary">search</span>
           </button>
         </div>
@@ -195,6 +201,7 @@ import { useRoomCommandStore } from '../../domains/realtime/roomCommandStore';
 import { useLikedSongsStore } from '../../domains/playback/likedSongs';
 import { useUserStore } from '../../stores/user';
 import { useRoomStore } from '../../stores/room';
+import { useUiStore } from '../../stores/ui';
 import { createLikedSongsFilename, createLikedSongsText } from '../../utils/likedSongs';
 import { buildQueueReorderPayload, buildQueueReorderPayloadFromDom, isQueueReorderSourceCurrent, restoreDraggedNode } from '../../utils/queueReorder';
 import VideoIntentBadge from '../ui/VideoIntentBadge.vue';
@@ -208,6 +215,7 @@ const commands = useRoomCommandStore();
 const liked = useLikedSongsStore();
 const user = useUserStore();
 const roomStore = useRoomStore();
+const ui = useUiStore();
 const activeView = ref('queue');
 watch(() => user.isGuest, guest => { if (guest) activeView.value = 'queue'; });
 const queue = computed(() => player.queue);

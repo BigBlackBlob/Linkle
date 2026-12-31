@@ -187,12 +187,12 @@
         <div class="flex-1 flex justify-center items-center">
           <button 
             @click="player.togglePause"
-            :disabled="player.isPauseLocked && !player.isPaused"
+            :disabled="!music || (player.isPauseLocked && !player.isPaused)"
             class="player-play-button"
-            :aria-label="player.isPaused ? t('player.play') : t('player.pause')"
-            :title="player.isPaused ? t('player.play') : t('player.pause')"
+            :aria-label="!music || player.isPaused ? t('player.play') : t('player.pause')"
+            :title="!music || player.isPaused ? t('player.play') : t('player.pause')"
           >
-            <Play v-if="player.isPaused" :stroke-width="1.75" fill="currentColor" aria-hidden="true" />
+            <Play v-if="!music || player.isPaused" :stroke-width="1.75" fill="currentColor" aria-hidden="true" />
             <Pause v-else :stroke-width="1.75" fill="currentColor" aria-hidden="true" />
           </button>
         </div>

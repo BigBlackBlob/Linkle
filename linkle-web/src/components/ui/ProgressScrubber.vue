@@ -24,8 +24,8 @@
       @value-commit="handleCommit"
     >
       <SliderTrack 
-        class="relative grow rounded-full h-1 overflow-hidden transition-colors"
-        :class="canSeek ? 'bg-[var(--progress-track)]' : 'bg-[var(--progress-track)]/40'"
+        class="relative grow rounded-full h-1 overflow-hidden transition-colors bg-[var(--progress-track)]"
+        :class="canSeek ? 'opacity-100' : 'opacity-45'"
       >
         <!-- 缓冲进度 (已加载部分) -->
         <div

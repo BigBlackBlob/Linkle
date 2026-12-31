@@ -2,12 +2,16 @@
   <div class="admin-settings-section">
     <div class="admin-auth-strip">
       <div class="admin-session-pill">{{ userStore.accountType }}</div>
-      <input
-        v-model="targetUser"
-        type="text"
-        class="admin-input"
-        :placeholder="t('settings.admin.userPlaceholder')"
-      />
+      <label class="admin-target-user-field">
+        <span class="sr-only">{{ t('settings.admin.userPlaceholder') }}</span>
+        <input
+          v-model="targetUser"
+          type="text"
+          class="admin-input"
+          :aria-label="t('settings.admin.userPlaceholder')"
+          :placeholder="t('settings.admin.userPlaceholder')"
+        />
+      </label>
     </div>
 
     <section v-if="section === 'library'" class="admin-page">

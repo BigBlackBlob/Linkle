@@ -196,22 +196,6 @@ onBeforeUnmount(() => {
   overflow: hidden;
 }
 
-.qp-module :where(button, input, select, textarea) {
-  font-family: inherit;
-  color: inherit;
-  background: transparent;
-  border: 0;
-}
-
-.qp-module button {
-  cursor: pointer;
-}
-
-.qp-module button:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
-}
-
 .qp-module :is(button, input, select, textarea, [tabindex]):focus-visible {
   outline: 2px solid var(--border-accent);
   outline-offset: 2px;

@@ -87,7 +87,7 @@
                   class="w-full text-left px-3 py-2 rounded-[var(--radius-sm)] text-[13px] font-bold transition-colors"
                   :class="platform === p.id ? 'bg-surface-raised text-primary' : 'text-text-muted hover:bg-surface-raised hover:text-text-primary'"
                 >
-                  {{ p.label }}
+                  {{ te(`platforms.${p.id}`) ? t(`platforms.${p.id}`) : p.label }}
                 </button>
               </div>
             </aside>
@@ -303,7 +303,7 @@ const props = defineProps(['isOpen']);
 const emit = defineEmits(['close']);
 const playerStore = useRoomCommandStore();
 const userPlaylistsStore = useUserPlaylistsStore();
-const { t } = useI18n();
+const { t, te } = useI18n();
 const SONG_SEARCH_TYPE = 'song';
 const ALBUM_SEARCH_TYPE = 'album';
 const PLAYLIST_SEARCH_TYPE = 'playlist';
