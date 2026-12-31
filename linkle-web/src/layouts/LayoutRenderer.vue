@@ -1,12 +1,19 @@
 <template>
-  <div class="layout-renderer-container flex flex-col h-full w-full overflow-hidden">
+  <div
+    class="layout-renderer-container flex flex-col h-full w-full"
+    :class="useB2StudioView ? 'overflow-visible' : 'overflow-hidden'"
+  >
     <!-- Edit Mode Toolbar -->
     <Transition name="slide-fade">
       <EditModeToolbar v-if="layoutStore.isEditMode" />
     </Transition>
 
-    <!-- Main Grid -->
+    <!-- B2 Standard M3 Studio View (Default 3-module desktop layout) -->
+    <B2StudioView v-if="useB2StudioView" class="flex-1 min-h-0" />
+
+    <!-- Main Grid (Edit Mode, Docked Video, or Custom Module Layouts) -->
     <div
+      v-else
       ref="gridRef"
       class="layout-grid flex-1 grid h-full w-full overflow-hidden"
       :style="gridStyle"
@@ -59,6 +66,7 @@ import LayoutColumn from './LayoutColumn.vue';
 import ColumnResizeHandle from './ColumnResizeHandle.vue';
 import EditModeToolbar from './EditModeToolbar.vue';
 import ModulePicker from './ModulePicker.vue';
+import B2StudioView from '../components/studio/B2StudioView.vue';
 
 const layoutStore = useLayoutStore();
 const uiStore = useUiStore();
@@ -119,6 +127,15 @@ const normalColumns = computed(() => {
 const effectiveColumns = computed(() => videoView.isDocked && !layoutStore.isEditMode
   ? dockedColumns(layoutStore.sortedColumns)
   : normalColumns.value);
+
+const useB2StudioView = computed(() => {
+  if (layoutStore.isEditMode || videoView.isDocked) return false;
+  const ids = layoutStore.placedModuleIds;
+  return ids.length === 3
+    && ids.includes('nowplaying')
+    && ids.includes('lyrics')
+    && ids.includes('queue-playlists');
+});
 
 const gridStyle = computed(() => {
   const cols = effectiveColumns.value;

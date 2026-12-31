@@ -1,7 +1,7 @@
 <template>
-  <section class="chat-module flex h-full flex-col overflow-hidden" :aria-label="t('chat.title')">
-    <!-- Single 46px Flat Underline Header (aligned with QueuePlaylistsModule) -->
-    <header class="chat-header">
+  <section class="chat-module flex h-full flex-col overflow-hidden" :class="{ 'chat-module--embedded': embedded }" :aria-label="t('chat.title')">
+    <!-- Standard M3 Filter Chips (when embedded) or Underline Header -->
+    <header class="chat-header" :class="{ 'chat-header--embedded': embedded }">
       <nav class="chat-tabs" role="tablist" :aria-label="t('chat.title')">
         <button
           v-for="tab in chatTabs"
@@ -46,10 +46,10 @@
             <span v-if="!isSelf(item.msg)">{{ userStore.resolveName(item.msg.userId, item.msg.userName) }}</span>
           </div>
           <div
-              class="max-w-[90%] select-text rounded-lg px-3 py-2 text-xs leading-relaxed shadow-sm"
+              class="max-w-[90%] select-text rounded-2xl px-3.5 py-2 text-xs leading-relaxed shadow-sm"
               :class="isSelf(item.msg)
-                ? 'bg-[var(--accent)] text-[var(--text-inverse)] rounded-br-md'
-                : 'border border-[var(--border-default)] bg-[var(--surface-4)] text-[var(--text-primary)] rounded-bl-md'"
+                ? 'bg-primary-container text-on-primary-container rounded-br-md'
+                : 'border border-outline-variant bg-surface-container-high text-on-surface rounded-bl-md'"
           >
             {{ item.msg.content }}
           </div>
@@ -78,18 +78,19 @@
       </div>
     </div>
 
-    <div v-if="activeTab === CHAT_TAB || activeTab === PUBLIC_TAB" class="chat-composer flex items-center gap-2 border-t border-[var(--border-subtle)] bg-[var(--surface-2)] px-2.5 py-2">
+    <div v-if="activeTab === CHAT_TAB || activeTab === PUBLIC_TAB" class="chat-composer flex items-center gap-2 border-t border-outline-variant bg-surface-container-low px-2.5 py-2">
       <input
           v-model="inputContent"
           @keyup.enter="send"
           :placeholder="activeTab === PUBLIC_TAB ? t('chat.publicPlaceholder') : t('chat.placeholder')"
-          class="min-w-0 flex-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-1)] px-3 py-1.5 text-xs text-[var(--text-primary)] outline-none transition-colors placeholder:text-[var(--text-tertiary)] focus:border-[var(--border-accent)] focus:ring-2 focus:ring-[var(--accent-muted)]"
+          class="min-w-0 flex-1 rounded-full border border-outline-variant bg-surface-container-high px-3.5 py-1.5 text-xs text-on-surface outline-none transition-colors placeholder:text-on-surface-variant focus:border-primary"
           :aria-label="t('chat.placeholder')"
       />
       <button
           type="button"
+          :disabled="!inputContent.trim()"
           @click="send"
-          class="inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-lg bg-[var(--accent)] text-[var(--on-primary)] transition-[background-color,transform] hover:bg-[var(--accent-hover)] active:scale-[0.95]"
+          class="inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-primary text-on-primary transition-[background-color,transform] hover:bg-[var(--accent-hover)] active:scale-[0.95] disabled:bg-surface-container-highest disabled:text-on-surface-variant disabled:opacity-75 disabled:cursor-not-allowed"
           :aria-label="t('chat.send')"
       >
         <span class="material-symbols-outlined text-[17px]" style="font-variation-settings:'FILL' 1,'wght' 400">send</span>
@@ -108,6 +109,10 @@ import { useI18n } from 'vue-i18n';
 import { useChatStore } from '../../stores/chat';
 import { useUserStore } from '../../stores/user';
 import { useChatViewModel } from '../../composables/useChatViewModel';
+
+defineProps({
+  embedded: { type: Boolean, default: false }
+});
 
 const chatStore = useChatStore();
 const userStore = useUserStore();
@@ -186,6 +191,10 @@ watch(() => processedMessages.value.length, (newLen, oldLen) => {
   color: var(--text-primary);
 }
 
+.chat-module--embedded {
+  background: transparent;
+}
+
 .chat-header {
   height: 46px;
   padding: 0 12px;
@@ -194,6 +203,35 @@ watch(() => processedMessages.value.length, (newLen, oldLen) => {
   border-bottom: 1px solid var(--border-subtle);
   background: var(--surface-panel);
   flex-shrink: 0;
+}
+
+.chat-header--embedded {
+  height: auto;
+  padding: 8px 10px 6px;
+  border-bottom: 0;
+  background: transparent;
+}
+
+.chat-header--embedded .chat-tabs {
+  gap: 6px;
+}
+
+.chat-header--embedded .chat-tab {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--m3-outline-variant);
+  font-size: 11px;
+}
+
+.chat-header--embedded .chat-tab.is-active {
+  background: var(--m3-secondary-container);
+  color: var(--m3-on-secondary-container);
+  border-color: transparent;
+}
+
+.chat-header--embedded .chat-tab.is-active::after {
+  display: none;
 }
 
 .chat-tabs {

@@ -35,7 +35,14 @@
       </div>
     </div>
 
-    <div v-else class="now-playing-cover-stage relative flex min-h-0 w-full items-center justify-center" aria-hidden="true"></div>
+    <div v-else class="now-playing-cover-stage relative flex min-h-0 w-full items-center justify-center">
+      <div class="now-playing-cover flex flex-col items-center justify-center gap-2.5 rounded-xl border border-dashed border-outline bg-surface-container-high/80 p-4 text-center">
+        <span class="flex h-11 w-11 items-center justify-center rounded-full bg-secondary-container text-on-secondary-container">
+          <span class="material-symbols-outlined text-[22px]">music_note</span>
+        </span>
+        <span class="text-xs font-semibold text-on-surface-variant">{{ t('player.waiting') }}</span>
+      </div>
+    </div>
 
     <div
       class="player-console flex min-h-0 flex-col justify-between gap-3 bg-transparent pt-1"

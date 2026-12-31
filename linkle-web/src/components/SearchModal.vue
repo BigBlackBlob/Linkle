@@ -1,99 +1,105 @@
 <template>
   <DialogRoot :open="isOpen" @update:open="val => !val && emit('close')">
     <DialogPortal>
-      <DialogOverlay class="mp-dialog-overlay fixed inset-0 z-[var(--z-overlay)] bg-[var(--overlay-backdrop)] backdrop-blur-md" />
-      <DialogContent class="mp-dialog-content fixed inset-0 z-[var(--z-overlay)] flex items-center justify-center p-8 outline-none">
-        <!-- New Search UI Container -->
-        <div class="w-full max-w-5xl h-[80vh] bg-bg-base rounded-xl border border-border-default shadow-2xl flex flex-col overflow-hidden">
+      <DialogOverlay class="mp-dialog-overlay fixed inset-0 z-[var(--z-overlay)] bg-[var(--overlay-backdrop)] backdrop-blur-sm" />
+      <DialogContent class="mp-dialog-content fixed inset-0 z-[var(--z-overlay)] flex items-center justify-center p-6 sm:p-8 outline-none">
+        <!-- Standard M3 Search Dialog Container -->
+        <div class="w-full max-w-5xl h-[82vh] bg-surface-container-low rounded-[28px] border border-outline-variant shadow-2xl flex flex-col overflow-hidden">
           <!-- Search Header -->
-          <div class="p-6 border-b border-border-default bg-bg-base">
-            <div class="flex items-center justify-between mb-6">
-              <div class="flex items-center gap-2">
-                <span class="material-symbols-outlined text-primary text-[16px]">search</span>
-                <h2 class="text-xl font-semibold text-text-primary">{{ t('search.title') }}</h2>
+          <div class="px-6 pt-5 pb-4 border-b border-outline-variant bg-surface-container-low">
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-2.5">
+                <span class="flex h-8 w-8 items-center justify-center rounded-full bg-secondary-container text-on-secondary-container">
+                  <span class="material-symbols-outlined text-[18px]">search</span>
+                </span>
+                <h2 class="text-lg font-bold tracking-tight text-on-surface">{{ t('search.title') }}</h2>
               </div>
-              <div class="flex items-center gap-3">
-                <button class="text-text-muted transition-colors hover:text-text-primary" @click="refreshSearchSources" :aria-label="t('search.refreshSources')" :title="t('search.refreshSources')">
+              <div class="flex items-center gap-1.5">
+                <button class="flex h-9 w-9 items-center justify-center rounded-full text-on-surface-variant transition-colors hover:bg-[var(--m3-state-hover)] hover:text-on-surface" @click="refreshSearchSources" :aria-label="t('search.refreshSources')" :title="t('search.refreshSources')">
                   <span class="material-symbols-outlined text-[20px]">sync</span>
                 </button>
-                <button class="text-text-muted transition-colors hover:text-text-primary" @click="emit('close')" :aria-label="t('common.close')" :title="t('common.close')">
-                  <span class="material-symbols-outlined">close</span>
+                <button class="flex h-9 w-9 items-center justify-center rounded-full text-on-surface-variant transition-colors hover:bg-[var(--m3-state-hover)] hover:text-on-surface" @click="emit('close')" :aria-label="t('common.close')" :title="t('common.close')">
+                  <span class="material-symbols-outlined text-[20px]">close</span>
                 </button>
               </div>
             </div>
 
-            <div class="flex gap-4">
+            <div class="flex gap-3">
               <input
                 type="text"
                 v-model="keyword"
                 :placeholder="searchPlaceholder"
-                class="flex-1 bg-surface-overlay border border-border-default rounded-[var(--radius-sm)] px-4 py-3 text-sm focus:border-primary outline-none text-text-primary placeholder:text-text-tertiary transition-colors"
+                class="flex-1 bg-surface-container-high border border-outline-variant rounded-full px-5 py-2.5 text-sm focus:border-primary outline-none text-on-surface placeholder:text-on-surface-variant transition-colors"
                 @keyup.enter="handleSearchAction"
               />
-              <button @click="handleSearchAction" class="px-6 bg-primary text-on-primary font-black text-[10px] uppercase tracking-widest rounded-[var(--radius-sm)] hover:bg-[var(--accent-hover)] transition-colors" :aria-label="t('search.searchAria')" :title="t('search.searchAria')">
+              <button @click="handleSearchAction" class="m3-filled-btn px-6 text-xs" :aria-label="t('search.searchAria')" :title="t('search.searchAria')">
                 {{ t('search.title') }}
               </button>
             </div>
 
-            <!-- Search Type Tabs -->
-            <div class="relative flex gap-1 mt-4 border-b border-border-subtle">
-              <button
-                :ref="(el) => setSearchTabRef(SONG_SEARCH_TYPE, el)"
-                @click="searchType = SONG_SEARCH_TYPE"
-                class="relative px-4 py-2 text-xs font-semibold tracking-wide transition-colors"
-                :class="searchType === SONG_SEARCH_TYPE ? 'text-text-primary' : 'text-text-tertiary hover:text-text-secondary'"
-              >
-                {{ t('search.song') }}
-              </button>
-              <button
-                :ref="(el) => setSearchTabRef(ALBUM_SEARCH_TYPE, el)"
-                @click="searchType = ALBUM_SEARCH_TYPE"
-                :disabled="!supportsAlbumSearch"
-                class="relative px-4 py-2 text-xs font-semibold tracking-wide transition-colors disabled:cursor-not-allowed disabled:opacity-40"
-                :class="searchType === ALBUM_SEARCH_TYPE ? 'text-text-primary' : 'text-text-tertiary hover:text-text-secondary disabled:hover:text-text-tertiary'"
-              >
-                {{ t('search.album') }}
-              </button>
-              <button
-                :ref="(el) => setSearchTabRef(PLAYLIST_SEARCH_TYPE, el)"
-                @click="searchType = PLAYLIST_SEARCH_TYPE"
-                class="relative px-4 py-2 text-xs font-semibold tracking-wide transition-colors"
-                :class="searchType === PLAYLIST_SEARCH_TYPE ? 'text-text-primary' : 'text-text-tertiary hover:text-text-secondary'"
-              >
-                {{ t('search.playlist') }}
-              </button>
-              <span
-                v-if="tabIndicator.ready"
-                class="search-tab-indicator"
-                aria-hidden="true"
-                :style="tabIndicatorStyle"
-              />
-            </div>
+            <!-- Standard M3 Segmented Search Type Tabs -->
+            <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <div class="inline-flex rounded-full border border-outline-variant bg-surface-container overflow-hidden" role="tablist" :aria-label="t('search.title')">
+                <button
+                  type="button"
+                  role="tab"
+                  :aria-selected="searchType === SONG_SEARCH_TYPE"
+                  @click="searchType = SONG_SEARCH_TYPE"
+                  class="px-4 py-1.5 text-xs font-semibold border-r border-outline-variant transition-colors"
+                  :class="searchType === SONG_SEARCH_TYPE ? 'bg-secondary-container text-on-secondary-container' : 'text-on-surface-variant hover:bg-[var(--m3-state-hover)] hover:text-on-surface'"
+                >
+                  {{ t('search.song') }}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  :aria-selected="searchType === ALBUM_SEARCH_TYPE"
+                  @click="searchType = ALBUM_SEARCH_TYPE"
+                  :disabled="!supportsAlbumSearch"
+                  class="px-4 py-1.5 text-xs font-semibold border-r border-outline-variant transition-colors disabled:cursor-not-allowed disabled:opacity-40"
+                  :class="searchType === ALBUM_SEARCH_TYPE ? 'bg-secondary-container text-on-secondary-container' : 'text-on-surface-variant hover:bg-[var(--m3-state-hover)] hover:text-on-surface'"
+                >
+                  {{ t('search.album') }}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  :aria-selected="searchType === PLAYLIST_SEARCH_TYPE"
+                  @click="searchType = PLAYLIST_SEARCH_TYPE"
+                  class="px-4 py-1.5 text-xs font-semibold transition-colors"
+                  :class="searchType === PLAYLIST_SEARCH_TYPE ? 'bg-secondary-container text-on-secondary-container' : 'text-on-surface-variant hover:bg-[var(--m3-state-hover)] hover:text-on-surface'"
+                >
+                  {{ t('search.playlist') }}
+                </button>
+              </div>
 
-            <div v-if="platformSupportsVideo(platform)" class="mt-3 flex items-center justify-end gap-2">
-              <span class="font-micro text-micro text-text-secondary">{{ t('streamPreference.futureTracks') }}</span>
-              <StreamModeToggle />
+              <div v-if="platformSupportsVideo(platform)" class="flex items-center gap-2">
+                <span class="font-micro text-micro text-on-surface-variant">{{ t('streamPreference.futureTracks') }}</span>
+                <StreamModeToggle />
+              </div>
             </div>
           </div>
 
           <!-- Main Results Area -->
           <div class="flex-1 flex overflow-hidden">
-            <!-- Sidebar -->
-            <aside class="w-48 border-r border-border-default p-4 overflow-y-auto bg-bg-base" :aria-label="t('search.platforms')" v-if="searchType !== PLAYLIST_SEARCH_TYPE">
+            <!-- Standard M3 Platform Navigation Rail -->
+            <aside class="w-52 border-r border-outline-variant p-3.5 overflow-y-auto bg-surface-container-lowest/60" :aria-label="t('search.platforms')" v-if="searchType !== PLAYLIST_SEARCH_TYPE">
+              <div class="mb-2 px-3 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-on-surface-variant">{{ t('search.platforms') }}</div>
               <div class="space-y-1">
                 <button
                   v-for="p in platforms" :key="p.id"
                   @click="platform = p.id"
-                  class="w-full text-left px-3 py-2 rounded-[var(--radius-sm)] text-[13px] font-bold transition-colors"
-                  :class="platform === p.id ? 'bg-surface-raised text-primary' : 'text-text-muted hover:bg-surface-raised hover:text-text-primary'"
+                  class="flex w-full items-center gap-2.5 text-left px-3.5 py-2.5 rounded-full text-[13px] font-semibold transition-colors"
+                  :class="platform === p.id ? 'bg-secondary-container text-on-secondary-container' : 'text-on-surface-variant hover:bg-[var(--m3-state-hover)] hover:text-on-surface'"
                 >
-                  {{ te(`platforms.${p.id}`) ? t(`platforms.${p.id}`) : p.label }}
+                  <span class="h-2 w-2 shrink-0 rounded-full" :style="{ backgroundColor: platformDotColor(p.id) }" aria-hidden="true" />
+                  <span class="truncate">{{ te(`platforms.${p.id}`) ? t(`platforms.${p.id}`) : p.label }}</span>
                 </button>
               </div>
             </aside>
 
             <!-- Results -->
-            <main class="flex-1 p-6 overflow-y-auto bg-bg-base space-y-2">
+            <main class="flex-1 p-5 overflow-y-auto bg-surface-container-low space-y-2">
               <Transition name="search-fade" mode="out-in">
               <div v-if="loading" key="loading" class="space-y-2" aria-busy="true" :aria-label="t('search.loading')">
                 <div v-for="i in 6" :key="i" class="flex items-center gap-4 rounded-lg p-3">
@@ -113,9 +119,12 @@
                   {{ t('common.retry') }}
                 </button>
               </div>
-              <div v-else-if="displayItems.length === 0" key="empty" class="flex flex-col items-center justify-center text-center py-20">
-                <div class="text-[14px] text-text-primary font-bold">{{ emptyTitle }}</div>
-                <div class="text-[12px] text-text-muted mt-1">{{ emptyMessage }}</div>
+              <div v-else-if="displayItems.length === 0" key="empty" class="flex flex-col items-center justify-center text-center py-20 gap-2">
+                <span class="flex h-12 w-12 items-center justify-center rounded-full bg-surface-container-high text-on-surface-variant mb-1">
+                  <span class="material-symbols-outlined text-[24px]">library_music</span>
+                </span>
+                <div class="text-[15px] text-on-surface font-semibold">{{ emptyTitle }}</div>
+                <div class="text-[12.5px] text-on-surface-variant max-w-sm leading-relaxed">{{ emptyMessage }}</div>
               </div>
 
               <div v-else :key="resultMode" class="space-y-2">
@@ -152,14 +161,14 @@
                 </div>
                 
                 <div v-for="item in displayItems" :key="`${searchType}:${item.id}`" class="flex flex-col gap-1">
-                  <div @click="resultMode === ALBUM_SEARCH_TYPE && toggleAlbum(item.id)" class="flex cursor-pointer items-center gap-4 rounded-lg border border-transparent p-3 transition-all hover:border-border-subtle hover:bg-[var(--surface-control-hover)]">
-                    <CoverImage v-if="item.coverUrl" :src="item.coverUrl" :alt="item.name" class="w-10 h-10 rounded object-cover" />
-                    <div v-else class="flex h-10 w-10 items-center justify-center rounded bg-[var(--surface-control)]">
-                      <span class="material-symbols-outlined text-[20px] text-text-muted">{{ resultMode === 'album' ? 'album' : 'music_note' }}</span>
+                  <div @click="resultMode === ALBUM_SEARCH_TYPE && toggleAlbum(item.id)" class="flex cursor-pointer items-center gap-3.5 rounded-xl border border-transparent bg-surface-container/60 p-3 transition-colors hover:border-outline-variant hover:bg-surface-container-high">
+                    <CoverImage v-if="item.coverUrl" :src="item.coverUrl" :alt="item.name" class="w-10 h-10 rounded-lg object-cover" />
+                    <div v-else class="flex h-10 w-10 items-center justify-center rounded-lg bg-surface-container-highest text-on-surface-variant">
+                      <span class="material-symbols-outlined text-[20px]">{{ resultMode === 'album' ? 'album' : 'music_note' }}</span>
                     </div>
                     <div class="min-w-0 flex-1">
-                      <p class="truncate text-text-primary font-compact text-[13px]">{{ item.name }}</p>
-                      <p class="truncate text-text-muted text-[11px]">{{ formatArtists('artists' in item ? item.artists : item.artistName) }}</p>
+                      <p class="truncate text-on-surface font-compact text-[13.5px] font-semibold">{{ item.name }}</p>
+                      <p class="truncate text-on-surface-variant text-[11.5px]">{{ formatArtists('artists' in item ? item.artists : item.artistName) }}</p>
                     </div>
                     <div class="flex items-center gap-2">
                       <button
@@ -278,11 +287,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, nextTick, onMounted, watch } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoomCommandStore } from '../domains/realtime/roomCommandStore';
 import { useUserPlaylistsStore } from '../stores/userPlaylists';
-import { useSearchLogic, type SearchType } from '../composables/useSearchLogic';
+import { useSearchLogic } from '../composables/useSearchLogic';
 import type { AlbumSummary } from '../api/music';
 import type { Music } from '../contracts/generated/models';
 import { useToast } from '../composables/useToast';
@@ -314,29 +323,16 @@ const {
   albumSongs, loadingAlbumIds, expandedAlbumIds, toggleAlbum
 } = useSearchLogic();
 
-const searchTabRefs = new Map<SearchType, HTMLElement>();
-const tabIndicator = ref({ left: 0, width: 0, ready: false });
-const setSearchTabRef = (tab: SearchType, el: unknown) => {
-  if (el instanceof HTMLElement) searchTabRefs.set(tab, el);
-  else searchTabRefs.delete(tab);
+const PLATFORM_DOT_COLORS: Record<string, string> = {
+  netease: '#D84E4E',
+  bilibili: '#6DBCEB',
+  youtube: '#E5534B',
+  qq: '#31C27C',
+  soundcloud: '#FF7700',
+  navidrome: '#8A96E8',
+  local: 'var(--accent)',
 };
-const updateSearchTabIndicator = () => {
-  const el = searchTabRefs.get(searchType.value);
-  if (!el) return;
-  tabIndicator.value = {
-    left: el.offsetLeft + 8,
-    width: Math.max(0, el.offsetWidth - 16),
-    ready: true,
-  };
-};
-const tabIndicatorStyle = computed(() => ({
-  transform: `translateX(${tabIndicator.value.left}px)`,
-  width: `${tabIndicator.value.width}px`,
-}));
-watch([searchType, () => props.isOpen, supportsAlbumSearch], async () => {
-  await nextTick();
-  updateSearchTabIndicator();
-});
+const platformDotColor = (id: string) => PLATFORM_DOT_COLORS[id] || 'var(--accent)';
 
 const selectedSongs = ref(new Set<string>());
 
@@ -430,7 +426,6 @@ const addSelectedSongs = (albumId: string) => {
 
 onMounted(() => {
   loadPlatforms();
-  nextTick(updateSearchTabIndicator);
 });
 const jumpToPage = (event: KeyboardEvent) => {
   if (!(event.target instanceof HTMLInputElement)) return;

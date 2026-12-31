@@ -24,7 +24,7 @@
         <button
           v-if="openSearch"
           type="button"
-          class="qp-primary-btn"
+          class="m3-tonal-btn h-8 px-4 text-xs"
           @click="openSearch()"
         >
           {{ t('search.searchAndAdd') }}
@@ -67,6 +67,16 @@
       <div class="qp-bottom-actions">
         <button
           type="button"
+          class="qp-icon-btn qp-icon-btn--sm"
+          :disabled="!commands.canOperate || queue.length < 2"
+          :aria-label="t('player.shuffle')"
+          :title="t('player.shuffle')"
+          @click="commands.toggleShuffle()"
+        >
+          <Shuffle :size="14" :stroke-width="1.8" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
           class="qp-bar-btn"
           :class="{ 'is-accent': selectionMode }"
           :disabled="queue.length === 0"
@@ -90,7 +100,7 @@
 <script setup lang="ts">
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ListMusic } from 'lucide-vue-next'
+import { ListMusic, Shuffle } from 'lucide-vue-next'
 import Sortable from 'sortablejs'
 import { useRoomCommandStore } from '../../../domains/realtime/roomCommandStore'
 import { useRoomRuntimeStore } from '../../../domains/realtime/roomRuntimeStore'
