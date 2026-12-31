@@ -1,22 +1,37 @@
 <template>
   <section class="flex flex-col h-full bg-transparent relative overflow-hidden">
-    <!-- Top Navigation (Modal style) -->
-    <header class="flex items-center justify-between px-md w-full h-[64px] flex-shrink-0 z-20 relative">
-      <div class="flex-1 flex justify-start">
-        <!-- Close button removed by user request -->
+    <!-- Top Navigation (Standard M3 Compact Top Bar) -->
+    <header class="flex items-center justify-between px-md w-full h-[60px] flex-shrink-0 z-20 relative">
+      <div class="w-[76px] flex justify-start">
+        <span
+          class="inline-flex h-2 w-2 rounded-full"
+          :class="realtimeConnection.connected ? 'bg-primary' : 'bg-error'"
+          :title="realtimeConnection.connected ? t('settings.connected') : t('settings.disconnected')"
+          :aria-label="realtimeConnection.connected ? t('settings.connected') : t('settings.disconnected')"
+        />
       </div>
       <div class="flex-1 flex flex-col items-center justify-center min-w-0">
-        <span class="font-micro text-micro text-text-muted uppercase tracking-widest">{{ t('player.nowPlaying') }}</span>
-        <span class="font-compact text-compact text-text-primary font-semibold truncate max-w-[180px] w-full text-center">{{ roomStore.currentRoom?.name || 'Linkle' }}</span>
+        <span class="inline-flex items-center gap-1.5 rounded-full border border-outline-variant bg-surface-container-low px-3 py-1 text-xs font-semibold text-on-surface max-w-[190px]">
+          <span class="truncate">{{ roomStore.currentRoom?.name || t('app.lounge') }}</span>
+        </span>
       </div>
-      <div class="flex-1 flex items-center justify-end">
+      <div class="w-[76px] flex items-center justify-end gap-0.5">
+        <button
+          type="button"
+          class="w-[38px] h-[38px] flex items-center justify-center rounded-full hover:bg-[var(--m3-state-hover)] transition-colors active:scale-95 text-on-surface-variant"
+          :aria-label="t('settings.toggleTheme')"
+          :title="t('settings.toggleTheme')"
+          @click="ui.toggleDarkMode"
+        >
+          <span class="material-symbols-outlined text-[20px]">{{ ui.isDarkMode ? 'light_mode' : 'dark_mode' }}</span>
+        </button>
         <button 
-          class="w-[44px] h-[44px] flex items-center justify-center rounded-full hover:bg-surface-raised transition-colors active:scale-95 text-primary ml-1"
+          class="w-[38px] h-[38px] flex items-center justify-center rounded-full hover:bg-[var(--m3-state-hover)] transition-colors active:scale-95 text-on-surface-variant"
           :aria-label="t('settings.title')"
           :title="t('settings.title')"
           @click="$emit('open-settings')"
         >
-          <span class="material-symbols-outlined">settings</span>
+          <span class="material-symbols-outlined text-[20px]">settings</span>
         </button>
       </div>
     </header>
@@ -79,22 +94,56 @@
       <!-- Dynamic spacer: pushes the bottom section down on taller screens -->
       <div class="mobile-now-playing-spacer flex-1 min-h-[15px] flex-shrink-0" aria-hidden="true" />
 
-      <!-- Track Info & Like -->
+      <!-- Track Info, Volume & Like -->
       <div v-if="music || player.isLoading || player.isBuffering || player.isErrorState" class="mobile-now-playing-track flex items-center justify-between mb-8 flex-shrink-0 z-10 mx-auto">
         <div class="flex min-w-0 flex-1 flex-col overflow-hidden">
           <h1 class="font-title text-title text-text-primary line-clamp-2 break-words leading-snug tracking-tight">{{ trackTitle }}</h1>
           <p class="font-body text-body text-text-secondary truncate mt-1">{{ artistLine }}</p>
         </div>
-        <button 
-          @click="toggleLike"
-          :disabled="!music"
-          class="player-icon-button ml-4"
-          :class="{ 'is-active': isLiked }"
-          :aria-label="isLiked ? t('player.unlike') : t('player.like')"
-          :title="isLiked ? t('player.unlike') : t('player.like')"
-        >
-          <Heart :stroke-width="1.75" :fill="isLiked ? 'currentColor' : 'none'" aria-hidden="true" />
-        </button>
+        <div class="ml-3 flex shrink-0 items-center gap-0.5">
+          <div class="relative" ref="volumePanelContainerRef">
+            <button 
+              @click="toggleVolumePanel"
+              class="player-icon-button"
+              :class="{ 'is-active': volumePanelOpen }"
+              :aria-label="t('player.volume')"
+              :title="t('player.volume')"
+              :aria-expanded="volumePanelOpen"
+            >
+              <VolumeX v-if="ui.volume === 0" :stroke-width="1.75" aria-hidden="true" />
+              <Volume1 v-else-if="ui.volume < 0.5" :stroke-width="1.75" aria-hidden="true" />
+              <Volume2 v-else :stroke-width="1.75" aria-hidden="true" />
+            </button>
+
+            <Transition name="mobile-volume-popover">
+              <div v-if="volumePanelOpen" class="absolute bottom-[100%] right-0 mb-3 z-30 flex items-center gap-4 border border-outline-variant rounded-2xl bg-surface-container-high px-4 py-3 shadow-2xl w-[200px] origin-bottom-right">
+                <button class="flex-shrink-0 text-on-surface text-xs font-bold font-mono w-[32px] text-left" type="button" @click="toggleMute">
+                  {{ ui.volume === 0 ? t('player.muted') : `${Math.round(ui.volume * 100)}%` }}
+                </button>
+                <input
+                  :value="ui.volume"
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.01"
+                  :aria-label="t('player.volume')"
+                  class="flex-1 min-w-0 accent-primary"
+                  @input="event => ui.setVolume(Number(event.target.value))"
+                />
+              </div>
+            </Transition>
+          </div>
+          <button 
+            @click="toggleLike"
+            :disabled="!music"
+            class="player-icon-button"
+            :class="{ 'is-active': isLiked }"
+            :aria-label="isLiked ? t('player.unlike') : t('player.like')"
+            :title="isLiked ? t('player.unlike') : t('player.like')"
+          >
+            <Heart :stroke-width="1.75" :fill="isLiked ? 'currentColor' : 'none'" aria-hidden="true" />
+          </button>
+        </div>
       </div>
 
       <!-- Progress Bar -->
@@ -118,45 +167,9 @@
         </div>
       </div>
 
-      <!-- Playback Controls -->
+      <!-- Centered 5-Button Playback Controls (Play/Pause dead-center) -->
       <div class="mobile-now-playing-controls flex items-center flex-shrink-0 z-10 mx-auto">
-        <!-- 1. Volume -->
-        <div class="flex-1 flex justify-center items-center">
-          <div class="relative" ref="volumePanelContainerRef">
-            <button 
-              @click="toggleVolumePanel"
-              class="player-icon-button"
-              :class="{ 'is-active': volumePanelOpen }"
-              :aria-label="t('player.volume')"
-              :title="t('player.volume')"
-              :aria-expanded="volumePanelOpen"
-            >
-              <VolumeX v-if="ui.volume === 0" :stroke-width="1.75" aria-hidden="true" />
-              <Volume1 v-else-if="ui.volume < 0.5" :stroke-width="1.75" aria-hidden="true" />
-              <Volume2 v-else :stroke-width="1.75" aria-hidden="true" />
-            </button>
-
-            <Transition name="mobile-volume-popover">
-              <div v-if="volumePanelOpen" class="absolute bottom-[100%] left-0 mb-4 z-30 flex items-center gap-4 border border-border-default rounded-2xl bg-surface-panel/90 backdrop-blur-2xl px-4 py-3 shadow-[0_24px_48px_rgba(0,0,0,0.5)] w-[200px] origin-bottom-left">
-                <button class="flex-shrink-0 text-text-primary text-xs font-bold font-mono w-[32px] text-left" type="button" @click="toggleMute">
-                  {{ ui.volume === 0 ? t('player.muted') : `${Math.round(ui.volume * 100)}%` }}
-                </button>
-                <input
-                  :value="ui.volume"
-                  type="range"
-                  min="0"
-                  max="1"
-                  step="0.01"
-                  :aria-label="t('player.volume')"
-                  class="flex-1 min-w-0 accent-primary"
-                  @input="event => ui.setVolume(Number(event.target.value))"
-                />
-              </div>
-            </Transition>
-          </div>
-        </div>
-
-        <!-- 2. Shuffle -->
+        <!-- 1. Shuffle -->
         <div class="flex-1 flex justify-center items-center">
           <button 
             @click="player.toggleShuffle"
@@ -170,7 +183,7 @@
           </button>
         </div>
 
-        <!-- Previous uses the same command and availability rules as desktop. -->
+        <!-- 2. Previous -->
         <div class="flex-1 flex justify-center items-center">
           <button
             @click="player.playPrevious"
@@ -183,7 +196,7 @@
           </button>
         </div>
 
-        <!-- Play/Pause -->
+        <!-- 3. Play/Pause (Dead-Center) -->
         <div class="flex-1 flex justify-center items-center">
           <button 
             @click="player.togglePause"
@@ -201,7 +214,7 @@
         <div class="flex-1 flex justify-center items-center">
           <button
             @click="player.playNext"
-            :disabled="player.isSkipLocked || !player.canOperate"
+            :disabled="player.isSkipLocked || !player.canOperate || (!music && runtime.queue.length === 0)"
             class="player-icon-button"
             :aria-label="t('player.next')"
             :title="t('player.next')"
@@ -258,6 +271,8 @@ import { computed, ref, onUnmounted, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useNowPlayingViewModel } from '../../composables/useNowPlayingViewModel';
 import { useRoomStore } from '../../stores/room';
+import { useRoomRuntimeStore } from '../../domains/realtime/roomRuntimeStore';
+import { useRealtimeConnectionStore } from '../../domains/realtime/realtimeConnectionStore';
 import MobileAmbientLyrics from './MobileAmbientLyrics.vue';
 import { Heart, VolumeX, Volume1, Volume2, Shuffle, SkipBack, Play, Pause, SkipForward, Captions } from 'lucide-vue-next';
 import CoverImage from '../CoverImage.vue';
@@ -267,6 +282,8 @@ import { useVideoViewStore } from '../../domains/playback/videoView';
 
 const { t } = useI18n();
 const roomStore = useRoomStore();
+const runtime = useRoomRuntimeStore();
+const realtimeConnection = useRealtimeConnectionStore();
 const videoView = useVideoViewStore();
 const {
   player,
@@ -375,13 +392,36 @@ main.mobile-now-playing-main {
 .mobile-now-playing-track,
 .mobile-now-playing-progress,
 .mobile-now-playing-controls {
-  width: min(100%, var(--mobile-cover-max));
+  width: min(100%, 358px);
 }
 
 :global(.light) .mobile-now-playing-art {
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.16);
 }
 
+
+@media (max-height: 700px) {
+  .mobile-now-playing-main {
+    padding-block: 8px;
+  }
+
+  main.mobile-now-playing-main {
+    --mobile-cover-max: 33dvh;
+  }
+
+  .mobile-now-playing-art {
+    margin-bottom: 12px;
+  }
+
+  .mobile-now-playing-track,
+  .mobile-now-playing-progress {
+    margin-bottom: 12px;
+  }
+
+  .mobile-now-playing-controls {
+    margin-bottom: 6px;
+  }
+}
 
 @media (max-width: 360px) and (max-height: 740px) {
   .mobile-now-playing-main {

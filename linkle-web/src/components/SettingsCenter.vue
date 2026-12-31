@@ -288,9 +288,9 @@ const getInitials = (name = '') => {
   height: min(760px, calc(var(--app-height) - 64px));
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid var(--border-default);
-  border-radius: 12px;
-  background: var(--surface-0);
+  border: 1px solid var(--m3-outline-variant);
+  border-radius: 28px;
+  background: var(--m3-surface-container-low);
   box-shadow: 0 24px 80px rgba(0, 0, 0, 0.42);
 }
 
@@ -306,8 +306,8 @@ const getInitials = (name = '') => {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 20px 24px;
-  border-bottom: 1px solid var(--border-default);
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--m3-outline-variant);
 }
 
 .settings-center__eyebrow {
@@ -315,13 +315,14 @@ const getInitials = (name = '') => {
   font-weight: 600;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: var(--text-tertiary);
+  color: var(--m3-on-surface-variant);
 }
 
 .settings-center__title {
-  font-size: 22px;
-  font-weight: 600;
-  color: var(--text-primary);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--m3-on-surface);
 }
 
 .settings-center__close {
@@ -329,14 +330,14 @@ const getInitials = (name = '') => {
   width: 36px;
   height: 36px;
   place-items: center;
-  border-radius: 8px;
-  color: var(--text-secondary);
+  border-radius: 9999px;
+  color: var(--m3-on-surface-variant);
   transition: background 160ms var(--motion-ease-out), color 160ms var(--motion-ease-out), box-shadow 160ms var(--motion-ease-out);
 }
 
 .settings-center__close:hover {
-  background: var(--surface-control-hover);
-  color: var(--text-primary);
+  background: var(--m3-state-hover);
+  color: var(--m3-on-surface);
 }
 
 .settings-center__close:focus-visible,
@@ -357,8 +358,12 @@ const getInitials = (name = '') => {
 .settings-center__nav {
   min-height: 0;
   overflow-y: auto;
-  border-right: 1px solid var(--border-default);
-  padding: 14px;
+  border-right: 1px solid var(--m3-outline-variant);
+  background: var(--m3-surface-container-lowest);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .settings-center__nav-item {
@@ -366,46 +371,55 @@ const getInitials = (name = '') => {
   width: 100%;
   align-items: center;
   gap: 10px;
-  border-radius: 8px;
-  padding: 10px 12px;
+  border-radius: 9999px;
+  padding: 10px 14px;
   text-align: left;
   font-size: 13px;
   font-weight: 600;
-  color: var(--text-secondary);
+  color: var(--m3-on-surface-variant);
   transition: background 160ms var(--motion-ease-out), color 160ms var(--motion-ease-out), box-shadow 160ms var(--motion-ease-out);
 }
 
-.settings-center__nav-item:hover,
+.settings-center__nav-item:hover {
+  background: var(--m3-state-hover);
+  color: var(--m3-on-surface);
+}
+
 .settings-center__nav-item--active {
-  background: var(--surface-control-hover);
-  color: var(--text-primary);
+  background: var(--m3-secondary-container);
+  color: var(--m3-on-secondary-container);
+}
+
+.settings-center__nav-item--active:hover {
+  background: var(--m3-secondary-container);
+  color: var(--m3-on-secondary-container);
 }
 
 .settings-center__content {
   min-height: 0;
   overflow-y: auto;
-  padding: 22px;
+  padding: 22px 24px;
 }
 
 .settings-section {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
 .settings-section__title {
   font-size: 16px;
-  font-weight: 600;
-  color: var(--text-primary);
+  font-weight: 700;
+  color: var(--m3-on-surface);
 }
 
 .settings-input {
   width: 100%;
-  border: 1px solid var(--border-default);
-  border-radius: 8px;
-  background: var(--surface-1);
-  padding: 10px 12px;
-  color: var(--text-primary);
+  border: 1px solid var(--m3-outline-variant);
+  border-radius: 12px;
+  background: var(--m3-surface-container-high);
+  padding: 10px 14px;
+  color: var(--m3-on-surface);
   outline: none;
 }
 
@@ -416,16 +430,15 @@ const getInitials = (name = '') => {
 .settings-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
 }
 
 .settings-row,
 .settings-control-block,
 .settings-member {
-  border: 0;
-  border-bottom: 1px solid var(--border-default);
-  border-radius: 0;
-  background: transparent;
+  border: 1px solid var(--m3-outline-variant);
+  border-radius: 16px;
+  background: var(--m3-surface-container);
 }
 
 .settings-row {
@@ -433,18 +446,18 @@ const getInitials = (name = '') => {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 14px;
-  color: var(--text-secondary);
+  padding: 13px 16px;
+  color: var(--m3-on-surface-variant);
   transition: background 160ms var(--motion-ease-out), color 160ms var(--motion-ease-out), box-shadow 160ms var(--motion-ease-out);
 }
 
 .settings-row:hover {
-  background: var(--surface-control-hover);
+  background: var(--m3-surface-container-high);
 }
 
 .settings-row strong,
 .settings-control-block strong {
-  color: var(--text-primary);
+  color: var(--m3-on-surface);
 }
 
 .settings-checkbox,
@@ -453,7 +466,7 @@ const getInitials = (name = '') => {
 }
 
 .settings-control-block {
-  padding: 14px;
+  padding: 14px 16px;
 }
 
 .settings-control-block__header {
@@ -461,7 +474,9 @@ const getInitials = (name = '') => {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 10px;
-  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--m3-on-surface-variant);
 }
 
 .settings-range {
@@ -470,23 +485,36 @@ const getInitials = (name = '') => {
 
 .settings-segment {
   display: flex;
-  gap: 6px;
+  border-radius: 9999px;
+  border: 1px solid var(--m3-outline-variant);
+  background: var(--m3-surface-container-low);
+  overflow: hidden;
 }
 
 .settings-segment button {
   flex: 1;
-  border-radius: 6px;
-  padding: 8px;
+  border-radius: 0;
+  border-right: 1px solid var(--m3-outline-variant);
+  padding: 8px 10px;
   font-size: 12px;
   font-weight: 600;
-  color: var(--text-secondary);
-  background: var(--surface-2);
+  color: var(--m3-on-surface-variant);
+  background: transparent;
   transition: background 160ms var(--motion-ease-out), color 160ms var(--motion-ease-out), box-shadow 160ms var(--motion-ease-out);
 }
 
+.settings-segment button:last-child {
+  border-right: 0;
+}
+
+.settings-segment button:hover:not(.active) {
+  background: var(--m3-state-hover);
+  color: var(--m3-on-surface);
+}
+
 .settings-segment button.active {
-  background: var(--accent);
-  color: var(--on-primary);
+  background: var(--m3-secondary-container);
+  color: var(--m3-on-secondary-container);
 }
 
 .settings-fade-enter-active {

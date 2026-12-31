@@ -1,5 +1,5 @@
 <template>
-  <nav class="relative w-full bg-surface-overlay/80 backdrop-blur-lg border-t border-border-default min-h-[72px] flex-shrink-0 flex items-stretch z-30 pb-[env(safe-area-inset-bottom)]">
+  <nav class="relative w-full bg-surface-container border-t border-outline-variant min-h-[72px] flex-shrink-0 flex items-stretch z-30 pb-[env(safe-area-inset-bottom)]">
     <button
       v-for="item in items"
       :key="item.key"
@@ -7,18 +7,29 @@
       role="tab"
       :aria-selected="active === item.key"
       :aria-label="item.ariaLabel"
-      class="relative flex-1 flex flex-col items-center justify-center gap-1 transition-all duration-300 active:scale-95"
-      :class="active === item.key ? 'text-primary' : 'text-text-muted hover:text-primary'"
+      class="relative flex-1 flex flex-col items-center justify-center gap-1 py-1.5 transition-colors active:scale-95"
+      :class="active === item.key ? 'text-on-surface' : 'text-on-surface-variant hover:text-on-surface'"
       @click="$emit('update:active', item.key)"
     >
-      <span v-if="active === item.key" class="absolute top-0 h-[2px] w-5 rounded-full bg-primary" aria-hidden="true" />
-      <span class="material-symbols-outlined" :style="active === item.key ? 'font-variation-settings: \'FILL\' 1;' : ''">
-        {{ item.iconName }}
+      <span
+        class="relative flex h-8 w-14 items-center justify-center rounded-full transition-colors"
+        :class="active === item.key ? 'bg-secondary-container text-on-secondary-container' : 'bg-transparent'"
+      >
+        <span class="material-symbols-outlined text-[22px]" :style="active === item.key ? 'font-variation-settings: \'FILL\' 1;' : ''">
+          {{ item.iconName }}
+        </span>
+        <span
+          v-if="item.badge"
+          class="absolute -top-0.5 right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold text-on-primary ring-2 ring-surface-container z-10"
+        >
+          {{ item.badge }}
+        </span>
       </span>
-      <span class="text-micro font-micro uppercase tracking-wider">{{ item.label }}</span>
-
-      <span v-if="item.badge" class="absolute top-2 right-[18%] flex h-4 min-w-[16px] items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold text-on-primary shadow-lg z-10">
-        {{ item.badge }}
+      <span
+        class="text-[11px] leading-tight tracking-tight"
+        :class="active === item.key ? 'font-bold text-on-surface' : 'font-medium text-on-surface-variant'"
+      >
+        {{ item.label }}
       </span>
     </button>
   </nav>

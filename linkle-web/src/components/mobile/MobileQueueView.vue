@@ -3,7 +3,7 @@
     <!-- Header / Tab View -->
     <header class="w-full z-40 bg-transparent border-b border-border-default pt-md px-md flex-shrink-0 safe-area-top">
       <div class="flex justify-between items-center mb-md">
-        <h1 class="font-title text-title text-text-primary">{{ roomStore.currentRoom?.name || 'Lounge' }}</h1>
+        <h1 class="font-title text-title text-text-primary">{{ roomStore.currentRoom?.name || t('app.lounge') }}</h1>
         <div class="flex items-center">
           <button 
             v-if="activeView === 'queue' && player.queue.length > 0"
@@ -95,20 +95,24 @@
                 {{ formatArtists(item.music?.artists) }}
               </p>
             </div>
-            <div class="flex items-center opacity-0 group-hover:opacity-100 transition-opacity">
+            <div class="flex items-center shrink-0">
               <button 
                 v-if="!selectionMode && !user.isGuest"
                 @click.stop="commands.topSong(item.queueId)"
-                class="w-[44px] h-[44px] flex items-center justify-center rounded-full hover:bg-surface-raised transition-colors text-text-secondary hover:text-primary"
+                class="w-[38px] h-[38px] flex items-center justify-center rounded-full hover:bg-[var(--m3-state-hover)] transition-colors text-on-surface-variant hover:text-primary"
+                :aria-label="t('queue.top')"
+                :title="t('queue.top')"
               >
-                <span class="material-symbols-outlined text-[20px]">arrow_upward</span>
+                <span class="material-symbols-outlined text-[19px]">arrow_upward</span>
               </button>
               <button 
                 v-if="!selectionMode && !user.isGuest"
                 @click.stop="commands.removeSong(item.queueId)"
-                class="w-[44px] h-[44px] flex items-center justify-center rounded-full hover:bg-surface-raised transition-colors text-text-secondary hover:text-error"
+                class="w-[38px] h-[38px] flex items-center justify-center rounded-full hover:bg-[var(--error-soft-bg)] transition-colors text-on-surface-variant hover:text-error"
+                :aria-label="t('queue.remove')"
+                :title="t('queue.remove')"
               >
-                <span class="material-symbols-outlined text-[20px]">delete</span>
+                <span class="material-symbols-outlined text-[19px]">delete</span>
               </button>
             </div>
           </div>
@@ -151,9 +155,11 @@
             </div>
             <button 
               @click="liked.removeAndSync(song.key)"
-              class="w-[44px] h-[44px] flex items-center justify-center rounded-full hover:bg-surface-raised transition-colors text-text-secondary hover:text-error opacity-0 group-hover:opacity-100"
+              class="w-[38px] h-[38px] flex items-center justify-center rounded-full hover:bg-[var(--error-soft-bg)] transition-colors text-on-surface-variant hover:text-error"
+              :aria-label="t('queue.remove')"
+              :title="t('queue.remove')"
             >
-              <span class="material-symbols-outlined text-[20px]">delete</span>
+              <span class="material-symbols-outlined text-[19px]">delete</span>
             </button>
           </div>
         </div>

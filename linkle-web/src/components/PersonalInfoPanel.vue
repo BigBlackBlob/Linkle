@@ -209,17 +209,7 @@ const logout = async () => {
 .personal-info {
   display: flex;
   flex-direction: column;
-  gap: 0;
-}
-
-.personal-info__header,
-.personal-info__panel,
-.personal-info__section,
-.personal-info__empty,
-.personal-info__stats {
-  border: 0;
-  border-radius: 0;
-  background: transparent;
+  gap: 14px;
 }
 
 .personal-info__header {
@@ -227,7 +217,16 @@ const logout = async () => {
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  padding: 0 0 20px;
+  padding: 0 2px 4px;
+}
+
+.personal-info__panel,
+.personal-info__section,
+.personal-info__empty,
+.personal-info__stats {
+  border: 1px solid var(--m3-outline-variant);
+  border-radius: 16px;
+  background: var(--m3-surface-container);
 }
 
 .personal-info__eyebrow {
@@ -278,8 +277,7 @@ const logout = async () => {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 12px;
-  padding: 20px 0;
-  border-top: 1px solid var(--border-default);
+  padding: 16px 18px;
 }
 
 .personal-info__avatar {
@@ -287,11 +285,11 @@ const logout = async () => {
   width: 52px;
   height: 52px;
   place-items: center;
-  border-radius: 8px;
-  background: var(--surface-2);
-  color: var(--text-primary);
-  font-size: 15px;
-  font-weight: 600;
+  border-radius: 9999px;
+  background: var(--m3-primary-container);
+  color: var(--m3-on-primary-container);
+  font-size: 16px;
+  font-weight: 700;
 }
 
 .personal-info__identity {
@@ -348,8 +346,7 @@ const logout = async () => {
 }
 
 .personal-info__section {
-  padding: 24px 0;
-  border-top: 1px solid var(--border-default);
+  padding: 16px 18px;
 }
 
 .personal-info__section h4 {
@@ -383,11 +380,11 @@ const logout = async () => {
 
 .personal-info__form input {
   width: 100%;
-  border: 1px solid var(--border-subtle);
-  border-radius: 8px;
-  background: var(--surface-panel);
-  padding: 10px 12px;
-  color: var(--text-primary);
+  border: 1px solid var(--m3-outline-variant);
+  border-radius: 12px;
+  background: var(--m3-surface-container-high);
+  padding: 10px 14px;
+  color: var(--m3-on-surface);
 }
 
 .personal-info__form input:focus-visible,
@@ -407,11 +404,11 @@ const logout = async () => {
   align-self: end;
   min-height: 40px;
   border: 1px solid transparent;
-  border-radius: 8px;
-  padding: 10px 14px;
+  border-radius: 9999px;
+  padding: 10px 18px;
   background: var(--accent);
   color: var(--on-primary);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
   line-height: 1;
   transition: background 160ms var(--motion-ease-out), color 160ms var(--motion-ease-out), opacity 160ms var(--motion-ease-out), transform 120ms var(--motion-ease-out);
@@ -446,6 +443,7 @@ const logout = async () => {
   display: flex;
   align-items: end;
   gap: 8px;
+  margin-top: 14px;
 }
 
 .personal-info__access-copy {
@@ -495,8 +493,7 @@ const logout = async () => {
 .personal-info__stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  padding: 20px 0;
-  border-top: 1px solid var(--border-default);
+  padding: 14px 8px;
 }
 
 .personal-info__stat {

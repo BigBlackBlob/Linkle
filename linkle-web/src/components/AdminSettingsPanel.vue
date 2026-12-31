@@ -1,19 +1,5 @@
 <template>
   <div class="admin-settings-section">
-    <div class="admin-auth-strip">
-      <div class="admin-session-pill">{{ userStore.accountType }}</div>
-      <label class="admin-target-user-field">
-        <span class="sr-only">{{ t('settings.admin.userPlaceholder') }}</span>
-        <input
-          v-model="targetUser"
-          type="text"
-          class="admin-input"
-          :aria-label="t('settings.admin.userPlaceholder')"
-          :placeholder="t('settings.admin.userPlaceholder')"
-        />
-      </label>
-    </div>
-
     <section v-if="section === 'library'" class="admin-page">
       <div class="admin-page-header">
         <div>
@@ -271,18 +257,27 @@
     </section>
 
     <section v-else class="admin-page">
-      <DesktopDebugInvite />
       <div class="admin-page-header">
         <div>
           <h3>{{ t('settings.admin.title') }}</h3>
           <p>{{ t('settings.admin.adminToolsDesc') }}</p>
         </div>
+        <span class="admin-session-pill">{{ userStore.accountType }}</span>
       </div>
 
       <div class="admin-panel">
         <h4>{{ t('settings.admin.userAccess') }}</h4>
-        <div class="grid grid-cols-2 gap-2">
-          <button class="admin-action" type="button" :disabled="busy" @click="runGrantNavidrome">
+        <label class="admin-field">
+          <span>{{ t('settings.admin.userPlaceholder') }}</span>
+          <input
+            v-model="targetUser"
+            type="text"
+            class="admin-input"
+            :placeholder="t('settings.admin.userPlaceholder')"
+          />
+        </label>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button class="admin-action admin-action--tonal" type="button" :disabled="busy" @click="runGrantNavidrome">
             {{ t('settings.admin.grantNavidrome') }}
           </button>
           <button class="admin-action" type="button" :disabled="busy" @click="runRevokeNavidrome">
@@ -294,19 +289,21 @@
       <div class="admin-panel">
         <h4>{{ t('settings.admin.platformCredentials') }}</h4>
         <p class="admin-hint">{{ t('settings.admin.platformCredentialsHint') }}</p>
-        <div class="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+        <div class="grid grid-cols-[minmax(0,1fr)_auto] gap-2.5">
           <input v-model="neteaseCredential" type="password" autocomplete="off" class="admin-input" :placeholder="t('settings.admin.neteaseCookiePlaceholder')" :aria-label="t('settings.admin.neteaseCookie')" />
-          <button class="admin-action" type="button" :disabled="busy || !neteaseCredential.trim()" @click="updatePlatformCredential('netease')">
+          <button class="admin-action admin-action--tonal" type="button" :disabled="busy || !neteaseCredential.trim()" @click="updatePlatformCredential('netease')">
             {{ t('settings.admin.updateCredential') }}
           </button>
         </div>
-        <div class="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+        <div class="grid grid-cols-[minmax(0,1fr)_auto] gap-2.5">
           <input v-model="bilibiliCredential" type="password" autocomplete="off" class="admin-input" :placeholder="t('settings.admin.bilibiliSessdataPlaceholder')" :aria-label="t('settings.admin.bilibiliSessdata')" />
-          <button class="admin-action" type="button" :disabled="busy || !bilibiliCredential.trim()" @click="updatePlatformCredential('bilibili')">
+          <button class="admin-action admin-action--tonal" type="button" :disabled="busy || !bilibiliCredential.trim()" @click="updatePlatformCredential('bilibili')">
             {{ t('settings.admin.updateCredential') }}
           </button>
         </div>
       </div>
+
+      <DesktopDebugInvite />
     </section>
   </div>
 </template>
@@ -616,24 +613,31 @@ watch(
   gap: 14px;
 }
 
-.admin-auth-strip {
-  display: grid;
-  grid-template-columns: minmax(180px, 260px) minmax(180px, 1fr);
-  gap: 10px;
-}
-
 .admin-session-pill {
-  min-height: 34px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 6px;
-  background: var(--surface-2);
-  color: var(--text-secondary);
-  display: flex;
+  min-height: 28px;
+  border-radius: 9999px;
+  background: var(--m3-secondary-container);
+  color: var(--m3-on-secondary-container);
+  display: inline-flex;
   align-items: center;
   padding: 0 12px;
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  flex-shrink: 0;
+}
+
+.admin-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.admin-field > span {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--m3-on-surface-variant);
 }
 
 .admin-page-header {
@@ -671,14 +675,16 @@ watch(
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 10px;
-  border-top: 1px solid var(--border-default);
-  padding: 16px 0;
+  gap: 12px;
+  border: 1px solid var(--m3-outline-variant);
+  border-radius: 16px;
+  background: var(--m3-surface-container);
+  padding: 16px 18px;
 }
 
 .admin-panel h4 {
-  color: var(--text-secondary);
-  font-size: 12px;
+  color: var(--m3-on-surface);
+  font-size: 13.5px;
   font-weight: 600;
 }
 
@@ -691,58 +697,63 @@ watch(
 
 .admin-count {
   border-radius: 999px;
-  background: var(--surface-2);
-  padding: 2px 8px;
-  color: var(--text-tertiary);
+  background: var(--m3-surface-container-high);
+  padding: 2px 9px;
+  color: var(--m3-on-surface-variant);
   font-size: 11px;
   font-weight: 600;
 }
 
 .admin-hint {
-  color: var(--text-tertiary);
-  font-size: 11px;
+  color: var(--m3-on-surface-variant);
+  font-size: 12px;
   line-height: 1.45;
 }
 
 .admin-action {
-  min-height: 34px;
-  border-radius: 6px;
-  border: 1px solid var(--border-default);
-  background: var(--surface-control);
-  padding: 7px 8px;
-  color: var(--text-secondary);
-  font-size: 11px;
-  font-weight: 700;
+  min-height: 36px;
+  border-radius: 9999px;
+  border: 1px solid var(--m3-outline-variant);
+  background: var(--m3-surface-container-high);
+  padding: 8px 16px;
+  color: var(--m3-on-surface);
+  font-size: 12px;
+  font-weight: 600;
   line-height: 1.2;
-  transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
+  transition: border-color 140ms ease, color 140ms ease, background 140ms ease, filter 140ms ease;
+}
+
+.admin-action--tonal {
+  border-color: transparent;
+  background: var(--m3-secondary-container);
+  color: var(--m3-on-secondary-container);
 }
 
 .admin-action:hover:not(:disabled) {
   border-color: var(--accent);
-  color: var(--text-primary);
-  background: var(--surface-control-hover);
+  filter: brightness(1.06);
 }
 
 .admin-action:disabled {
   cursor: not-allowed;
-  opacity: 0.55;
+  opacity: 0.45;
 }
 
 .admin-input {
   min-width: 0;
   width: 100%;
-  border-radius: 6px;
-  border: 1px solid var(--border-default);
-  background: var(--surface-control);
-  padding: 8px 10px;
-  color: var(--text-primary);
+  border-radius: 12px;
+  border: 1px solid var(--m3-outline-variant);
+  background: var(--m3-surface-container-high);
+  padding: 9px 13px;
+  color: var(--m3-on-surface);
   font-size: 13px;
   outline: none;
   transition: border-color 140ms ease, background 140ms ease;
 }
 
 .admin-input::placeholder {
-  color: var(--text-tertiary);
+  color: var(--m3-on-surface-variant);
 }
 
 .admin-input:focus {

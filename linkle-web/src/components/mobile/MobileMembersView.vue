@@ -4,7 +4,7 @@
       <div class="flex items-center justify-between gap-3">
         <div class="min-w-0">
           <p class="font-micro text-micro uppercase tracking-wider text-text-muted">
-            {{ t('app.lounge') }}
+            {{ roomStore.currentRoom?.name || t('app.lounge') }}
           </p>
           <h1 class="font-title text-title text-text-primary mt-0.5">
             {{ t('settings.onlineMembers') }}
@@ -50,11 +50,13 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoomPresenceStore } from '../../domains/realtime/roomPresenceStore';
 import { useRoomRuntimeStore } from '../../domains/realtime/roomRuntimeStore';
+import { useRoomStore } from '../../stores/room';
 import UserList from '../UserList.vue';
 
 const { t } = useI18n();
 const presenceStore = useRoomPresenceStore();
 const runtimeStore = useRoomRuntimeStore();
+const roomStore = useRoomStore();
 
 const nowPlaying = computed(() => runtimeStore.nowPlaying);
 const djName = computed(() => {

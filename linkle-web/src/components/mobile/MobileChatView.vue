@@ -6,7 +6,7 @@
         <h1 class="font-title text-title text-text-primary">{{ t('chat.title') }}</h1>
         <div class="flex items-center gap-2">
           <span v-if="filteredMessages.length > 0" class="px-2 py-0.5 rounded-full bg-accent-subtle border border-primary/20 text-[10px] font-bold text-primary uppercase tracking-widest">
-            {{ filteredMessages.length }} {{ t('chat.messages') }}
+            {{ filteredMessages.length }} {{ t('chat.messages', filteredMessages.length) }}
           </span>
         </div>
       </div>
@@ -56,7 +56,7 @@
           </div>
           <div 
             class="max-w-[85%] px-4 py-2.5 rounded-2xl text-sm leading-relaxed break-words shadow-sm"
-            :class="isSelf(item.msg) ? 'bg-primary text-on-primary rounded-tr-none' : 'bg-surface-panel text-text-primary border border-border-default rounded-tl-none'"
+            :class="isSelf(item.msg) ? 'bg-primary-container text-on-primary-container rounded-tr-md' : 'bg-surface-container-high text-on-surface border border-outline-variant rounded-tl-md'"
           >
             {{ item.msg.content }}
           </div>
@@ -69,12 +69,12 @@
     </div>
 
     <!-- Input Section -->
-    <footer class="p-md bg-bg-base/95 backdrop-blur-md border-t border-border-default">
-      <form v-if="activeTab === 'CHAT'" class="flex items-center gap-3" @submit.prevent="send">
-        <div class="flex-1 flex items-center bg-surface-panel h-[48px] rounded-2xl px-4 border border-border-default focus-within:border-primary/50 transition-colors group">
+    <footer class="p-3 bg-surface-container border-t border-outline-variant">
+      <form v-if="activeTab === 'CHAT'" class="flex items-center gap-2.5" @submit.prevent="send">
+        <div class="flex-1 flex items-center bg-surface-container-high h-[44px] rounded-full px-4 border border-outline-variant focus-within:border-primary transition-colors group">
           <input 
             v-model="input"
-            class="flex-1 bg-transparent border-none outline-none text-body font-body text-text-primary placeholder-text-muted w-full" 
+            class="flex-1 bg-transparent border-none outline-none text-body font-body text-on-surface placeholder:text-on-surface-variant w-full" 
             :placeholder="t('chat.placeholder')" 
             type="text"
             autocomplete="off"
@@ -84,12 +84,12 @@
         <button 
           type="submit"
           :disabled="!input.trim()"
-          class="w-[48px] h-[48px] flex items-center justify-center rounded-2xl bg-primary text-on-primary shadow-lg shadow-primary/20 hover:scale-105 active:scale-95 transition-all disabled:opacity-50 disabled:scale-100"
+          class="w-[44px] h-[44px] flex items-center justify-center rounded-full bg-primary text-on-primary hover:brightness-105 active:scale-95 transition-all disabled:bg-surface-container-highest disabled:text-on-surface-variant disabled:opacity-75 disabled:scale-100"
         >
-          <span class="material-symbols-outlined">send</span>
+          <span class="material-symbols-outlined text-[20px]">send</span>
         </button>
       </form>
-      <div v-else class="h-[48px] flex items-center justify-center text-micro font-micro text-text-muted uppercase tracking-widest">
+      <div v-else class="h-[44px] flex items-center justify-center text-micro font-micro text-on-surface-variant uppercase tracking-widest">
         {{ t('chat.readOnly') }}
       </div>
     </footer>

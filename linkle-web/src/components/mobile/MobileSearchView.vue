@@ -67,7 +67,7 @@
           type="button"
           data-testid="source-drawer-trigger"
           @click="isSourceDrawerOpen = true"
-          class="mobile-source-all-btn flex-shrink-0 font-micro text-micro text-text-secondary hover:text-text-primary border border-border-default bg-surface-panel rounded-[var(--radius-sm)] px-2.5 h-[36px] inline-flex items-center gap-1 whitespace-nowrap transition-colors"
+          class="mobile-source-all-btn flex-shrink-0 font-micro text-micro text-on-surface-variant hover:text-on-surface border border-outline-variant bg-surface-container-low rounded-full px-3 h-[36px] inline-flex items-center gap-1 whitespace-nowrap transition-colors"
           :aria-expanded="isSourceDrawerOpen"
           aria-haspopup="dialog"
         >
@@ -403,7 +403,7 @@ const getPlatformLabel = (p: PlatformDescriptor) => {
 const getPlatformDotClass = (p: PlatformDescriptor) => {
   if (p.id === 'netease') return 'bg-platform-netease';
   if (p.id === 'bilibili') return 'bg-platform-bilibili';
-  if (p.id === 'navidrome' || p.subsonic) return 'bg-primary';
+  if (p.id === 'local' || p.id === 'navidrome' || p.subsonic) return 'bg-primary';
   return 'bg-text-muted';
 };
 
