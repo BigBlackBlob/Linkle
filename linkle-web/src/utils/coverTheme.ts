@@ -45,7 +45,115 @@ function fromHsl(hue: number, saturation: number, lightness: number): Rgb {
   return { r: channel(0), g: channel(8), b: channel(4) }
 }
 
-function tokens(color: Rgb, hover: Rgb, stops: string[], dark: boolean) {
+function deriveM3TonalSurface(hue: number, saturation: number, dark: boolean) {
+  const neutralSat = clamp(saturation * (dark ? 0.22 : 0.18), 0.08, 0.15)
+  const secondarySat = clamp(saturation * (dark ? 0.34 : 0.28), 0.14, 0.24)
+  const primaryContSat = clamp(saturation * (dark ? 0.52 : 0.48), 0.26, 0.48)
+
+  if (dark) {
+    const lowest = fromHsl(hue, neutralSat, 0.055)
+    const low = fromHsl(hue, neutralSat, 0.095)
+    const mid = fromHsl(hue, neutralSat, 0.12)
+    const high = fromHsl(hue, neutralSat, 0.155)
+    const highest = fromHsl(hue, neutralSat, 0.195)
+    const primaryContainer = fromHsl(hue, primaryContSat, 0.21)
+    const onPrimaryContainer = fromHsl(hue, clamp(primaryContSat * 0.9, 0.24, 0.55), 0.87)
+    const secondaryContainer = fromHsl(hue, secondarySat, 0.19)
+    const onSecondaryContainer = fromHsl(hue, clamp(secondarySat * 0.75, 0.14, 0.34), 0.86)
+    const onSurface = fromHsl(hue, neutralSat * 0.65, 0.90)
+    const onSurfaceVariant = fromHsl(hue, neutralSat * 0.85, 0.64)
+    return {
+      surfaceContainerLowest: hex(lowest),
+      surfaceContainerLow: hex(low),
+      surfaceContainer: hex(mid),
+      surfaceContainerHigh: hex(high),
+      surfaceContainerHighest: hex(highest),
+      primaryContainer: hex(primaryContainer),
+      onPrimaryContainer: hex(onPrimaryContainer),
+      secondaryContainer: hex(secondaryContainer),
+      onSecondaryContainer: hex(onSecondaryContainer),
+      onSurface: hex(onSurface),
+      onSurfaceVariant: hex(onSurfaceVariant),
+      outline: rgba(onSurfaceVariant, 0.34),
+      outlineVariant: rgba(onSurfaceVariant, 0.16),
+      stateHover: rgba(onSurface, 0.08),
+      statePressed: rgba(onSurface, 0.12),
+    }
+  }
+
+  const low = fromHsl(hue, neutralSat, 0.945)
+  const mid = fromHsl(hue, neutralSat, 0.922)
+  const high = fromHsl(hue, neutralSat, 0.892)
+  const highest = fromHsl(hue, neutralSat, 0.858)
+  const primaryContainer = fromHsl(hue, primaryContSat, 0.84)
+  const onPrimaryContainer = fromHsl(hue, clamp(primaryContSat * 1.1, 0.34, 0.68), 0.11)
+  const secondaryContainer = fromHsl(hue, secondarySat, 0.86)
+  const onSecondaryContainer = fromHsl(hue, clamp(secondarySat * 1.05, 0.22, 0.42), 0.14)
+  const onSurface = fromHsl(hue, neutralSat * 0.8, 0.105)
+  const onSurfaceVariant = fromHsl(hue, neutralSat * 0.9, 0.33)
+  return {
+    surfaceContainerLowest: '#ffffff',
+    surfaceContainerLow: hex(low),
+    surfaceContainer: hex(mid),
+    surfaceContainerHigh: hex(high),
+    surfaceContainerHighest: hex(highest),
+    primaryContainer: hex(primaryContainer),
+    onPrimaryContainer: hex(onPrimaryContainer),
+    secondaryContainer: hex(secondaryContainer),
+    onSecondaryContainer: hex(onSecondaryContainer),
+    onSurface: hex(onSurface),
+    onSurfaceVariant: hex(onSurfaceVariant),
+    outline: rgba(onSurface, 0.28),
+    outlineVariant: rgba(onSurface, 0.12),
+    stateHover: rgba(onSurface, 0.07),
+    statePressed: rgba(onSurface, 0.11),
+  }
+}
+
+const BRAND_M3 = {
+  dark: {
+    surfaceContainerLowest: '#0c0f0d',
+    surfaceContainerLow: '#151a17',
+    surfaceContainer: '#1a201d',
+    surfaceContainerHigh: '#232a26',
+    surfaceContainerHighest: '#2d3531',
+    primaryContainer: '#1d4a35',
+    onPrimaryContainer: '#c5f0d9',
+    secondaryContainer: '#273830',
+    onSecondaryContainer: '#cfe3d7',
+    onSurface: '#e4e9e6',
+    onSurfaceVariant: '#9aa7a0',
+    outline: 'rgba(154, 167, 160, 0.34)',
+    outlineVariant: 'rgba(154, 167, 160, 0.16)',
+    stateHover: 'rgba(228, 233, 230, 0.08)',
+    statePressed: 'rgba(228, 233, 230, 0.12)',
+  },
+  light: {
+    surfaceContainerLowest: '#ffffff',
+    surfaceContainerLow: '#eff3f0',
+    surfaceContainer: '#e9efeb',
+    surfaceContainerHigh: '#e0e8e3',
+    surfaceContainerHighest: '#d6e0da',
+    primaryContainer: '#bcebd1',
+    onPrimaryContainer: '#072718',
+    secondaryContainer: '#d4e4da',
+    onSecondaryContainer: '#16291f',
+    onSurface: '#171d1a',
+    onSurfaceVariant: '#4c5952',
+    outline: 'rgba(23, 29, 26, 0.28)',
+    outlineVariant: 'rgba(23, 29, 26, 0.12)',
+    stateHover: 'rgba(23, 29, 26, 0.07)',
+    statePressed: 'rgba(23, 29, 26, 0.11)',
+  },
+}
+
+function tokens(
+  color: Rgb,
+  hover: Rgb,
+  stops: string[],
+  dark: boolean,
+  m3 = dark ? BRAND_M3.dark : BRAND_M3.light,
+) {
   return {
     accent: hex(color),
     accentHover: hex(hover),
@@ -54,6 +162,7 @@ function tokens(color: Rgb, hover: Rgb, stops: string[], dark: boolean) {
     borderAccent: rgba(color, 0.5),
     stageTint: stops[0]!,
     stageGradient: `linear-gradient(180deg, ${stops[0]} 0%, ${stops[1]} 38%, ${stops[2]} 72%, ${stops[3]} 100%)`,
+    m3,
   }
 }
 
@@ -88,5 +197,5 @@ export function deriveCoverTheme(source: unknown, dark: boolean) {
     if (contrast(rounded, background) >= 4.5 && contrast(rounded, otherBackground) >= 4.5 && (dark || contrast(rounded, { r: 255, g: 255, b: 255 }) >= 4.5)) break
     color = mix(color, target, 0.025)
   }
-  return tokens(color, mix(color, target, dark ? 0.14 : 0.10), stops, dark)
+  return tokens(color, mix(color, target, dark ? 0.14 : 0.10), stops, dark, deriveM3TonalSurface(hue, saturation, dark))
 }

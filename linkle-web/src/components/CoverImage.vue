@@ -11,15 +11,17 @@
         @error="hasError = true"
     />
 
-    <div v-else class="flex h-full w-full items-center justify-center bg-[linear-gradient(180deg,rgba(255,255,255,0.03),rgba(255,255,255,0))] text-[var(--text-tertiary)]">
-      <ImageOff class="w-1/2 h-1/2" :stroke-width="1.5" />
+    <div v-else class="cover-fallback flex h-full w-full items-center justify-center text-on-surface-variant">
+      <div class="cover-fallback__disc flex h-1/2 w-1/2 max-h-20 max-w-20 min-h-6 min-w-6 items-center justify-center rounded-full bg-secondary-container/75 text-on-secondary-container">
+        <Music class="h-1/2 w-1/2" :stroke-width="1.8" aria-hidden="true" />
+      </div>
     </div>
   </div>
 </template>
 
 <script setup>
 import { computed, ref, watch } from 'vue';
-import { ImageOff } from 'lucide-vue-next';
+import { Music } from 'lucide-vue-next';
 import { withNavidromeResourceToken } from '../utils/audioUrl';
 
 const props = defineProps({
@@ -58,4 +60,10 @@ const normalizedSrc = computed(() => {
 
 watch(() => props.src, () => hasError.value = false);
 </script>
+
+<style scoped>
+.cover-fallback {
+  background: radial-gradient(circle at 32% 28%, var(--m3-surface-container-highest), var(--m3-surface-container));
+}
+</style>
 

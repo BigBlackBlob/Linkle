@@ -70,6 +70,13 @@ export const useUiStore = defineStore('ui', () => {
   const showLyricTranslation = ref(localStorage.getItem(STORAGE_KEYS.LYRIC_TRANSLATION) !== 'false')
   const showLyricRomanization = ref(localStorage.getItem(STORAGE_KEYS.LYRIC_ROMANIZATION) === 'true')
   const lyricAlignment = ref<LyricAlignment>(includes(LYRIC_ALIGNMENTS, localStorage.getItem('mp_lyric_alignment')) ? localStorage.getItem('mp_lyric_alignment') as LyricAlignment : 'center')
+  const storedSideSheet = localStorage.getItem('mp_desktop_side_sheet_open')
+  const desktopSideSheetOpen = ref(storedSideSheet === null ? true : storedSideSheet !== 'false')
+  const desktopSideSheetTab = ref<'queue' | 'playlists' | 'chat'>(
+    (['queue', 'playlists', 'chat'] as const).includes(localStorage.getItem('mp_desktop_side_sheet_tab') as 'queue' | 'playlists' | 'chat')
+      ? (localStorage.getItem('mp_desktop_side_sheet_tab') as 'queue' | 'playlists' | 'chat')
+      : 'queue'
+  )
 
   const authorName = ref('ThorNex')
   const backWords = ref('LINKLE')
@@ -107,6 +114,45 @@ export const useUiStore = defineStore('ui', () => {
     root.style.setProperty('--border-accent', active.borderAccent)
     root.style.setProperty('--stage-tint', active.stageTint)
     root.style.setProperty('--stage-gradient', active.stageGradient)
+
+    const m3 = active.m3
+    if (m3) {
+      const m3Pairs: Array<[string, string, string?]> = [
+        ['--m3-surface-container-lowest', m3.surfaceContainerLowest, '--m3-surface-container-lowest-rgb'],
+        ['--m3-surface-container-low', m3.surfaceContainerLow, '--m3-surface-container-low-rgb'],
+        ['--m3-surface-container', m3.surfaceContainer, '--m3-surface-container-rgb'],
+        ['--m3-surface-container-high', m3.surfaceContainerHigh, '--m3-surface-container-high-rgb'],
+        ['--m3-surface-container-highest', m3.surfaceContainerHighest, '--m3-surface-container-highest-rgb'],
+        ['--m3-primary-container', m3.primaryContainer, '--m3-primary-container-rgb'],
+        ['--m3-secondary-container', m3.secondaryContainer, '--m3-secondary-container-rgb'],
+      ]
+      for (const [varName, hexVal, rgbVar] of m3Pairs) {
+        root.style.setProperty(varName, hexVal)
+        const rgb = rgbVar ? hexToRgbChannels(hexVal) : null
+        if (rgbVar && rgb) root.style.setProperty(rgbVar, rgb)
+      }
+      root.style.setProperty('--m3-on-primary-container', m3.onPrimaryContainer)
+      root.style.setProperty('--m3-on-secondary-container', m3.onSecondaryContainer)
+      root.style.setProperty('--m3-on-surface', m3.onSurface)
+      root.style.setProperty('--m3-on-surface-variant', m3.onSurfaceVariant)
+      root.style.setProperty('--m3-outline', m3.outline)
+      root.style.setProperty('--m3-outline-variant', m3.outlineVariant)
+      root.style.setProperty('--m3-state-hover', m3.stateHover)
+      root.style.setProperty('--m3-state-pressed', m3.statePressed)
+    }
+  }
+
+  const toggleDesktopSideSheet = (): void => {
+    desktopSideSheetOpen.value = !desktopSideSheetOpen.value
+  }
+
+  const setDesktopSideSheetOpen = (open: boolean): void => {
+    desktopSideSheetOpen.value = !!open
+  }
+
+  const setDesktopSideSheetTab = (tab: 'queue' | 'playlists' | 'chat'): void => {
+    desktopSideSheetTab.value = tab
+    desktopSideSheetOpen.value = true
   }
 
   const setForceMobileLayout = (val: boolean): void => {
@@ -309,6 +355,14 @@ export const useUiStore = defineStore('ui', () => {
     localStorage.setItem('mp_locale', newVal)
   })
 
+  watch(desktopSideSheetOpen, (newVal) => {
+    localStorage.setItem('mp_desktop_side_sheet_open', String(newVal))
+  })
+
+  watch(desktopSideSheetTab, (newVal) => {
+    localStorage.setItem('mp_desktop_side_sheet_tab', newVal)
+  })
+
   watch(isDarkMode, (newVal) => {
     localStorage.setItem('theme', newVal ? 'dark' : 'light')
     syncThemeClass(newVal)
@@ -345,6 +399,11 @@ export const useUiStore = defineStore('ui', () => {
     setLyricTranslation,
     lyricAlignment,
     setLyricAlignment,
+    desktopSideSheetOpen,
+    toggleDesktopSideSheet,
+    setDesktopSideSheetOpen,
+    desktopSideSheetTab,
+    setDesktopSideSheetTab,
     authorName,
     backWords,
     fetchConfig,

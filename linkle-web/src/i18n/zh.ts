@@ -31,6 +31,9 @@ export default {
 
   layout: {
     editLayout: '编辑布局',
+    collapseSideSheet: '收起侧栏',
+    expandSideSheet: '展开侧栏',
+    sideSheetAria: '切换队列与聊天侧栏',
     columns: '列数',
     reset: '恢复默认',
     addModule: '添加模块',
@@ -90,7 +93,16 @@ export default {
     currentRoom: '当前房间：{name}',
     create: '创建',
     enter: '进入 {name}',
+    edit: '编辑房间',
     delete: '删除房间',
+    deleteTitle: '删除房间',
+    deleteConfirm: '确定删除「{name}」并将听众移回默认房间吗？',
+    nameLabel: '名称',
+    privateLounge: '私有房间',
+    keepExistingPassword: '保留现有密码',
+    keepPasswordPlaceholder: '留空以保留当前密码',
+    requiredPasswordPlaceholder: '私有房间必须设置密码',
+    save: '保存',
     newRoomPlaceholder: '新房间名称...',
     createPrivate: '私有房间',
     privateAccessTitle: '加入私有房间',
@@ -285,7 +297,24 @@ export default {
       grantLocalUpload: '允许',
       localUploadGranted: '已加入上传白名单',
       localUploadRevoked: '已移出上传白名单',
-      localAccessLoadFailed: '上传白名单加载失败'
+      localAccessLoadFailed: '上传白名单加载失败',
+      debugInvite: {
+        title: '桌面调试邀请',
+        room: '房间',
+        localOnly: '仅本地调试',
+        generate: '生成邀请码',
+        generating: '处理中…',
+        codeLabel: '桌面调试邀请码',
+        copy: '复制',
+        noRooms: '暂无可用房间',
+        loadFailed: '无法读取房间，请确认管理员已登录。',
+        generateFailed: '生成失败：请确认管理员权限、房间权限及服务已启用非生产调试接口。',
+        copied: '已复制，请在桌面端点击“兑换并进入”。',
+        copyFailed: '自动复制失败，请选中上方邀请码手工复制。',
+        permanentHint: '长期有效，限兑换一次。',
+        expiresHint: '有效至 {time}，限兑换一次。',
+        redeemHint: '在桌面端粘贴邀请码，点击“兑换并进入”。私有房间仍需验证密码。'
+      }
     }
   },
   nav: {
@@ -319,6 +348,8 @@ export default {
     waiting: '等待播放',
     waitingFirstTrack: '等待第一首歌曲',
     waitingFirstTrackHint: '下一首歌曲会显示在这里。',
+    addFirstTrack: '点歌',
+    stageReadySubtitle: '支持网易云、Bilibili、YouTube 与本地曲库，同步逐字歌词与好友一起听。',
     nowPlayingIn: '正在播放',
     requestedByShort: '点歌',
     listenersShort: '收听'

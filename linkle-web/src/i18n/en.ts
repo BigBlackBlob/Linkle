@@ -31,6 +31,9 @@ export default {
 
   layout: {
     editLayout: 'Edit Layout',
+    collapseSideSheet: 'Hide panel',
+    expandSideSheet: 'Show panel',
+    sideSheetAria: 'Toggle queue and chat panel',
     columns: 'Columns',
     reset: 'Reset to Default',
     addModule: 'Add Module',
@@ -85,13 +88,22 @@ export default {
       setupFailed: 'Setup failed'
     }
   },
-  rooms: {
-    title: 'Rooms',
-    currentRoom: 'Current room: {name}',
-    create: 'Create',
-    enter: 'Enter {name}',
-    delete: 'Delete room',
-    newRoomPlaceholder: 'New room name...',
+    rooms: {
+      title: 'Rooms',
+      currentRoom: 'Current room: {name}',
+      create: 'Create',
+      enter: 'Enter {name}',
+      edit: 'Edit Lounge',
+      delete: 'Delete room',
+      deleteTitle: 'Delete Lounge',
+      deleteConfirm: 'Delete {name} and move listeners back to Lounge?',
+      nameLabel: 'Name',
+      privateLounge: 'Private Lounge',
+      keepExistingPassword: 'Keep existing password',
+      keepPasswordPlaceholder: 'Leave blank to keep current password',
+      requiredPasswordPlaceholder: 'Required for private Lounge',
+      save: 'Save',
+      newRoomPlaceholder: 'New room name...',
     createPrivate: 'Private room',
     privateAccessTitle: 'Join private room',
     privateAccessDesc: 'After verification, this browser keeps access for a short time.',
@@ -285,7 +297,24 @@ export default {
       grantLocalUpload: 'Allow',
       localUploadGranted: 'Upload access granted',
       localUploadRevoked: 'Upload access revoked',
-      localAccessLoadFailed: 'Could not load upload allowlist'
+      localAccessLoadFailed: 'Could not load upload allowlist',
+      debugInvite: {
+        title: 'Desktop debug invite',
+        room: 'Room',
+        localOnly: 'Localhost dev only',
+        generate: 'Generate invite code',
+        generating: 'Working…',
+        codeLabel: 'Desktop debug invite code',
+        copy: 'Copy',
+        noRooms: 'No rooms available',
+        loadFailed: 'Could not load rooms. Verify admin login.',
+        generateFailed: 'Generation failed. Ensure admin access and dev endpoint enabled.',
+        copied: 'Copied. Paste it in the desktop app to redeem.',
+        copyFailed: 'Copy failed. Select and copy the code manually.',
+        permanentHint: 'Permanent, single-use.',
+        expiresHint: 'Valid until {time}, single-use.',
+        redeemHint: 'Paste into the desktop client and click Redeem. Private rooms still require their password.'
+      }
     }
   },
   nav: {
@@ -319,6 +348,8 @@ export default {
     waiting: 'Waiting for music',
     waitingFirstTrack: 'Waiting for the first track',
     waitingFirstTrackHint: 'The next song will appear here.',
+    addFirstTrack: 'Add a track',
+    stageReadySubtitle: 'Search across Netease, Bilibili, YouTube, and local library to listen together with synced lyrics.',
     nowPlayingIn: 'NOW PLAYING',
     requestedByShort: 'Req',
     listenersShort: 'Listeners'
@@ -477,7 +508,7 @@ export default {
   },
   chat: {
     title: 'Chat',
-    messages: 'Messages',
+    messages: 'Message | Messages',
     tabChat: 'Chat',
     tabSystem: 'System',
     tabPublic: 'Public',
