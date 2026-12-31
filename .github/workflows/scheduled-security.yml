@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v6
         with:
-          go-version: '1.26.5'
+          go-version: '1.27.5'
           cache-dependency-path: backend-go/go.sum
       - uses: pnpm/action-setup@v4
         with:
