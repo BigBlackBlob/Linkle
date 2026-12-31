@@ -7,20 +7,20 @@ const uniqueRoomName = (prefix: string) => `${prefix}-${Date.now()}-${Math.rando
 
 async function enterAsGuest(page: Page, name = 'E2E Guest') {
   await page.goto('/')
-  await page.getByRole('button', { name: '以访客身份进入' }).click()
-  await page.getByLabel('昵称').fill(name)
-  await page.getByRole('button', { name: '立即进入' }).click()
-  await expect(page.getByRole('heading', { name: '欢迎来到 Linkle' })).toBeHidden()
+  await page.getByRole('button', { name: /Continue as guest|以访客身份进入/ }).click()
+  await page.getByLabel(/Nickname|昵称/).fill(name)
+  await page.getByRole('button', { name: /Join now|立即进入/ }).click()
+  await expect(page.getByRole('heading', { name: /Welcome to Linkle|欢迎来到 Linkle/ })).toBeHidden()
   await expect(page.locator('.brand-lockup').first()).toBeVisible()
 }
 
 async function loginAsAdmin(page: Page) {
   await page.goto('/')
-  await page.getByRole('button', { name: '平台管理员登录' }).click()
-  await page.getByLabel('管理员账号').fill(adminUsername)
-  await page.getByLabel('管理员密码').fill(adminPassword)
-  await page.getByRole('button', { name: '平台管理员登录' }).click()
-  await expect(page.getByLabel('管理员账号')).toBeHidden()
+  await page.getByRole('button', { name: /Admin sign in|平台管理员登录/ }).click()
+  await page.getByLabel(/Admin username|管理员账号/).fill(adminUsername)
+  await page.getByLabel(/Admin password|管理员密码/).fill(adminPassword)
+  await page.getByRole('button', { name: /Admin sign in|平台管理员登录/ }).click()
+  await expect(page.getByLabel(/Admin username|管理员账号/)).toBeHidden()
   await expect(page.getByPlaceholder('Create a room...')).toBeVisible()
 }
 
@@ -31,7 +31,7 @@ async function createRoom(page: Page, name: string, options?: { password?: strin
     await page.getByPlaceholder(/Set room password|设置房间密码/).fill(options.password)
   }
   await page.getByRole('button', { name: 'Create', exact: true }).click()
-  await expect(page.getByText(name, { exact: true })).toBeVisible()
+  await expect(page.getByText(name, { exact: true }).first()).toBeVisible()
 }
 
 test.describe('Go-first entry and room flow', () => {
@@ -44,7 +44,7 @@ test.describe('Go-first entry and room flow', () => {
 
     await page.reload()
     await expect(page.locator('.brand-lockup').first()).toBeVisible()
-    await expect(page.getByLabel('昵称')).toBeHidden()
+    await expect(page.getByLabel(/Nickname|昵称/)).toBeHidden()
   })
 
   test('administrator can create and enter a public room, then open room settings', async ({ page }) => {

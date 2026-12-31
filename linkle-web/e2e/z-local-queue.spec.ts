@@ -12,10 +12,10 @@ test.setTimeout(180_000)
 
 async function loginAsAdmin(page: Page, url = '/'): Promise<void> {
   await page.goto(url)
-  await page.getByRole('button', { name: '平台管理员登录' }).click()
-  await page.getByLabel('管理员账号').fill(adminUsername)
-  await page.getByLabel('管理员密码').fill(adminPassword)
-  await page.getByRole('button', { name: '平台管理员登录' }).click()
+  await page.getByRole('button', { name: /Admin sign in|平台管理员登录/ }).click()
+  await page.getByLabel(/Admin username|管理员账号/).fill(adminUsername)
+  await page.getByLabel(/Admin password|管理员密码/).fill(adminPassword)
+  await page.getByRole('button', { name: /Admin sign in|平台管理员登录/ }).click()
   await expect(page.getByPlaceholder('Create a room...')).toBeVisible()
 }
 
@@ -45,8 +45,8 @@ async function openDesktopBrowser(profilePath: string) {
 async function createRoom(page: Page, name: string): Promise<void> {
   await page.getByPlaceholder('Create a room...').fill(name)
   await page.getByRole('button', { name: 'Create', exact: true }).click()
-  await expect(page.getByText(name, { exact: true })).toBeVisible()
-  await page.getByText(name, { exact: true }).click()
+  await expect(page.getByText(name, { exact: true }).first()).toBeVisible()
+  await page.getByText(name, { exact: true }).first().click()
   const searchButton = page.getByRole('banner').getByRole('button', { name: /Search and add|搜索并添加/ })
   if (!await searchButton.isVisible().catch(() => false)) {
     await page.getByRole('button', { name: new RegExp(`(Enter|进入) ${name}`) }).click()
@@ -56,10 +56,10 @@ async function createRoom(page: Page, name: string): Promise<void> {
 
 async function loginAndEnterLounge(page: Page): Promise<void> {
   await page.goto('/')
-  await page.getByRole('button', { name: '平台管理员登录' }).click()
-  await page.getByLabel('管理员账号').fill(adminUsername)
-  await page.getByLabel('管理员密码').fill(adminPassword)
-  await page.getByRole('button', { name: '平台管理员登录' }).click()
+  await page.getByRole('button', { name: /Admin sign in|平台管理员登录/ }).click()
+  await page.getByLabel(/Admin username|管理员账号/).fill(adminUsername)
+  await page.getByLabel(/Admin password|管理员密码/).fill(adminPassword)
+  await page.getByRole('button', { name: /Admin sign in|平台管理员登录/ }).click()
   await page.getByRole('button', { name: /Enter Lounge|进入 Lounge/ }).click()
   await expect(page.getByRole('banner').getByRole('button', { name: /Search and add|搜索并添加/ })).toBeVisible({ timeout: 15_000 })
 }

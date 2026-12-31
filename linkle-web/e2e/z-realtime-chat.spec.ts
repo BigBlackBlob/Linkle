@@ -29,9 +29,9 @@ async function newChatPage(browser: Browser): Promise<Page> {
 
 async function enterAsGuest(page: Page, name: string): Promise<void> {
   await page.goto('/')
-  await page.getByRole('button', { name: '以访客身份进入' }).click()
-  await page.getByLabel('昵称').fill(name)
-  await page.getByRole('button', { name: '立即进入' }).click()
+  await page.getByRole('button', { name: /Continue as guest|以访客身份进入/ }).click()
+  await page.getByLabel(/Nickname|昵称/).fill(name)
+  await page.getByRole('button', { name: /Join now|立即进入/ }).click()
   await page.getByRole('button', { name: /Enter Lounge|进入 Lounge/ }).click()
   await expect(page.getByPlaceholder(roomPlaceholder)).toBeVisible({ timeout: 15_000 })
 }

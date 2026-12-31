@@ -34,10 +34,10 @@ const longQueueTracks = [
 
 async function enterAsAdmin(page: Page, url = '/') {
   await page.goto(url)
-  await page.getByRole('button', { name: '平台管理员登录' }).click()
-  await page.getByLabel('管理员账号').fill(process.env.E2E_ADMIN_USERNAME || 'e2e-admin')
-  await page.getByLabel('管理员密码').fill(process.env.E2E_ADMIN_PASSWORD || 'E2E-Password-2026!')
-  await page.getByRole('button', { name: '平台管理员登录' }).click()
+  await page.getByRole('button', { name: /Admin sign in|平台管理员登录/ }).click()
+  await page.getByLabel(/Admin username|管理员账号/).fill(process.env.E2E_ADMIN_USERNAME || 'e2e-admin')
+  await page.getByLabel(/Admin password|管理员密码/).fill(process.env.E2E_ADMIN_PASSWORD || 'E2E-Password-2026!')
+  await page.getByRole('button', { name: /Admin sign in|平台管理员登录/ }).click()
   await page.getByRole('button', { name: /Enter Lounge|进入 Lounge/ }).click()
   await expect(page.getByRole('button', { name: settingsButton })).toBeVisible({ timeout: 15_000 })
 }

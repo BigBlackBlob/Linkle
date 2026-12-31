@@ -36,7 +36,10 @@ async function loginAsAdmin(page: Page): Promise<void> {
 async function stabilizeRoomGrid(page: Page): Promise<void> {
   await page.evaluate(() => {
     const el = document.querySelector('.grid.overflow-y-auto')
-    if (el instanceof HTMLElement) el.style.minHeight = '13rem'
+    if (el instanceof HTMLElement) {
+      el.style.minHeight = '14rem'
+      el.style.height = '14rem'
+    }
   })
 }
 
