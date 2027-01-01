@@ -106,6 +106,11 @@ func (s *Service) credential() string {
 	return s.cookie
 }
 
+// Credential returns the current Bilibili SESSDATA/cookie value for live danmaku authentication.
+func (s *Service) Credential() string {
+	return s.credential()
+}
+
 func (s *Service) Search(ctx context.Context, keyword string, offset, limit int) ([]platform.Music, error) {
 	if err := platform.ValidateSearch(keyword, offset, limit); err != nil {
 		return nil, err

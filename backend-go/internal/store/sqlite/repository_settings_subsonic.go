@@ -73,6 +73,38 @@ func (repository *SiteSettingRepository) Upsert(ctx context.Context, setting Sit
 	})
 }
 
+func (repository *SiteSettingRepository) FindByPrefix(ctx context.Context, prefix string) ([]SiteSetting, error) {
+	rows, err := repository.store.reader.QueryContext(ctx, `
+		select setting_key, setting_value, secret, updated_at from site_setting
+		where setting_key like ? order by setting_key asc
+	`, prefix+"%")
+	if err != nil {
+		return nil, fmt.Errorf("find site settings by prefix: %w", err)
+	}
+	defer rows.Close()
+	result := make([]SiteSetting, 0)
+	for rows.Next() {
+		var setting SiteSetting
+		var value sql.NullString
+		if err := rows.Scan(&setting.Key, &value, &setting.Secret, &setting.UpdatedAt); err != nil {
+			return nil, fmt.Errorf("scan site setting: %w", err)
+		}
+		if value.Valid {
+			v := value.String
+			setting.Value = &v
+		}
+		result = append(result, setting)
+	}
+	return result, rows.Err()
+}
+
+func (repository *SiteSettingRepository) Delete(ctx context.Context, key string) error {
+	return repository.store.Write(ctx, func(ctx context.Context, tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, `delete from site_setting where setting_key = ?`, key)
+		return err
+	})
+}
+
 type SubsonicSourceRepository struct{ store *Store }
 
 func NewSubsonicSourceRepository(store *Store) *SubsonicSourceRepository {

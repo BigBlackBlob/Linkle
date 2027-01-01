@@ -184,6 +184,26 @@ export default {
     saveRoom: 'Save room',
     saving: 'Saving...',
     roomSaveFailed: 'Could not save room settings',
+    bilibiliLive: {
+      title: 'Bilibili Live Danmaku',
+      enable: 'Enable danmaku song requests',
+      roomId: 'Bilibili live room ID',
+      roomIdPlaceholder: 'Enter live room ID (e.g. 223344)',
+      defaultPlatform: 'Default search source',
+      defaultPlatformHint: 'Only Netease and Bilibili are available for danmaku requests; explicit BV links always use Bilibili.',
+      cooldown: 'Per-viewer cooldown (seconds)',
+      commandsHint: 'Commands: 点歌 <song or BV> · 切歌 (host, room mod, or current track requester)',
+      save: 'Save live binding',
+      saved: 'Live binding updated',
+      saveFailed: 'Could not save Bilibili live settings',
+      state: {
+        disabled: 'Disabled',
+        connecting: 'Connecting',
+        connected: 'Connected',
+        error: 'Error'
+      },
+      handled: '{count} handled'
+    },
     invites: {
       nav: 'Invites',
       title: 'Invites',

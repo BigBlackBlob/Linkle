@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/BigBlackBlob/MusicParty/backend-go/internal/bililive"
 	"github.com/BigBlackBlob/MusicParty/backend-go/internal/config"
 	"github.com/BigBlackBlob/MusicParty/backend-go/internal/domain/account"
 	roomdomain "github.com/BigBlackBlob/MusicParty/backend-go/internal/domain/room"
@@ -15,6 +16,7 @@ import (
 type RoomAPI struct {
 	service     *roomdomain.Service
 	authService *account.Service
+	biliLive    *bililive.Manager
 	cfg         config.Config
 	cookies     CookieFactory
 }
@@ -31,6 +33,10 @@ func (api *RoomAPI) SetAuthService(authService *account.Service) {
 	api.authService = authService
 }
 
+func (api *RoomAPI) SetBilibiliLive(manager *bililive.Manager) {
+	api.biliLive = manager
+}
+
 func (api *RoomAPI) Routes(r chi.Router) {
 	r.Get("/api/rooms", Adapt(api.list))
 	if api.authService != nil {
@@ -41,6 +47,8 @@ func (api *RoomAPI) Routes(r chi.Router) {
 	if api.authService != nil {
 		r.With(RequireSession(api.authService)).Put("/api/rooms/{roomId}", Adapt(api.update))
 		r.With(RequireSession(api.authService)).Delete("/api/rooms/{roomId}", Adapt(api.delete))
+		r.With(RequireSession(api.authService)).Get("/api/rooms/{roomId}/bilibili-live", Adapt(api.getBilibiliLive))
+		r.With(RequireSession(api.authService)).Put("/api/rooms/{roomId}/bilibili-live", Adapt(api.updateBilibiliLive))
 		r.With(RequireAdmin(api.authService)).Get("/api/rooms/{roomId}/members", Adapt(api.members))
 		r.With(RequireAdmin(api.authService)).Delete("/api/rooms/{roomId}/members/{publicId}", Adapt(api.removeMember))
 		r.With(RequireAdmin(api.authService)).Post("/api/rooms/{roomId}/owners/{publicId}", Adapt(api.makeOwner))
@@ -52,6 +60,8 @@ func (api *RoomAPI) Routes(r chi.Router) {
 		// Fallback if auth service not set
 		r.Put("/api/rooms/{roomId}", Adapt(api.update))
 		r.Delete("/api/rooms/{roomId}", Adapt(api.delete))
+		r.Get("/api/rooms/{roomId}/bilibili-live", Adapt(api.getBilibiliLive))
+		r.Put("/api/rooms/{roomId}/bilibili-live", Adapt(api.updateBilibiliLive))
 		r.Get("/api/rooms/{roomId}/members", Adapt(api.members))
 		r.Delete("/api/rooms/{roomId}/members/{publicId}", Adapt(api.removeMember))
 		r.Post("/api/rooms/{roomId}/owners/{publicId}", Adapt(api.makeOwner))
@@ -189,6 +199,48 @@ func (api *RoomAPI) makeOwner(w http.ResponseWriter, r *http.Request) error {
 func (api *RoomAPI) removeOwner(w http.ResponseWriter, r *http.Request) error {
 	changed, err := api.service.SetOwner(r.Context(), chi.URLParam(r, "roomId"), chi.URLParam(r, "publicId"), sessionToken(r), false)
 	return membershipResult(w, changed, err)
+}
+
+func (api *RoomAPI) getBilibiliLive(w http.ResponseWriter, r *http.Request) error {
+	if api.biliLive == nil {
+		WriteMappedError(w, &APIError{Status: http.StatusServiceUnavailable, Code: "service-unavailable", Message: "Bilibili live integration is not enabled"})
+		return nil
+	}
+	roomID := chi.URLParam(r, "roomId")
+	if _, ok := api.service.CanEdit(r.Context(), roomID, sessionToken(r)); !ok {
+		WriteMappedError(w, &APIError{Status: http.StatusForbidden, Code: statusCode(http.StatusForbidden), Message: "Room management permission required"})
+		return nil
+	}
+	status, err := api.biliLive.Status(r.Context(), roomID)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, status)
+	return nil
+}
+
+func (api *RoomAPI) updateBilibiliLive(w http.ResponseWriter, r *http.Request) error {
+	if api.biliLive == nil {
+		WriteMappedError(w, &APIError{Status: http.StatusServiceUnavailable, Code: "service-unavailable", Message: "Bilibili live integration is not enabled"})
+		return nil
+	}
+	roomID := chi.URLParam(r, "roomId")
+	if _, ok := api.service.CanEdit(r.Context(), roomID, sessionToken(r)); !ok {
+		WriteMappedError(w, &APIError{Status: http.StatusForbidden, Code: statusCode(http.StatusForbidden), Message: "Room management permission required"})
+		return nil
+	}
+	var request bililive.RoomConfig
+	if err := decodeJSONBody(r, &request); err != nil {
+		WriteMappedError(w, &APIError{Status: http.StatusBadRequest, Code: statusCode(http.StatusBadRequest), Message: "Invalid request body"})
+		return nil
+	}
+	status, err := api.biliLive.Configure(r.Context(), roomID, request)
+	if err != nil {
+		WriteMappedError(w, &APIError{Status: http.StatusBadRequest, Code: statusCode(http.StatusBadRequest), Message: err.Error()})
+		return nil
+	}
+	writeJSON(w, status)
+	return nil
 }
 
 // roomErrorCodeLastOwner identifies the refusal to strip a room of its final owner. The

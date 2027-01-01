@@ -184,6 +184,26 @@ export default {
     saveRoom: '保存房间',
     saving: '保存中...',
     roomSaveFailed: '无法保存房间设置',
+    bilibiliLive: {
+      title: 'B站直播间弹幕点歌',
+      enable: '开启弹幕点歌与切歌',
+      roomId: 'B站直播间号',
+      roomIdPlaceholder: '输入直播间号（支持短号）',
+      defaultPlatform: '默认点歌音源',
+      defaultPlatformHint: '弹幕点歌仅开放网易云与 B 站（BV 号直连 B 站），默认音源未命中时自动回退另一个。',
+      cooldown: '单观众点歌冷却（秒）',
+      commandsHint: '支持弹幕：点歌 <歌名 / BV号> · 切歌（仅主播 / 房管 / 当前点歌人）',
+      save: '保存直播间绑定',
+      saved: '直播间绑定已更新',
+      saveFailed: '无法保存 B 站直播间设置',
+      state: {
+        disabled: '未开启',
+        connecting: '连接中',
+        connected: '已连接',
+        error: '连接异常'
+      },
+      handled: '已处理 {count} 次'
+    },
     invites: {
       nav: '邀请码',
       title: '邀请码',

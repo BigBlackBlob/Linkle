@@ -15,6 +15,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/BigBlackBlob/MusicParty/backend-go/internal/bililive"
 	"github.com/BigBlackBlob/MusicParty/backend-go/internal/config"
 	accountdomain "github.com/BigBlackBlob/MusicParty/backend-go/internal/domain/account"
 	mediasource "github.com/BigBlackBlob/MusicParty/backend-go/internal/domain/media"
@@ -114,9 +115,10 @@ func run() error {
 	soundcloudService.SetDownloadTools(cfg.Platforms.SoundCloud.YTDLPPath, cfg.Platforms.SoundCloud.FFmpegPath)
 	qqService := qqplatform.New(platformClient, cfg.Platforms.QQMusic.Enabled, cfg.Platforms.QQMusic.SidecarURL)
 	qqService.UpdateCredential(qqCookie)
+	bilibiliService := bilibili.New(platformClient, cfg.Platforms.Bilibili.BaseURL, bilibiliCookie, cfg.Platforms.Bilibili.VideoMaxHeight)
 	services := []platform.Service{
 		netease.New(platformClient, cfg.Platforms.Netease.BaseURL, neteaseCookie, cfg.Platforms.Netease.Quality),
-		bilibili.New(platformClient, cfg.Platforms.Bilibili.BaseURL, bilibiliCookie, cfg.Platforms.Bilibili.VideoMaxHeight),
+		bilibiliService,
 		youtube.New(platformClient, cfg.Platforms.YouTube.Enabled, cfg.Platforms.YouTube.APIKey, cfg.Platforms.YouTube.MaxResults, cfg.Platforms.YouTube.YTDLPPath),
 		soundcloudService,
 		qqService,
@@ -327,7 +329,20 @@ func run() error {
 				}
 			})
 		}
+		biliLiveManager := bililive.NewManager(
+			storesqlite.NewSiteSettingRepository(databaseStore),
+			realtimeManager,
+			platformAPI,
+			bililive.NewLiveClient(&http.Client{Timeout: 15 * time.Second}, bilibiliService.Credential),
+			logger,
+		)
+		if err := biliLiveManager.Start(applicationContext); err != nil {
+			return fmt.Errorf("start bilibili live danmaku manager: %w", err)
+		}
+		defer biliLiveManager.Close()
+		roomAPI.SetBilibiliLive(biliLiveManager)
 		roomService.SetRoomDeletedHook(func(roomID string) {
+			biliLiveManager.RemoveRoom(context.Background(), roomID)
 			realtimeManager.CloseRoom(roomID)
 			socketHub.CloseRoom(roomID)
 		})

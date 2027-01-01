@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"time"
 
 	"github.com/BigBlackBlob/MusicParty/backend-go/internal/domain/account"
 	storesqlite "github.com/BigBlackBlob/MusicParty/backend-go/internal/store/sqlite"
@@ -45,6 +46,27 @@ func (r *RoomRuntime) AppendChat(ctx context.Context, session account.Session, c
 	} else {
 		r.broadcast(messageType, message)
 	}
+	return message, nil
+}
+
+// AppendSystemMessage persists and broadcasts a room-scoped SYSTEM notice (e.g. danmaku events).
+func (r *RoomRuntime) AppendSystemMessage(ctx context.Context, content string) (storesqlite.ChatMessage, error) {
+	content = strings.TrimSpace(content)
+	if content == "" {
+		return storesqlite.ChatMessage{}, errors.New("system message is empty")
+	}
+	message := storesqlite.ChatMessage{
+		ID:        uuid.NewString(),
+		UserID:    "system",
+		UserName:  "System",
+		Content:   content,
+		Timestamp: time.Now().UnixMilli(),
+		Type:      "SYSTEM",
+	}
+	if err := r.chatRepo.AppendMessageRetaining(ctx, &r.roomID, message, r.chat.limits.MaxHistorySize); err != nil {
+		return storesqlite.ChatMessage{}, err
+	}
+	r.broadcast("chat.message", message)
 	return message, nil
 }
 

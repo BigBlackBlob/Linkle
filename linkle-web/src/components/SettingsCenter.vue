@@ -127,32 +127,127 @@
           </section>
 
           <section v-else-if="activeSection === 'room'" key="room" class="settings-section">
-            <h3 class="settings-section__title">{{ t('settings.currentRoom') }}</h3>
-            <div class="settings-control-block">
-              <label class="settings-control-block__header" for="settings-room-name">
-                <span>{{ t('settings.roomName') }}</span>
+            <template v-if="canManageCurrentRoom">
+              <h3 class="settings-section__title">{{ t('settings.currentRoom') }}</h3>
+              <div class="settings-control-block">
+                <label class="settings-control-block__header" for="settings-room-name">
+                  <span>{{ t('settings.roomName') }}</span>
+                </label>
+                <input id="settings-room-name" v-model="roomForm.name" class="settings-input" maxlength="64" />
+              </div>
+              <label class="settings-row">
+                <span>{{ t('rooms.createPrivate') }}</span>
+                <input v-model="roomForm.isPrivate" type="checkbox" class="settings-checkbox" />
               </label>
-              <input id="settings-room-name" v-model="roomForm.name" class="settings-input" maxlength="64" />
+              <div v-if="roomForm.isPrivate" class="settings-control-block">
+                <label class="settings-control-block__header" for="settings-room-password">
+                  <span>{{ t('rooms.password') }}</span>
+                </label>
+                <input id="settings-room-password" v-model="roomForm.password" type="password" class="settings-input" :placeholder="t('settings.keepRoomPassword')" />
+                <label v-if="room.currentRoom.privateRoom" class="settings-row">
+                  <span>{{ t('settings.keepExistingPassword') }}</span>
+                  <input v-model="roomForm.keepExistingPassword" type="checkbox" class="settings-checkbox" />
+                </label>
+              </div>
+              <p v-if="roomError" class="text-sm text-error">{{ roomError }}</p>
+              <button class="settings-row" type="button" :disabled="savingRoom || !roomForm.name.trim()" @click="saveRoom">
+                <span>{{ t('settings.saveRoom') }}</span>
+                <strong>{{ savingRoom ? t('settings.saving') : t('common.done') }}</strong>
+              </button>
+            </template>
+
+            <!-- Per-Room Bilibili Live Danmaku Integration -->
+            <div v-if="canConfigureBilibiliLive" class="flex flex-col gap-3" :class="{ 'mt-5 border-t border-outline-variant pt-5': canManageCurrentRoom }">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="settings-section__title !m-0">{{ t('settings.bilibiliLive.title') }}</h3>
+                <span
+                  class="inline-flex items-center gap-1.5 rounded-full border border-outline-variant bg-surface-container-high px-2.5 py-0.5 text-[11px] font-semibold"
+                  :class="biliLiveState === 'connected' ? 'text-primary' : biliLiveState === 'error' ? 'text-error' : 'text-on-surface-variant'"
+                >
+                  <span
+                    class="h-1.5 w-1.5 rounded-full"
+                    :class="biliLiveState === 'connected' ? 'bg-primary' : biliLiveState === 'error' ? 'bg-error' : 'bg-on-surface-variant'"
+                  />
+                  <span>{{ t(`settings.bilibiliLive.state.${biliLiveState}`) }}</span>
+                  <span v-if="biliLiveStatus?.resolvedRoomId && biliLiveState === 'connected'" class="font-mono opacity-80">#{{ biliLiveStatus.resolvedRoomId }}</span>
+                </span>
+              </div>
+
+              <label class="settings-row">
+                <span>{{ t('settings.bilibiliLive.enable') }}</span>
+                <input v-model="biliLiveForm.enabled" type="checkbox" class="settings-checkbox" />
+              </label>
+
+              <div class="settings-control-block">
+                <label class="settings-control-block__header" for="settings-bili-room-id">
+                  <span>{{ t('settings.bilibiliLive.roomId') }}</span>
+                </label>
+                <input
+                  id="settings-bili-room-id"
+                  v-model="biliLiveForm.liveRoomId"
+                  type="text"
+                  inputmode="numeric"
+                  class="settings-input"
+                  :placeholder="t('settings.bilibiliLive.roomIdPlaceholder')"
+                />
+              </div>
+
+              <div class="settings-control-block">
+                <div class="settings-control-block__header">
+                  <span>{{ t('settings.bilibiliLive.defaultPlatform') }}</span>
+                </div>
+                <div class="settings-segmented">
+                  <button
+                    type="button"
+                    class="settings-segmented__btn"
+                    :class="{ 'is-active': biliLiveForm.defaultPlatform === 'netease' }"
+                    @click="biliLiveForm.defaultPlatform = 'netease'"
+                  >
+                    {{ t('platforms.netease') }}
+                  </button>
+                  <button
+                    type="button"
+                    class="settings-segmented__btn"
+                    :class="{ 'is-active': biliLiveForm.defaultPlatform === 'bilibili' }"
+                    @click="biliLiveForm.defaultPlatform = 'bilibili'"
+                  >
+                    {{ t('platforms.bilibili') }}
+                  </button>
+                </div>
+                <p class="text-xs text-on-surface-variant">{{ t('settings.bilibiliLive.defaultPlatformHint') }}</p>
+              </div>
+
+              <div class="settings-control-block">
+                <label class="settings-control-block__header" for="settings-bili-cooldown">
+                  <span>{{ t('settings.bilibiliLive.cooldown') }}</span>
+                  <strong>{{ biliLiveForm.cooldownSeconds }}s</strong>
+                </label>
+                <input
+                  id="settings-bili-cooldown"
+                  v-model.number="biliLiveForm.cooldownSeconds"
+                  type="number"
+                  min="0"
+                  max="300"
+                  step="5"
+                  class="settings-input"
+                />
+              </div>
+
+              <p class="text-xs text-on-surface-variant">{{ t('settings.bilibiliLive.commandsHint') }}</p>
+              <p v-if="biliLiveStatus?.lastError && biliLiveState === 'error'" class="text-xs text-error">{{ biliLiveStatus.lastError }}</p>
+              <p v-if="biliLiveError" class="text-sm text-error">{{ biliLiveError }}</p>
+              <p v-if="biliLiveSaved" class="text-xs font-medium text-primary">{{ biliLiveSaved }}</p>
+
+              <button
+                class="settings-row"
+                type="button"
+                :disabled="savingBiliLive || (biliLiveForm.enabled && !parsedBiliRoomId)"
+                @click="saveBilibiliLive"
+              >
+                <span>{{ t('settings.bilibiliLive.save') }}</span>
+                <strong>{{ savingBiliLive ? t('settings.saving') : t('common.done') }}</strong>
+              </button>
             </div>
-            <label class="settings-row">
-              <span>{{ t('rooms.createPrivate') }}</span>
-              <input v-model="roomForm.isPrivate" type="checkbox" class="settings-checkbox" />
-            </label>
-            <div v-if="roomForm.isPrivate" class="settings-control-block">
-              <label class="settings-control-block__header" for="settings-room-password">
-                <span>{{ t('rooms.password') }}</span>
-              </label>
-              <input id="settings-room-password" v-model="roomForm.password" type="password" class="settings-input" :placeholder="t('settings.keepRoomPassword')" />
-              <label v-if="room.currentRoom.privateRoom" class="settings-row">
-                <span>{{ t('settings.keepExistingPassword') }}</span>
-                <input v-model="roomForm.keepExistingPassword" type="checkbox" class="settings-checkbox" />
-              </label>
-            </div>
-            <p v-if="roomError" class="text-sm text-error">{{ roomError }}</p>
-            <button class="settings-row" type="button" :disabled="savingRoom || !roomForm.name.trim()" @click="saveRoom">
-              <span>{{ t('settings.saveRoom') }}</span>
-              <strong>{{ savingRoom ? t('settings.saving') : t('common.done') }}</strong>
-            </button>
           </section>
 
           <section v-else :key="activeSection" class="settings-section">
@@ -170,6 +265,7 @@ import { computed, defineAsyncComponent, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useQuery } from '@tanstack/vue-query';
 import { musicApi } from '../api/music';
+import { roomApi } from '../api/rooms';
 import { queryKeys } from '../domains/queryKeys';
 import PersonalInfoPanel from './PersonalInfoPanel.vue';
 
@@ -212,6 +308,70 @@ const roomError = ref('');
 const roomForm = ref({ name: '', isPrivate: false, password: '', keepExistingPassword: true });
 const currentRoomCapabilities = computed(() => user.capabilitiesForRoom(room.currentRoom.creatorPublicId));
 const canManageCurrentRoom = computed(() => !room.currentRoom.system && currentRoomCapabilities.value.canManageCurrentRoom);
+const canConfigureBilibiliLive = computed(() => currentRoomCapabilities.value.canManageCurrentRoom);
+
+const biliLiveStatus = ref(null);
+const biliLiveForm = ref({
+  enabled: false,
+  liveRoomId: '',
+  defaultPlatform: 'netease',
+  cooldownSeconds: 45,
+});
+const savingBiliLive = ref(false);
+const biliLiveError = ref('');
+const biliLiveSaved = ref('');
+const biliLiveState = computed(() => biliLiveStatus.value?.state || 'disabled');
+const parsedBiliRoomId = computed(() => {
+  const n = Number.parseInt(String(biliLiveForm.value.liveRoomId || '').trim(), 10);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+});
+
+const loadBilibiliLive = async () => {
+  if (!canConfigureBilibiliLive.value || !room.currentRoomId) return;
+  biliLiveError.value = '';
+  try {
+    const status = await roomApi.getBilibiliLive(room.currentRoomId);
+    biliLiveStatus.value = status;
+    biliLiveForm.value = {
+      enabled: Boolean(status.config?.enabled),
+      liveRoomId: status.config?.liveRoomId ? String(status.config.liveRoomId) : '',
+      defaultPlatform: status.config?.defaultPlatform === 'bilibili' ? 'bilibili' : 'netease',
+      cooldownSeconds: Number.isFinite(status.config?.cooldownSeconds) ? status.config.cooldownSeconds : 45,
+    };
+  } catch {
+    // Keep defaults if endpoint is unavailable in lightweight tests
+  }
+};
+
+const saveBilibiliLive = async () => {
+  if (!canConfigureBilibiliLive.value || !room.currentRoomId) return;
+  biliLiveError.value = '';
+  biliLiveSaved.value = '';
+  savingBiliLive.value = true;
+  try {
+    const cooldown = Math.max(0, Math.min(300, Number(biliLiveForm.value.cooldownSeconds) || 0));
+    const status = await roomApi.updateBilibiliLive(room.currentRoomId, {
+      enabled: Boolean(biliLiveForm.value.enabled),
+      liveRoomId: parsedBiliRoomId.value,
+      defaultPlatform: biliLiveForm.value.defaultPlatform === 'bilibili' ? 'bilibili' : 'netease',
+      cooldownSeconds: cooldown,
+    });
+    biliLiveStatus.value = status;
+    biliLiveForm.value.cooldownSeconds = status.config.cooldownSeconds;
+    biliLiveSaved.value = t('settings.bilibiliLive.saved');
+  } catch (error) {
+    biliLiveError.value = extractErrorMessage(error, t('settings.bilibiliLive.saveFailed'));
+  } finally {
+    savingBiliLive.value = false;
+  }
+};
+
+watch([activeSection, () => room.currentRoomId], ([section]) => {
+  if (section === 'room') {
+    biliLiveSaved.value = '';
+    void loadBilibiliLive();
+  }
+}, { immediate: true });
 
 const sections = computed(() => {
   const baseSections = [
@@ -220,7 +380,7 @@ const sections = computed(() => {
     { id: 'members', icon: 'group', label: t('settings.onlineMembers') }
   ];
   const result = [...baseSections];
-  if (canManageCurrentRoom.value) {
+  if (canManageCurrentRoom.value || canConfigureBilibiliLive.value) {
     result.push({ id: 'room', icon: 'meeting_room', label: t('settings.currentRoom') });
   }
   if (user.capabilities.canManageSite) result.push(
