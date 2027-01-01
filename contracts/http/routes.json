@@ -1,5 +1,5 @@
 {
-  "routeCount": 117,
+  "routeCount": 119,
   "routes": [
     {
       "method": "GET",
@@ -521,6 +521,18 @@
       "method": "PUT",
       "path": "/api/rooms/{roomId}",
       "operationId": "put.api.rooms.roomId",
+      "source": "backend-go/internal/httpapi"
+    },
+    {
+      "method": "GET",
+      "path": "/api/rooms/{roomId}/bilibili-live",
+      "operationId": "get.api.rooms.roomId.bilibili_live",
+      "source": "backend-go/internal/httpapi"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/rooms/{roomId}/bilibili-live",
+      "operationId": "put.api.rooms.roomId.bilibili_live",
       "source": "backend-go/internal/httpapi"
     },
     {

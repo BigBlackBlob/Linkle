@@ -1539,6 +1539,32 @@
         "x-go-source": "backend-go/internal/httpapi"
       }
     },
+    "/api/rooms/{roomId}/bilibili-live": {
+      "get": {
+        "operationId": "get.api.rooms.roomId.bilibili_live",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "x-go-source": "backend-go/internal/httpapi"
+      },
+      "put": {
+        "operationId": "put.api.rooms.roomId.bilibili_live",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "x-go-source": "backend-go/internal/httpapi"
+      }
+    },
     "/api/rooms/{roomId}/members": {
       "get": {
         "operationId": "get.api.rooms.roomId.members",
