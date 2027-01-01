@@ -109,10 +109,49 @@
           </button>
         <div class="desktop-top-bar__actions flex flex-shrink-0 items-center justify-end gap-2">
           <div ref="videoControls" class="flex items-center gap-2 empty:hidden" />
+
+          <!-- Lightweight 3-Mode Workspace Segmented Switcher (Focus / Studio / Split) -->
+          <div
+            class="desktop-workspace-seg inline-flex shrink-0 items-center rounded-full border border-outline-variant bg-surface-container-low p-0.5"
+            role="group"
+            :aria-label="t('layout.editLayout')"
+          >
+            <button
+              type="button"
+              class="desktop-workspace-seg__btn"
+              :class="{ 'is-active': effectiveWorkspaceMode === 'focus' }"
+              :aria-pressed="effectiveWorkspaceMode === 'focus'"
+              :title="t('layout.workspace.focusTitle')"
+              @click="selectWorkspaceMode('focus')"
+            >
+              {{ t('layout.workspace.focus') }}
+            </button>
+            <button
+              type="button"
+              class="desktop-workspace-seg__btn"
+              :class="{ 'is-active': effectiveWorkspaceMode === 'studio' }"
+              :aria-pressed="effectiveWorkspaceMode === 'studio'"
+              :title="t('layout.workspace.studioTitle')"
+              @click="selectWorkspaceMode('studio')"
+            >
+              {{ t('layout.workspace.studio') }}
+            </button>
+            <button
+              type="button"
+              class="desktop-workspace-seg__btn"
+              :class="{ 'is-active': effectiveWorkspaceMode === 'split' }"
+              :aria-pressed="effectiveWorkspaceMode === 'split'"
+              :title="t('layout.workspace.splitTitle')"
+              @click="selectWorkspaceMode('split')"
+            >
+              {{ t('layout.workspace.split') }}
+            </button>
+          </div>
+
           <div class="relative">
             <button
               type="button"
-              class="mr-4 flex items-center gap-1.5 cursor-pointer rounded-full border border-outline-variant bg-surface-container-high py-1 pl-1 pr-2.5 transition-colors hover:bg-surface-container-highest focus-visible:ring-2 focus-visible:ring-[var(--accent-muted)]"
+              class="flex items-center gap-1.5 cursor-pointer rounded-full border border-outline-variant bg-surface-container-high py-1 pl-1 pr-2.5 transition-colors hover:bg-surface-container-highest focus-visible:ring-2 focus-visible:ring-[var(--accent-muted)]"
               :aria-label="t('settings.activeUsers')"
               :title="t('settings.activeUsers')"
               @click="toggleUserList"
@@ -148,32 +187,8 @@
             </Transition>
           </div>
 
-          <button
-            v-if="showStudioSideSheetToggle"
-            type="button"
-            class="m3-tonal-btn h-9 px-3 text-xs whitespace-nowrap"
-            :aria-label="t('layout.sideSheetAria')"
-            :title="uiStore.desktopSideSheetOpen ? t('layout.collapseSideSheet') : t('layout.expandSideSheet')"
-            :aria-expanded="uiStore.desktopSideSheetOpen"
-            @click="uiStore.toggleDesktopSideSheet"
-          >
-            <PanelRightClose v-if="uiStore.desktopSideSheetOpen" :size="16" :stroke-width="1.9" aria-hidden="true" />
-            <PanelRightOpen v-else :size="16" :stroke-width="1.9" aria-hidden="true" />
-            <span class="hidden lg:inline">{{ uiStore.desktopSideSheetOpen ? t('layout.collapseSideSheet') : t('layout.expandSideSheet') }}</span>
-          </button>
-
           <button @click="uiStore.toggleDarkMode" class="flex h-9 w-9 items-center justify-center rounded-full text-on-surface-variant transition-colors hover:bg-[var(--m3-state-hover)] hover:text-on-surface" :aria-label="t('settings.toggleTheme')" :title="t('settings.toggleTheme')">
             <span class="material-symbols-outlined text-[20px]">{{ uiStore.isDarkMode ? 'light_mode' : 'dark_mode' }}</span>
-          </button>
-
-          <button
-            @click="layoutStore.enterEditMode"
-            class="flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:bg-[var(--m3-state-hover)] active:scale-95"
-            :class="layoutStore.isEditMode ? 'bg-secondary-container text-on-secondary-container' : 'text-on-surface-variant hover:text-on-surface'"
-            :aria-label="t('layout.editLayout')"
-            :title="t('layout.editLayout')"
-          >
-            <span class="material-symbols-outlined text-[20px]">grid_view</span>
           </button>
 
           <div class="relative">
@@ -198,15 +213,15 @@
       />
 
       <!-- Main Immersive Canvas -->
-      <main class="relative z-20 flex w-full items-center justify-center px-3 lg:px-5 pt-[var(--top-bar-height)]" style="height: var(--app-height);">
+      <main class="relative z-20 flex w-full items-center justify-center px-3 lg:px-4 pt-[var(--top-bar-height)]" style="height: var(--app-height);">
         <div
           class="flex w-full min-h-0 items-stretch overflow-visible transition-all duration-300"
           :style="{
             '--stage-scale': uiStore.mainStageScale,
-            '--stage-height': 'calc(var(--app-height) / var(--global-zoom) - var(--top-bar-height) / var(--global-zoom) - 40px)',
+            '--stage-height': 'calc(var(--app-height) / var(--global-zoom) - var(--top-bar-height) / var(--global-zoom) - 24px)',
             '--global-zoom': uiStore.globalZoomLevel,
-            maxWidth: `min(calc(1520px * ${uiStore.mainStageScale}), calc((100% - 40px) / ${uiStore.globalZoomLevel}))`,
-            height: `min(var(--stage-height), calc(708px * ${uiStore.mainStageScale}))`,
+            maxWidth: `min(calc(1680px * ${uiStore.mainStageScale}), calc((100% - 16px) / ${uiStore.globalZoomLevel}))`,
+            height: 'var(--stage-height)',
             transform: `scale(${uiStore.globalZoomLevel})`,
             transformOrigin: 'center center'
           }"
@@ -221,7 +236,7 @@
 
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onMounted, onBeforeUnmount, ref } from 'vue';
-import { PanelRightClose, PanelRightOpen } from 'lucide-vue-next';
+import { useWindowSize } from '@vueuse/core';
 import { useVideoViewStore } from '../../domains/playback/videoView';
 import { useI18n } from 'vue-i18n';
 import type { RoomSummary } from '../../contracts/generated/models';
@@ -231,12 +246,11 @@ import UserList from '../UserList.vue';
 const SettingsCenter = defineAsyncComponent(() => import('../SettingsCenter.vue'));
 const PrivateRoomAccessDialog = defineAsyncComponent(() => import('../PrivateRoomAccessDialog.vue'));
 import { useUserStore } from '../../stores/user';
-import { useUiStore } from '../../stores/ui';
+import { useUiStore, type DesktopWorkspaceMode } from '../../stores/ui';
 import { ROOM_SWITCH_PASSWORD_REQUIRED, useRoomRealtimeCoordinator } from '../../domains/realtime/roomRealtimeCoordinator';
 import { useRoomPresenceStore } from '../../domains/realtime/roomPresenceStore';
 import { useRealtimeConnectionStore } from '../../domains/realtime/realtimeConnectionStore';
 import { useRoomStore } from '../../stores/room';
-import { useLayoutStore } from '../../stores/layout';
 import { extractErrorMessage } from '../../utils/errors';
 import { useToast } from '../../composables/useToast';
 
@@ -252,7 +266,6 @@ const presenceStore = useRoomPresenceStore();
 const realtimeConnection = useRealtimeConnectionStore();
 const realtimeCoordinator = useRoomRealtimeCoordinator();
 const roomStore = useRoomStore();
-const layoutStore = useLayoutStore();
 const toast = useToast();
 
 
@@ -269,13 +282,23 @@ const privateRoomDialogError = ref('');
 const currentRoomName = computed(() => roomStore.currentRoom?.name || t('app.lounge'));
 const visibleUsers = computed(() => presenceStore.users.slice(0, 3));
 const extraUserCount = computed(() => Math.max(0, presenceStore.count - visibleUsers.value.length));
-const showStudioSideSheetToggle = computed(() => (
-  !layoutStore.isEditMode
-  && !videoView.isDocked
-  && layoutStore.placedModuleIds.includes('nowplaying')
-  && layoutStore.placedModuleIds.includes('lyrics')
-  && layoutStore.placedModuleIds.includes('queue-playlists')
+const { width: windowWidth } = useWindowSize();
+const isNarrowViewport = computed(() => windowWidth.value <= 1080);
+const effectiveWorkspaceMode = computed<DesktopWorkspaceMode>(() => (
+  isNarrowViewport.value && !uiStore.narrowOverlayOpen ? 'focus' : uiStore.desktopWorkspaceMode
 ));
+const selectWorkspaceMode = (mode: DesktopWorkspaceMode) => {
+  if (isNarrowViewport.value) {
+    if (mode === 'focus') {
+      uiStore.setNarrowOverlayOpen(false);
+    } else {
+      uiStore.setDesktopWorkspaceMode(mode);
+      uiStore.setNarrowOverlayOpen(true);
+    }
+    return;
+  }
+  uiStore.setDesktopWorkspaceMode(mode);
+};
 
 onMounted(() => {
   uiStore.fetchConfig();
@@ -381,17 +404,43 @@ const getInitials = (name = '') => {
 
 <style scoped>
 .desktop-top-bar {
-  grid-template-columns: minmax(140px, 1fr) minmax(200px, 400px) minmax(280px, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 400px) minmax(0, 1fr);
 }
 
 @media (max-width: 1200px) {
   .desktop-top-bar {
-    grid-template-columns: auto minmax(180px, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) minmax(190px, 280px) minmax(0, 1fr);
   }
+}
 
-  .desktop-top-bar__actions button.mr-4 {
-    margin-right: 0;
+@media (max-width: 960px) {
+  .desktop-top-bar {
+    grid-template-columns: auto minmax(160px, 1fr) auto;
   }
+}
+
+.desktop-workspace-seg__btn {
+  display: inline-flex;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-full);
+  padding: 0 11px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--m3-on-surface-variant);
+  transition: background-color var(--motion-exit) var(--motion-ease-standard),
+    color var(--motion-exit) var(--motion-ease-standard);
+}
+
+.desktop-workspace-seg__btn:hover {
+  color: var(--m3-on-surface);
+}
+
+.desktop-workspace-seg__btn.is-active {
+  background: var(--m3-secondary-container);
+  color: var(--m3-on-secondary-container);
 }
 
 .online-user-avatar {

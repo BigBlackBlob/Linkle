@@ -34,6 +34,15 @@ export default {
     collapseSideSheet: '收起侧栏',
     expandSideSheet: '展开侧栏',
     sideSheetAria: '切换队列与聊天侧栏',
+    workspace: {
+      focus: '专注',
+      studio: '标准',
+      split: '分屏',
+      focusTitle: '专注模式：收起右侧栏',
+      studioTitle: '标准模式：右侧单栏切换队列/歌单/聊天',
+      splitTitle: '社交分屏：队列与聊天同屏显示',
+      resizeHandle: '拖动调整右侧栏宽度'
+    },
     columns: '列数',
     reset: '恢复默认',
     addModule: '添加模块',
@@ -546,7 +555,11 @@ export default {
     tabAria: '消息类型'
   },
   lyrics: {
+    title: '歌词',
     empty: '暂无歌词',
+    toggle: '切换歌词显示',
+    show: '显示歌词',
+    hide: '隐藏歌词',
     toggleAlignment: '切换歌词对齐方式',
     decreaseFont: '减小歌词字号',
     increaseFont: '增大歌词字号',

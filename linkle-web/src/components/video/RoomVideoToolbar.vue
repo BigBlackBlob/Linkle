@@ -46,23 +46,27 @@ const hideLabel = computed(() => ui.locale === 'zh' ? '收起画面' : 'Hide pic
   height: 36px;
   align-items: center;
   justify-content: flex-end;
-  background: #000;
-  color: #fff;
+  gap: 4px;
+  background: transparent;
+  color: var(--m3-on-surface-variant);
 }
 
 .room-video-toolbar button,
 .room-video-toolbar__handle {
   display: grid;
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-full);
   place-items: center;
   pointer-events: auto;
+  transition: background-color var(--motion-exit) var(--motion-ease-standard),
+    color var(--motion-exit) var(--motion-ease-standard);
 }
 
 .room-video-toolbar button:hover,
 .room-video-toolbar button:focus-visible {
-  color: var(--accent);
-  background: var(--surface-control-hover);
+  color: var(--m3-on-surface);
+  background: var(--m3-state-hover);
 }
 
 .room-video-toolbar .material-symbols-outlined {
@@ -84,12 +88,22 @@ const hideLabel = computed(() => ui.locale === 'zh' ? '收起画面' : 'Hide pic
   flex: 0 0 var(--float-edge-control-width);
   flex-direction: column;
   height: auto;
+  gap: 0;
+  background: #000;
+  color: #fff;
 }
 
 .room-video-toolbar--float button,
 .room-video-toolbar--float .room-video-toolbar__handle {
   width: 100%;
   height: min(36px, calc(var(--float-picture-width) * 9 / 48));
+  border-radius: 0;
+}
+
+.room-video-toolbar--float button:hover,
+.room-video-toolbar--float button:focus-visible {
+  color: var(--accent);
+  background: var(--surface-control-hover);
 }
 
 .room-video-toolbar--float .room-video-toolbar__handle {

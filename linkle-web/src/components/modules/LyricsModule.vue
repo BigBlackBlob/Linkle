@@ -20,22 +20,28 @@
       @toggle-romanization="uiStore.toggleLyricRomanization"
     />
     <section v-else class="room-waiting-stage" role="status" :aria-label="t('player.nowPlaying')">
-      <div class="room-waiting-stage__copy">
-        <div class="font-micro text-micro uppercase text-text-muted">{{ t('player.nowPlaying') }}</div>
+      <div class="flex flex-col items-center justify-center gap-4 text-center">
+        <span class="flex h-14 w-14 items-center justify-center rounded-full bg-secondary-container text-on-secondary-container">
+          <span class="material-symbols-outlined text-[26px]" aria-hidden="true">graphic_eq</span>
+        </span>
         <h2 class="room-waiting-stage__title">{{ trackTitle }}</h2>
-        <p class="room-waiting-stage__hint">{{ t('player.waitingFirstTrackHint') }}</p>
+        <button v-if="openSearch" type="button" class="m3-filled-btn px-5 py-2.5 text-sm shadow-sm" @click="openSearch()">
+          <span class="material-symbols-outlined text-[18px]">search</span>
+          <span>{{ t('search.searchAndAdd') }}</span>
+        </button>
       </div>
-      <span class="material-symbols-outlined room-waiting-stage__icon" aria-hidden="true">graphic_eq</span>
     </section>
   </div>
 </template>
 
 <script setup>
+import { inject } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppleLyricsPanel from '../AppleLyricsPanel.vue';
 import { useNowPlayingViewModel } from '../../composables/useNowPlayingViewModel';
 
 const { t } = useI18n();
+const openSearch = inject('openSearch', undefined);
 const {
   player,
   ui: uiStore,
@@ -48,64 +54,23 @@ const {
 
 <style scoped>
 .room-waiting-stage {
-  display: grid;
-  width: min(100%, 720px);
+  display: flex;
+  width: 100%;
   height: 100%;
   min-height: 0;
-  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   justify-content: center;
-  gap: 24px;
   overflow: hidden;
-  margin: 0 auto;
-  padding: 24px clamp(0px, 3vw, 40px);
-}
-
-.room-waiting-stage__copy {
-  min-width: 0;
-}
-
-.room-waiting-stage__icon {
-  flex: 0 0 auto;
-  align-self: center;
-  padding: 0 4px 9px;
-  border-bottom: 1px solid var(--accent);
-  color: var(--accent);
-  font-size: 42px;
-  opacity: 0.88;
-  filter: drop-shadow(0 0 22px color-mix(in srgb, var(--accent) 38%, transparent));
+  padding: 24px clamp(16px, 3vw, 40px);
 }
 
 .room-waiting-stage__title {
-  max-width: 520px;
-  margin: 12px 0 0;
-  color: var(--text-primary);
-  font-size: 32px;
-  font-weight: 650;
-  line-height: 1.12;
-  letter-spacing: 0;
-}
-
-.room-waiting-stage__hint {
-  margin: 10px 0 0;
-  color: var(--text-secondary);
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-@media (max-width: 640px) {
-  .room-waiting-stage {
-    width: 100%;
-    gap: 16px;
-    padding-inline: 4px;
-  }
-
-  .room-waiting-stage__title {
-    font-size: 26px;
-  }
-
-  .room-waiting-stage__icon {
-    font-size: 34px;
-  }
+  max-width: 420px;
+  margin: 0;
+  color: var(--m3-on-surface);
+  font-size: clamp(22px, 2.2vw, 30px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
 }
 </style>

@@ -16,7 +16,7 @@
         <!-- Module Header (Edit Mode Only) -->
         <div
           v-if="layoutStore.isEditMode"
-          class="module-header flex items-center justify-between px-3 py-2 cursor-default"
+          class="module-header flex h-10 shrink-0 items-center justify-between px-3 cursor-default"
         >
           <div class="flex items-center gap-2 overflow-hidden">
             <span class="module-drag-handle material-symbols-outlined text-[18px] cursor-grab active:cursor-grabbing text-[var(--text-tertiary)]">drag_indicator</span>
@@ -27,7 +27,7 @@
           <button
             v-if="MODULE_MANIFEST[moduleId]?.removable"
             @click="layoutStore.removeModule(moduleId, column.id)"
-            class="p-1 rounded text-[var(--text-secondary)] hover:bg-[var(--error-soft-bg)] hover:text-[var(--error)] transition-colors"
+            class="inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--error-soft-bg)] hover:text-[var(--error)] transition-colors"
             :aria-label="t('common.remove')"
           >
             <span class="material-symbols-outlined text-[16px]">close</span>
@@ -140,33 +140,34 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .layout-module-wrapper {
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  background: var(--surface-panel);
-  box-shadow: inset 0 1px 0 var(--surface-glass-border);
+  border: 1px solid var(--m3-outline-variant);
+  border-radius: 16px;
+  background: var(--m3-surface-container-low);
 }
 
 .module-header {
-  background: var(--surface-2);
-  border-bottom: 1px solid var(--border-subtle);
+  background: var(--m3-surface-container);
+  border-bottom: 1px solid var(--m3-outline-variant);
 }
 
 .layout-module-wrapper[data-id="lyrics"] {
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
+  border: 1px solid var(--m3-outline-variant);
+  border-radius: 16px;
+  background: var(--m3-surface-container-lowest);
 }
 
 .layout-module-wrapper[data-id="nowplaying"] {
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
+  border: 1px solid var(--m3-outline-variant);
+  border-radius: 16px;
+  background: var(--m3-surface-container-low);
+}
+
+.layout-module-wrapper[data-id="nowplaying"] > .module-content {
+  padding: clamp(14px, 1.6vw, 22px);
 }
 
 .layout-module-wrapper[data-id="queue-playlists"] {
-  background: var(--surface-panel);
+  background: var(--m3-surface-container-low);
 }
 
 .layout-column {
@@ -182,9 +183,10 @@ onBeforeUnmount(() => {
 }
 
 .edit-mode.module-list {
-  padding: 1rem;
-  border: 1px dashed var(--border-subtle);
-  background: color-mix(in srgb, var(--accent) 2%, transparent);
+  padding: 0.75rem;
+  border-radius: 20px;
+  border: 1px dashed var(--m3-outline-variant);
+  background: color-mix(in srgb, var(--accent) 3%, transparent);
 }
 
 .edit-mode-module {

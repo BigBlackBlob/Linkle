@@ -1,11 +1,11 @@
 <template>
-  <div class="now-playing-layout flex h-full min-h-0 min-w-0 flex-col items-center overflow-hidden gap-3" :class="music ? 'is-playing' : 'is-empty'">
+  <div class="now-playing-layout flex h-full min-h-0 min-w-0 flex-col items-center overflow-hidden gap-3.5" :class="music ? 'is-playing' : 'is-empty'">
     <div
       v-if="music || player.isLoading || player.isBuffering || player.isErrorState"
       class="now-playing-cover-stage relative flex min-h-0 w-full items-center justify-center"
     >
       <div
-        class="now-playing-cover relative aspect-square shrink-0 overflow-hidden rounded-xl bg-surface-raised"
+        class="now-playing-cover relative aspect-square shrink-0 overflow-hidden rounded-xl bg-surface-container-high"
         :class="player.isPaused ? 'is-paused' : 'is-active'"
         @click="handleCoverClick"
       >
@@ -19,55 +19,60 @@
           />
         </Transition>
 
+        <div
+          v-if="platformLabel || requesterName"
+          class="pointer-events-none absolute bottom-2.5 left-2.5 right-2.5 z-10 flex items-center gap-1.5"
+        >
+          <span class="inline-flex max-w-full items-center gap-1.5 truncate rounded-lg bg-black/60 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-white backdrop-blur-sm">
+            <span v-if="platformLabel" class="shrink-0">{{ platformLabel }}</span>
+            <span v-if="platformLabel && requesterName" class="opacity-60">·</span>
+            <span v-if="requesterName" class="truncate font-sans text-[10.5px] font-semibold normal-case tracking-normal">{{ t('player.requestedBy', { name: requesterName }) }}</span>
+          </span>
+        </div>
+
         <Transition name="np-overlay">
-          <div v-if="player.isLoading || player.isBuffering" class="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-[var(--media-overlay)] text-text-primary backdrop-blur-xl">
-            <div class="h-12 w-12 animate-spin rounded-full border-[3px] border-[var(--surface-control-active)] border-t-[var(--accent)]" />
-            <span class="font-micro text-micro uppercase text-text-secondary">{{ player.isBuffering ? t('player.buffering') : t('player.loading') }}</span>
+          <div v-if="player.isLoading || player.isBuffering" class="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-[var(--media-overlay)] text-on-surface backdrop-blur-md">
+            <div class="h-10 w-10 animate-spin rounded-full border-[3px] border-[var(--surface-control-active)] border-t-[var(--accent)]" />
+            <span class="font-mono text-[10px] font-semibold uppercase tracking-widest text-on-surface-variant">{{ player.isBuffering ? t('player.buffering') : t('player.loading') }}</span>
           </div>
         </Transition>
 
         <Transition name="np-overlay">
-          <div v-if="player.isErrorState" class="absolute inset-x-5 bottom-5 rounded-lg border border-error/30 bg-[var(--error-soft-bg)] px-4 py-3 backdrop-blur-md">
-            <div class="font-micro text-micro uppercase text-[var(--error-soft-text)]">{{ t('player.playbackError') }}</div>
-            <div class="mt-1 text-xs text-[var(--error-soft-text)] opacity-80">{{ t('player.loadError') }}</div>
+          <div v-if="player.isErrorState" class="absolute inset-x-3 bottom-3 z-20 rounded-xl border border-error/30 bg-[var(--error-soft-bg)] px-3 py-2.5 backdrop-blur-md">
+            <div class="font-mono text-[10px] font-bold uppercase text-[var(--error-soft-text)]">{{ t('player.playbackError') }}</div>
+            <div class="mt-0.5 text-xs text-[var(--error-soft-text)] opacity-85">{{ t('player.loadError') }}</div>
           </div>
         </Transition>
       </div>
     </div>
 
     <div v-else class="now-playing-cover-stage relative flex min-h-0 w-full items-center justify-center">
-      <div class="now-playing-cover flex flex-col items-center justify-center gap-2.5 rounded-xl border border-dashed border-outline bg-surface-container-high/80 p-4 text-center">
-        <span class="flex h-11 w-11 items-center justify-center rounded-full bg-secondary-container text-on-secondary-container">
-          <span class="material-symbols-outlined text-[22px]">music_note</span>
+      <div class="now-playing-cover now-playing-cover--empty flex flex-col items-center justify-center gap-2.5 rounded-xl border border-dashed border-outline bg-surface-container-high/70 p-4 text-center">
+        <span class="flex h-12 w-12 items-center justify-center rounded-full bg-secondary-container text-on-secondary-container">
+          <span class="material-symbols-outlined text-[24px]">music_note</span>
         </span>
-        <span class="text-xs font-semibold text-on-surface-variant">{{ t('player.waiting') }}</span>
       </div>
     </div>
 
-    <div
-      class="player-console flex min-h-0 flex-col justify-between gap-3 bg-transparent pt-1"
-    >
-      <div class="player-meta flex min-h-0 flex-1 items-center justify-center">
+    <div class="player-console flex min-h-0 flex-col justify-between gap-3 bg-transparent">
+      <div class="player-meta flex min-h-0 flex-1 items-center">
         <Transition name="np-meta" mode="out-in">
-          <div v-if="music" :key="trackKey" class="w-full min-w-0 shrink-0 text-center">
-            <div class="mb-2 flex min-w-0 items-center justify-center gap-2">
-              <span class="rounded-full border border-border-subtle bg-[var(--surface-control)] px-2.5 py-0.5 font-micro text-micro uppercase text-text-muted">{{ platformLabel }}</span>
-              <span v-if="requesterName" class="min-w-0 max-w-[160px] truncate rounded-full border border-border-subtle bg-[var(--surface-control)] px-2.5 py-0.5 font-micro text-micro text-text-muted">{{ t('player.requestedBy', { name: requesterName }) }}</span>
-            </div>
-            <h1 class="track-title line-clamp-2 break-words font-extrabold" :title="trackTitle">{{ trackTitle }}</h1>
-            <p class="mt-0.5 truncate font-title text-[14px] leading-tight text-primary/80" :title="artistLine">{{ artistLine }}</p>
+          <div v-if="music" :key="trackKey" class="w-full min-w-0 shrink-0 text-left">
+            <h1 class="track-title line-clamp-2 break-words font-extrabold text-on-surface" :title="trackTitle">{{ trackTitle }}</h1>
+            <p class="mt-1 truncate text-sm font-semibold text-primary" :title="artistLine">{{ artistLine }}</p>
+          </div>
+          <div v-else key="idle" class="w-full min-w-0 shrink-0 text-left">
+            <div class="text-base font-bold text-on-surface">{{ t('player.waiting') }}</div>
           </div>
         </Transition>
       </div>
 
       <div class="player-controls flex shrink-0 flex-col gap-3">
-        <div class="flex items-center justify-center gap-3">
-          <div class="flex items-center justify-end gap-1 w-14">
-            <span v-if="!canSeek && durationMs > 0" class="material-symbols-outlined text-[12px] text-text-muted opacity-50" :title="t('player.onlyRequester')">lock</span>
-            <span class="text-right font-micro text-micro tabular-nums text-text-muted">{{ formatShortDuration(progressMs) }}</span>
-          </div>
+        <!-- Standard M3 Linear Progress Scrubber + m:ss Timestamps Underneath -->
+        <div class="flex flex-col gap-1">
           <button
-            class="np-seek-bar flex h-4 flex-1 items-center rounded-full"
+            type="button"
+            class="np-seek-bar flex h-4 w-full items-center rounded-full"
             :class="canSeek ? 'is-seekable cursor-pointer' : 'cursor-not-allowed opacity-60'"
             @click="handleSeek"
             :aria-label="t('player.seek')"
@@ -79,11 +84,19 @@
               <span v-if="canSeek" class="np-seek-thumb" :style="{ left: progressPercent }" aria-hidden="true" />
             </span>
           </button>
-          <span class="w-14 font-micro text-micro tabular-nums text-text-muted">{{ formatShortDuration(durationMs) }}</span>
+          <div class="flex items-center justify-between font-mono text-[11px] tabular-nums text-on-surface-variant">
+            <span class="inline-flex items-center gap-1">
+              <span v-if="!canSeek && durationMs > 0" class="material-symbols-outlined text-[12px] opacity-60" :title="t('player.onlyRequester')">lock</span>
+              <span>{{ formatShortDuration(progressMs) }}</span>
+            </span>
+            <span>{{ formatShortDuration(durationMs) }}</span>
+          </div>
         </div>
 
-        <div class="player-transport flex w-full items-center justify-between gap-1">
+        <!-- Standard M3 Tonal Transport Capsule (Clean Circular Play FAB — No MD3E Morph) -->
+        <div class="player-transport flex w-full items-center justify-between gap-1 rounded-2xl border border-outline-variant bg-surface-container-high px-2 py-1.5">
           <button
+            type="button"
             class="player-icon-button"
             :class="{ 'is-active': player.isShuffle }"
             :disabled="player.isShuffleLocked"
@@ -94,6 +107,7 @@
             <Shuffle :stroke-width="1.75" aria-hidden="true" :title="playModeLabel" />
           </button>
           <button
+            type="button"
             class="player-icon-button"
             :disabled="player.isSkipLocked || !player.canOperate || !player.historyCursor"
             @click="player.playPrevious"
@@ -103,6 +117,7 @@
             <SkipBack :stroke-width="1.75" aria-hidden="true" />
           </button>
           <button
+            type="button"
             class="player-play-button"
             :disabled="!music || (player.isPauseLocked && !player.isPaused)"
             @click="player.togglePause"
@@ -115,6 +130,7 @@
             </Transition>
           </button>
           <button
+            type="button"
             class="player-icon-button"
             :disabled="player.isSkipLocked || !player.canOperate"
             @click="player.playNext"
@@ -124,8 +140,10 @@
             <SkipForward :stroke-width="1.75" aria-hidden="true" />
           </button>
           <button
+            type="button"
             class="player-icon-button"
             :class="{ 'is-active': isLiked }"
+            :disabled="!music"
             @click="toggleLike"
             :aria-label="isLiked ? t('player.unlike') : t('player.like')"
             :title="isLiked ? t('player.unlike') : t('player.like')"
@@ -134,20 +152,17 @@
           </button>
         </div>
 
-        <div class="player-footer-row flex w-full items-center justify-between border-t border-border-subtle pt-2.5">
-          <div class="flex min-w-0 items-center gap-3">
-            <span class="material-symbols-outlined text-[20px] text-primary" style="font-variation-settings: 'FILL' 1;">graphic_eq</span>
-            <div class="min-w-0 text-left">
-              <div class="player-footer-label font-micro text-micro uppercase leading-none text-text-muted">{{ t('player.nowPlayingIn') }}</div>
-              <div class="mt-1 flex items-center gap-1.5 truncate leading-none">
-                <span class="font-compact text-compact font-bold text-primary tabular-nums">{{ activeUserCount }}</span>
-                <span class="font-micro text-micro text-text-secondary uppercase">{{ t('settings.active') }}</span>
-              </div>
+        <div class="player-footer-row flex w-full items-center justify-between border-t border-outline-variant pt-2.5">
+          <div class="flex min-w-0 items-center gap-2">
+            <span class="material-symbols-outlined text-[18px] text-primary" style="font-variation-settings: 'FILL' 1;">graphic_eq</span>
+            <div class="flex items-baseline gap-1.5 truncate leading-none">
+              <span class="font-mono text-xs font-bold text-primary tabular-nums">{{ activeUserCount }}</span>
+              <span class="text-[11px] font-medium text-on-surface-variant">{{ t('settings.active') }}</span>
             </div>
           </div>
-          <div class="flex min-w-0 items-center gap-2">
-            <div class="flex min-w-0 items-center gap-2">
-              <button class="player-icon-button player-icon-button--compact" @click="toggleMute" :aria-label="t('player.volume')" :title="t('player.volume')">
+          <div class="flex min-w-0 items-center gap-1.5">
+            <div class="flex min-w-0 items-center gap-1.5">
+              <button type="button" class="player-icon-button player-icon-button--compact" @click="toggleMute" :aria-label="t('player.volume')" :title="t('player.volume')">
                 <VolumeX v-if="uiStore.volume === 0" :stroke-width="1.75" aria-hidden="true" />
                 <Volume2 v-else :stroke-width="1.75" aria-hidden="true" />
               </button>
@@ -169,7 +184,7 @@
                   @pointercancel="hideVolumeValueSoon"
                 />
                 <span
-                  class="pointer-events-none absolute top-full mt-1 rounded-md border border-border-subtle bg-surface-panel px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums text-text-muted shadow-lg transition-[left,opacity] duration-75"
+                  class="pointer-events-none absolute -top-7 rounded-md border border-outline-variant bg-surface-container-highest px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums text-on-surface shadow-lg transition-[left,opacity] duration-75"
                   :style="{ left: `calc(${Math.round(uiStore.volume * 100)}% - 16px)` }"
                   :class="volumeValueVisible ? 'opacity-100' : 'opacity-0'"
                 >
@@ -178,6 +193,7 @@
               </div>
             </div>
             <button
+              type="button"
               class="player-icon-button player-icon-button--compact"
               v-if="!isQueuePlaced"
               :aria-label="t('nav.queue')"
@@ -282,22 +298,22 @@ onBeforeUnmount(() => {
 <style scoped>
 .now-playing-layout {
   container-type: size;
-  --player-console-min-height: 204px;
+  --player-console-min-height: 230px;
   justify-content: center;
 }
 
 .now-playing-layout.is-playing {
-  --player-console-min-height: 256px;
+  --player-console-min-height: 260px;
 }
 
 .now-playing-cover-stage,
 .player-console {
-  width: min(100cqw, calc(100cqh - var(--player-console-min-height) - 20px));
+  width: min(100cqw, calc(100cqh - var(--player-console-min-height) - 16px));
   max-width: 100%;
 }
 
 .now-playing-cover-stage {
-  height: min(100cqw, calc(100cqh - var(--player-console-min-height) - 20px));
+  height: min(100cqw, calc(100cqh - var(--player-console-min-height) - 16px));
   flex: none;
 }
 
@@ -351,24 +367,35 @@ onBeforeUnmount(() => {
   height: min(100cqw, 100cqh);
   aspect-ratio: 1 / 1;
   flex: none;
-  border: 0;
+  border: 1px solid var(--m3-outline-variant);
   outline: 0;
   min-width: 0;
   cursor: pointer;
-  transition: transform 340ms var(--motion-ease-standard),
-    filter 340ms var(--motion-ease-standard),
-    box-shadow 340ms var(--motion-ease-standard);
+  transition: transform 300ms var(--motion-ease-standard),
+    filter 300ms var(--motion-ease-standard),
+    box-shadow 300ms var(--motion-ease-standard);
+}
+
+.now-playing-cover--empty {
+  cursor: default;
+  border-style: dashed;
+  border-color: var(--m3-outline);
+  box-shadow: none;
 }
 
 .now-playing-cover.is-paused {
-  transform: scale(0.95);
-  filter: saturate(0.86);
+  transform: scale(0.96);
+  filter: saturate(0.88);
 }
 
 .now-playing-cover.is-active {
   transform: scale(1);
   filter: saturate(1);
-  box-shadow: 0 20px 44px -18px color-mix(in srgb, var(--surface-0) 70%, transparent);
+  box-shadow: 0 14px 30px -14px rgba(0, 0, 0, 0.36);
+}
+
+:global(.light) .now-playing-cover.is-active {
+  box-shadow: 0 10px 24px -10px rgba(23, 29, 26, 0.14);
 }
 
 .now-playing-cover-stage {

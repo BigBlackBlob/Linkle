@@ -225,7 +225,7 @@ test('playback like settles through the server and remains after reload', async 
   await page.reload()
   await page.getByRole('button', { name: new RegExp(`(Enter|进入) ${roomName}`) }).click()
   await expect(page.getByRole('button', { name: /Settings|设置/ })).toBeVisible({ timeout: 15_000 })
-  const restoredHeart = page.getByRole('button', { name: /^(Remove from liked|取消喜欢)$/ })
+  const restoredHeart = page.locator('.player-console').getByRole('button', { name: /^(Remove from liked|取消喜欢)$/ })
   await expect(restoredHeart).toBeVisible({ timeout: 15_000 })
 })
 

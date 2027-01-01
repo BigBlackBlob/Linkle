@@ -34,6 +34,15 @@ export default {
     collapseSideSheet: 'Hide panel',
     expandSideSheet: 'Show panel',
     sideSheetAria: 'Toggle queue and chat panel',
+    workspace: {
+      focus: 'Focus',
+      studio: 'Studio',
+      split: 'Split',
+      focusTitle: 'Focus mode: hide side panel',
+      studioTitle: 'Studio mode: single side panel',
+      splitTitle: 'Split mode: queue and chat together',
+      resizeHandle: 'Drag to resize side panel'
+    },
     columns: 'Columns',
     reset: 'Reset to Default',
     addModule: 'Add Module',
@@ -547,7 +556,11 @@ export default {
     tabAria: 'Message type'
   },
   lyrics: {
+    title: 'Lyrics',
     empty: 'No lyrics available',
+    toggle: 'Toggle lyrics',
+    show: 'Show lyrics',
+    hide: 'Hide lyrics',
     toggleAlignment: 'Toggle lyric alignment',
     decreaseFont: 'Decrease lyric size',
     increaseFont: 'Increase lyric size',

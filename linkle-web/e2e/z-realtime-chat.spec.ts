@@ -2,18 +2,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test'
 
 const uniqueMessage = (scope: string) => `${scope}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 
-// The default desktop layout does not place the chat module, so seed a layout
-// that does. This keeps the spec about realtime chat, not layout defaults.
-const CHAT_LAYOUT = JSON.stringify({
-  version: 3,
-  columnCount: 3,
-  columns: [
-    { id: 'col-0', order: 0, widthPercent: 28, modules: ['nowplaying'] },
-    { id: 'col-1', order: 1, widthPercent: 44, modules: ['chat'] },
-    { id: 'col-2', order: 2, widthPercent: 28, modules: ['queue-playlists'] },
-  ],
-})
-
+// Seed split workspace mode so queue and realtime chat are visible together.
 const roomPlaceholder = /Send a message|发送消息/
 const publicPlaceholder = /Message public channel|发送到公频/
 const publicTab = /^(Public|公频)$/
@@ -21,9 +10,9 @@ const sendButton = /^(Send|发送)$/
 
 async function newChatPage(browser: Browser): Promise<Page> {
   const context = await browser.newContext()
-  await context.addInitScript((layout) => {
-    localStorage.setItem('mp-layout-v1', layout)
-  }, CHAT_LAYOUT)
+  await context.addInitScript(() => {
+    localStorage.setItem('mp_desktop_workspace_mode', 'split')
+  })
   return context.newPage()
 }
 

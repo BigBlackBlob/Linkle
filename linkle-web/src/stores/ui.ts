@@ -19,6 +19,9 @@ export type MobileNowDensity = 'compact' | 'standard' | 'relaxed'
 /** How lyrics are aligned inside their panel. */
 export type LyricAlignment = 'left' | 'center' | 'right'
 
+/** Desktop workspace layout presets for the unified studio shell. */
+export type DesktopWorkspaceMode = 'focus' | 'studio' | 'split'
+
 /**
  * The theme tokens the shell renders with.
  *
@@ -36,6 +39,7 @@ interface AppConfig {
 const MOBILE_ACTIVE_TABS: readonly MobileActiveTab[] = ['now', 'queue', 'search', 'chat', 'members']
 const MOBILE_NOW_DENSITIES: readonly MobileNowDensity[] = ['compact', 'standard', 'relaxed']
 const LYRIC_ALIGNMENTS: readonly LyricAlignment[] = ['left', 'center', 'right']
+const DESKTOP_WORKSPACE_MODES: readonly DesktopWorkspaceMode[] = ['focus', 'studio', 'split']
 
 function includes<T>(options: readonly T[], value: unknown): value is T {
   return options.includes(value as T)
@@ -70,8 +74,27 @@ export const useUiStore = defineStore('ui', () => {
   const showLyricTranslation = ref(localStorage.getItem(STORAGE_KEYS.LYRIC_TRANSLATION) !== 'false')
   const showLyricRomanization = ref(localStorage.getItem(STORAGE_KEYS.LYRIC_ROMANIZATION) === 'true')
   const lyricAlignment = ref<LyricAlignment>(includes(LYRIC_ALIGNMENTS, localStorage.getItem('mp_lyric_alignment')) ? localStorage.getItem('mp_lyric_alignment') as LyricAlignment : 'center')
+  const storedWorkspaceMode = localStorage.getItem('mp_desktop_workspace_mode')
   const storedSideSheet = localStorage.getItem('mp_desktop_side_sheet_open')
-  const desktopSideSheetOpen = ref(storedSideSheet === null ? true : storedSideSheet !== 'false')
+  const initialWorkspaceMode: DesktopWorkspaceMode = includes(DESKTOP_WORKSPACE_MODES, storedWorkspaceMode)
+    ? storedWorkspaceMode
+    : (storedSideSheet === 'false' ? 'focus' : 'studio')
+  const desktopWorkspaceMode = ref<DesktopWorkspaceMode>(initialWorkspaceMode)
+  const narrowOverlayOpen = ref(false)
+  const storedSideWidth = parseInt(localStorage.getItem('mp_desktop_side_sheet_width') || '360', 10)
+  const desktopSideSheetWidth = ref(Number.isFinite(storedSideWidth) ? Math.max(280, Math.min(520, storedSideWidth)) : 360)
+  const desktopSideSheetOpen = computed({
+    get: () => desktopWorkspaceMode.value !== 'focus',
+    set: (open: boolean) => {
+      if (!open) {
+        desktopWorkspaceMode.value = 'focus'
+      } else if (desktopWorkspaceMode.value === 'focus') {
+        desktopWorkspaceMode.value = 'studio'
+      }
+    },
+  })
+  const storedDesktopLyrics = localStorage.getItem('mp_desktop_lyrics_open')
+  const desktopLyricsOpen = ref(storedDesktopLyrics === null ? true : storedDesktopLyrics !== 'false')
   const desktopSideSheetTab = ref<'queue' | 'playlists' | 'chat'>(
     (['queue', 'playlists', 'chat'] as const).includes(localStorage.getItem('mp_desktop_side_sheet_tab') as 'queue' | 'playlists' | 'chat')
       ? (localStorage.getItem('mp_desktop_side_sheet_tab') as 'queue' | 'playlists' | 'chat')
@@ -142,12 +165,36 @@ export const useUiStore = defineStore('ui', () => {
     }
   }
 
+  const setDesktopWorkspaceMode = (mode: DesktopWorkspaceMode): void => {
+    if (includes(DESKTOP_WORKSPACE_MODES, mode)) {
+      desktopWorkspaceMode.value = mode
+      narrowOverlayOpen.value = mode !== 'focus'
+    }
+  }
+
+  const setNarrowOverlayOpen = (open: boolean): void => {
+    narrowOverlayOpen.value = !!open
+  }
+
+  const setDesktopSideSheetWidth = (width: number): void => {
+    if (!Number.isFinite(width)) return
+    desktopSideSheetWidth.value = Math.round(Math.max(280, Math.min(520, width)))
+  }
+
   const toggleDesktopSideSheet = (): void => {
-    desktopSideSheetOpen.value = !desktopSideSheetOpen.value
+    desktopWorkspaceMode.value = desktopWorkspaceMode.value === 'focus' ? 'studio' : 'focus'
   }
 
   const setDesktopSideSheetOpen = (open: boolean): void => {
     desktopSideSheetOpen.value = !!open
+  }
+
+  const toggleDesktopLyrics = (): void => {
+    desktopLyricsOpen.value = !desktopLyricsOpen.value
+  }
+
+  const setDesktopLyricsOpen = (open: boolean): void => {
+    desktopLyricsOpen.value = !!open
   }
 
   const setDesktopSideSheetTab = (tab: 'queue' | 'playlists' | 'chat'): void => {
@@ -355,8 +402,17 @@ export const useUiStore = defineStore('ui', () => {
     localStorage.setItem('mp_locale', newVal)
   })
 
-  watch(desktopSideSheetOpen, (newVal) => {
-    localStorage.setItem('mp_desktop_side_sheet_open', String(newVal))
+  watch(desktopWorkspaceMode, (newVal) => {
+    localStorage.setItem('mp_desktop_workspace_mode', newVal)
+    localStorage.setItem('mp_desktop_side_sheet_open', String(newVal !== 'focus'))
+  })
+
+  watch(desktopSideSheetWidth, (newVal) => {
+    localStorage.setItem('mp_desktop_side_sheet_width', String(newVal))
+  })
+
+  watch(desktopLyricsOpen, (newVal) => {
+    localStorage.setItem('mp_desktop_lyrics_open', String(newVal))
   })
 
   watch(desktopSideSheetTab, (newVal) => {
@@ -399,9 +455,18 @@ export const useUiStore = defineStore('ui', () => {
     setLyricTranslation,
     lyricAlignment,
     setLyricAlignment,
+    desktopWorkspaceMode,
+    setDesktopWorkspaceMode,
+    narrowOverlayOpen,
+    setNarrowOverlayOpen,
+    desktopSideSheetWidth,
+    setDesktopSideSheetWidth,
     desktopSideSheetOpen,
     toggleDesktopSideSheet,
     setDesktopSideSheetOpen,
+    desktopLyricsOpen,
+    toggleDesktopLyrics,
+    setDesktopLyricsOpen,
     desktopSideSheetTab,
     setDesktopSideSheetTab,
     authorName,
