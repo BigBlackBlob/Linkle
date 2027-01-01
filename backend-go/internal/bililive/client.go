@@ -199,7 +199,7 @@ func (c *LiveClient) streamFromHost(
 		return err
 	}
 	if onConnected != nil {
-		onConnected(SessionInfo{RealRoomID: info.RealRoomID, AnchorUID: info.AnchorUID})
+		onConnected(SessionInfo(info))
 	}
 
 	hbCtx, stopHB := context.WithCancel(ctx)

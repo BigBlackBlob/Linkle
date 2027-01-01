@@ -101,8 +101,7 @@ func TestLiveClientConnectsAndStreamsBrotliDanmaku(t *testing.T) {
 
 	serverDone := make(chan struct{})
 
-	var wsServer *httptest.Server
-	wsServer = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	wsServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		conn, err := websocket.Accept(w, r, &websocket.AcceptOptions{InsecureSkipVerify: true})
 		if err != nil {
 			return
