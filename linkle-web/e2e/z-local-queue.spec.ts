@@ -107,8 +107,9 @@ async function enqueueLocalTrack(page: Page, title: string): Promise<void> {
   const search = dialog.getByPlaceholder(/Search for a track|搜索歌曲/)
   await search.fill(title)
   await search.press('Enter')
-  await expect(dialog.getByText(title, { exact: true })).toBeVisible({ timeout: 15_000 })
-  await dialog.getByLabel(/Add song|添加歌曲/).click()
+  const titleNode = dialog.getByText(title, { exact: true })
+  await expect(titleNode).toBeVisible({ timeout: 15_000 })
+  await titleNode.locator('xpath=../..').getByLabel(/Add song|添加歌曲/).click()
 }
 
 async function expectQueueOrder(page: Page, titles: string[]): Promise<void> {
