@@ -15,20 +15,26 @@
       <div v-if="selectionMode" class="flex h-5 w-5 items-center justify-center rounded-full border transition-colors" :class="selected ? 'border-primary bg-primary text-on-primary' : 'border-border-default bg-surface-raised text-transparent'" @click.stop="emit('toggle-select')">
         <Check :size="12" :stroke-width="2.25" aria-hidden="true" />
       </div>
-      <GripVertical
-        v-else-if="player.canOperate && (index === undefined || index < 50)"
-        :size="15"
-        :stroke-width="1.75"
-        class="-ml-1 -mr-1.5 shrink-0 text-text-tertiary opacity-0 transition-opacity group-hover:opacity-60 cursor-grab select-none"
-        aria-hidden="true"
-      />
+      <div v-else class="relative flex h-5 w-5 shrink-0 items-center justify-center">
+        <span
+          v-if="index !== undefined"
+          class="font-mono text-[11px] tabular-nums text-on-surface-variant/75 transition-opacity"
+          :class="player.canOperate && index < 50 ? 'group-hover:opacity-0' : ''"
+        >{{ String(index + 1).padStart(2, '0') }}</span>
+        <GripVertical
+          v-if="player.canOperate && (index === undefined || index < 50)"
+          :size="15"
+          :stroke-width="1.75"
+          class="absolute text-text-tertiary opacity-0 transition-opacity group-hover:opacity-75 cursor-grab select-none"
+          aria-hidden="true"
+        />
+      </div>
     </template>
 
     <template #meta>
-      <span v-if="index !== undefined">{{ String(index + 1).padStart(2, '0') }}</span>
-      <span v-if="item.status === 'DOWNLOADING'" class="text-primary animate-pulse ml-2">{{ t('queue.loading') }}</span>
-      <span v-else-if="item.status === 'FAILED'" class="text-error ml-2">{{ t('queue.failed') }}</span>
-      <span v-else-if="item.music?.duration > 0" class="ml-2 font-mono tabular-nums opacity-75">{{ formatShortDuration(item.music.duration) }}</span>
+      <span v-if="item.status === 'DOWNLOADING'" class="text-primary">{{ t('queue.loading') }}</span>
+      <span v-else-if="item.status === 'FAILED'" class="text-error">{{ t('queue.failed') }}</span>
+      <span v-else-if="item.music?.duration > 0" class="font-mono text-[11.5px] tabular-nums text-on-surface-variant">{{ formatShortDuration(item.music.duration) }}</span>
     </template>
 
     <template #suffix>

@@ -35,26 +35,28 @@
     </div>
 
     <!-- Meta / Suffix Area -->
-    <div class="flex min-w-[44px] flex-shrink-0 items-center justify-end gap-2">
-      <!-- Only show meta (like duration) when not hovering (unless active, maybe?) -->
-      <span class="text-text-muted font-micro text-micro transition-opacity" :class="{ 'hidden md:inline md:group-hover:hidden': $slots.suffix && !active }">
+    <div class="relative flex min-w-[44px] flex-shrink-0 items-center justify-end gap-2">
+      <!-- Show meta (e.g. duration) when resting; fade out on hover or keyboard focus-within when suffix actions appear -->
+      <span
+        class="pointer-events-none text-text-muted font-micro text-micro transition-opacity"
+        :class="{ 'hidden md:inline md:group-hover:opacity-0 md:group-focus-within:opacity-0': $slots.suffix && !active }"
+      >
         <slot name="meta" />
       </span>
 
       <!-- Active Equalizer icon -->
-      <span v-if="active" class="material-symbols-outlined text-primary text-[20px]">equalizer</span>
+      <span v-if="active" class="material-symbols-outlined text-primary text-[20px]" aria-hidden="true">equalizer</span>
 
-      <!-- Suffix (Actions) -->
-      <div 
-        v-if="$slots.suffix && !active" 
-        class="flex items-center text-text-primary gap-2 md:hidden md:group-hover:flex"
+      <!-- Suffix (Actions): overlaid on the right on desktop so title keeps full width while buttons stay in Tab order and hit-testable on hover/focus -->
+      <div
+        v-if="$slots.suffix && !active"
+        class="z-10 flex items-center text-text-primary gap-1 md:absolute md:right-0 md:pointer-events-none md:opacity-0 md:group-hover:pointer-events-auto md:group-hover:opacity-100 md:group-focus-within:pointer-events-auto md:group-focus-within:opacity-100 transition-opacity"
       >
         <slot name="suffix" />
       </div>
-      <!-- If it's active we can also show suffix, maybe always flex if active? We'll see. -->
-      <div 
-        v-if="$slots.suffix && active" 
-        class="flex items-center text-text-primary gap-2"
+      <div
+        v-if="$slots.suffix && active"
+        class="flex items-center text-text-primary gap-1.5"
       >
         <slot name="suffix" />
       </div>

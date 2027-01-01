@@ -149,16 +149,16 @@
   --overlay-backdrop: rgba(8, 10, 9, 0.62);
 
   /* Lyrics Semantic Tokens - Dark */
-  --lyrics-text-active: rgba(255, 255, 255, 0.98);
-  --lyrics-word-todo: rgba(255, 255, 255, 0.38);
-  --lyrics-text-mid: rgba(255, 255, 255, 0.72);
-  --lyrics-text-low: rgba(255, 255, 255, 0.50);
-  --lyrics-translation-active: rgba(255, 255, 255, 0.68);
-  --lyrics-translation-mid: rgba(255, 255, 255, 0.42);
-  --lyrics-translation-low: rgba(255, 255, 255, 0.22);
-  --lyrics-empty: rgba(255, 255, 255, 0.50);
-  --lyrics-glow-fallback: rgba(255, 255, 255, 0.08);
-  --lyrics-active-glow: rgba(255, 255, 255, 0.24);
+  --lyrics-text-active: rgba(244, 249, 246, 0.98);
+  --lyrics-word-todo: rgba(244, 249, 246, 0.38);
+  --lyrics-text-mid: rgba(228, 237, 232, 0.84);
+  --lyrics-text-low: rgba(228, 237, 232, 0.64);
+  --lyrics-translation-active: rgba(188, 235, 209, 0.92);
+  --lyrics-translation-mid: rgba(228, 237, 232, 0.78);
+  --lyrics-translation-low: rgba(228, 237, 232, 0.58);
+  --lyrics-empty: rgba(228, 237, 232, 0.54);
+  --lyrics-glow-fallback: transparent;
+  --lyrics-active-glow: transparent;
 
   /* Mobile translucent surface tokens. Keep these low opacity; they are UI surfaces, not page scrims. */
   --surface-glass-bg: rgba(18, 18, 18, 0.72);
@@ -360,16 +360,16 @@
   --text-inverse: #ffffff;
 
   /* Lyrics Semantic Tokens - Light */
-  --lyrics-text-active: rgba(26, 26, 26, 0.98);
-  --lyrics-word-todo: rgba(26, 26, 26, 0.32);
-  --lyrics-text-mid: #515856;
-  --lyrics-text-low: #515856;
-  --lyrics-translation-active: #353535;
-  --lyrics-translation-mid: #353535;
-  --lyrics-translation-low: #353535;
-  --lyrics-empty: rgba(26, 26, 26, 0.55);
-  --lyrics-glow-fallback: rgba(26, 26, 26, 0.06);
-  --lyrics-active-glow: rgba(26, 26, 26, 0.08);
+  --lyrics-text-active: rgba(23, 29, 26, 0.98);
+  --lyrics-word-todo: rgba(23, 29, 26, 0.34);
+  --lyrics-text-mid: #3a4641;
+  --lyrics-text-low: #53605b;
+  --lyrics-translation-active: #275a40;
+  --lyrics-translation-mid: #3a4641;
+  --lyrics-translation-low: #4f5c57;
+  --lyrics-empty: rgba(23, 29, 26, 0.55);
+  --lyrics-glow-fallback: transparent;
+  --lyrics-active-glow: transparent;
   --accent: #387455;
   --accent-hover: #32684d;
   --accent-muted: rgba(56, 116, 85, 0.14);

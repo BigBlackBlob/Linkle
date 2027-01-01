@@ -1,27 +1,25 @@
 <template>
   <section class="flex flex-col h-full bg-transparent relative overflow-hidden">
     <!-- Header Section -->
-    <header class="z-20 bg-transparent border-b border-border-default pt-md px-md pb-3 flex flex-col gap-4 flex-shrink-0 safe-area-top">
-      <div class="flex justify-between items-center">
-        <h1 class="font-title text-title text-text-primary">{{ t('chat.title') }}</h1>
-        <div class="flex items-center gap-2">
-          <span v-if="filteredMessages.length > 0" class="px-2 py-0.5 rounded-full bg-accent-subtle border border-primary/20 text-[10px] font-bold text-primary uppercase tracking-widest">
-            {{ filteredMessages.length }} {{ t('chat.messages', filteredMessages.length) }}
-          </span>
-        </div>
+    <header class="z-20 bg-transparent border-b border-outline-variant pt-md px-md pb-3 flex flex-col gap-3 flex-shrink-0 safe-area-top">
+      <div class="flex items-baseline justify-between gap-2">
+        <h1 class="font-title text-title text-on-surface">{{ t('chat.title') }}</h1>
+        <span v-if="filteredMessages.length > 0" class="text-xs font-medium text-on-surface-variant tabular-nums">
+          {{ filteredMessages.length }} {{ t('chat.messages', filteredMessages.length) }}
+        </span>
       </div>
 
-      <!-- Segmented Tabs -->
+      <!-- Standard M3 Segmented Tabs -->
       <div class="mobile-segment">
-        <button 
+        <button
           v-for="tab in ['CHAT', 'SYSTEM']"
           :key="tab"
           type="button"
           @click="activeTab = tab"
-          class="mobile-segment__option font-section-label text-section-label transition-all"
+          class="mobile-segment__option font-compact text-xs font-semibold transition-all"
           :class="{ 'mobile-segment__option--active': activeTab === tab }"
         >
-          {{ tab === 'CHAT' ? t('chat.tabChat').toUpperCase() : t('chat.tabSystem').toUpperCase() }}
+          {{ tab === 'CHAT' ? t('chat.tabChat') : t('chat.tabSystem') }}
         </button>
       </div>
     </header>
@@ -46,12 +44,12 @@
           item.msg.type !== 'CHAT' ? 'items-center' : ''
         ]"
       >
-        <div v-if="item.showTime" class="self-center my-4 px-3 py-1 rounded-full bg-surface-raised border border-border-default text-micro font-micro text-text-muted">
+        <div v-if="item.showTime" class="self-center my-2.5 text-[11px] font-mono text-on-surface-variant/75">
           {{ formatTime(item.msg.timestamp) }}
         </div>
 
         <template v-if="item.msg.type === 'CHAT'">
-          <div v-if="!isSelf(item.msg)" class="mb-1 ml-2 text-micro font-micro text-text-muted uppercase tracking-wider">
+          <div v-if="!isSelf(item.msg)" class="mb-1 ml-2 text-xs font-medium text-on-surface-variant">
             {{ user.resolveName(item.msg.userId, item.msg.userName) }}
           </div>
           <div 
@@ -81,15 +79,17 @@
             enterkeyhint="send"
           />
         </div>
-        <button 
+        <button
           type="submit"
           :disabled="!input.trim()"
+          :aria-label="t('chat.send')"
+          :title="t('chat.send')"
           class="w-[44px] h-[44px] flex items-center justify-center rounded-full bg-primary text-on-primary hover:brightness-105 active:scale-95 transition-all disabled:bg-surface-container-highest disabled:text-on-surface-variant disabled:opacity-75 disabled:scale-100"
         >
-          <span class="material-symbols-outlined text-[20px]">send</span>
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">send</span>
         </button>
       </form>
-      <div v-else class="h-[44px] flex items-center justify-center text-micro font-micro text-on-surface-variant uppercase tracking-widest">
+      <div v-else class="h-[44px] flex items-center justify-center text-xs font-medium text-on-surface-variant">
         {{ t('chat.readOnly') }}
       </div>
     </footer>

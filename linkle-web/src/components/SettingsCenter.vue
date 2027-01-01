@@ -575,26 +575,39 @@ const getInitials = (name = '') => {
   }
 
   .settings-center__nav {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    align-items: stretch;
-    align-content: start;
-    gap: 4px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 10px 12px;
     border-right: 0;
-    border-bottom: 1px solid var(--border-default);
+    border-bottom: 1px solid var(--m3-outline-variant);
+    scrollbar-width: none;
+  }
+
+  .settings-center__nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .settings-center__close {
+    width: 44px;
+    height: 44px;
   }
 
   .settings-center__nav-item {
-    min-width: 0;
-    min-height: 40px;
+    flex: 0 0 auto;
+    width: auto;
+    min-width: auto;
+    min-height: 44px;
     flex-direction: row;
     justify-content: center;
     gap: 6px;
-    padding: 6px 4px;
+    padding: 0 14px;
     text-align: center;
-    font-size: 11px;
+    font-size: 13px;
     line-height: 1.2;
-    white-space: normal;
+    white-space: nowrap;
   }
 
   .settings-grid {

@@ -14,22 +14,25 @@
             autocomplete="off"
             enterkeyhint="search"
           />
-          <button 
+          <button
             v-if="keyword"
             type="button"
+            :aria-label="t('common.cancel')"
+            :title="t('common.cancel')"
             @click="keyword = ''"
-            class="text-text-secondary hover:text-text-primary flex items-center justify-center w-10 h-10 -mr-1 rounded-full transition-colors"
+            class="text-text-secondary hover:text-text-primary flex items-center justify-center w-11 h-11 -mr-1 rounded-full transition-colors"
           >
-            <span class="material-symbols-outlined text-[18px]">cancel</span>
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">cancel</span>
           </button>
         </div>
-        <button 
+        <button
           type="button"
           @click="refreshSearchSources"
-          class="text-text-secondary hover:text-primary font-compact text-compact transition-colors whitespace-nowrap px-2 py-2 -my-2"
+          class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-text-secondary hover:bg-[var(--m3-state-hover)] hover:text-primary transition-colors"
+          :aria-label="t('search.refreshSources')"
           :title="t('search.refreshSources')"
         >
-          <span class="material-symbols-outlined text-[20px]">sync</span>
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">sync</span>
         </button>
       </form>
 
@@ -67,28 +70,31 @@
           type="button"
           data-testid="source-drawer-trigger"
           @click="isSourceDrawerOpen = true"
-          class="mobile-source-all-btn flex-shrink-0 font-micro text-micro text-on-surface-variant hover:text-on-surface border border-outline-variant bg-surface-container-low rounded-full px-3 h-[36px] inline-flex items-center gap-1 whitespace-nowrap transition-colors"
+          class="mobile-source-all-btn flex-shrink-0 font-compact text-xs font-semibold text-on-surface-variant hover:text-on-surface border border-outline-variant bg-surface-container-low rounded-full px-3.5 min-h-[44px] inline-flex items-center gap-1 whitespace-nowrap transition-colors"
           :aria-expanded="isSourceDrawerOpen"
           aria-haspopup="dialog"
         >
           <span>{{ t('search.allSources', { count: platforms.length }) }}</span>
+          <ChevronDown :size="15" :stroke-width="2" aria-hidden="true" />
         </button>
       </div>
 
       <div v-if="supportsAlbumSearch" class="mobile-segment mobile-search-types">
-        <button 
+        <button
+          type="button"
           @click="searchType = 'song'"
-          class="mobile-segment__option font-section-label text-section-label transition-all"
+          class="mobile-segment__option font-compact text-xs font-semibold transition-all"
           :class="{ 'mobile-segment__option--active': searchType === 'song' }"
         >
-          {{ t('search.song').toUpperCase() }}
+          {{ t('search.song') }}
         </button>
-        <button 
+        <button
+          type="button"
           @click="searchType = 'album'"
-          class="mobile-segment__option font-section-label text-section-label transition-all"
+          class="mobile-segment__option font-compact text-xs font-semibold transition-all"
           :class="{ 'mobile-segment__option--active': searchType === 'album' }"
         >
-          {{ t('search.album').toUpperCase() }}
+          {{ t('search.album') }}
         </button>
       </div>
 
@@ -132,14 +138,17 @@
                 <div class="flex-1 min-w-0 flex flex-col justify-center">
                   <p class="font-compact text-compact text-text-primary truncate leading-tight">{{ album.name }}</p>
                   <p class="font-caption text-caption text-text-secondary truncate leading-tight mt-0.5">
-                    {{ album.artistName || t('common.unknownArtist') }} • {{ album.trackCount || 0 }} {{ t('queue.tracks') }}
+                    {{ album.artistName || t('common.unknownArtist') }} · {{ album.trackCount || 0 }} {{ t('queue.tracks', album.trackCount || 0) }}
                   </p>
                 </div>
-                <button 
+                <button
+                  type="button"
+                  :aria-label="t('search.addAlbum')"
+                  :title="t('search.addAlbum')"
                   @click.stop="handleAddClick(album)"
-                  class="w-[36px] h-[36px] rounded flex items-center justify-center text-text-muted hover:text-primary hover:bg-surface-raised active:scale-95 transition-all flex-shrink-0"
+                  class="w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-[var(--m3-state-hover)] active:scale-95 transition-all flex-shrink-0"
                 >
-                  <span class="material-symbols-outlined text-[22px]">add</span>
+                  <span class="material-symbols-outlined text-[22px]" aria-hidden="true">add</span>
                 </button>
               </div>
 
@@ -179,11 +188,14 @@
                       <p class="truncate text-compact font-compact" :class="isSongSelected(album.id, song.id) ? 'text-primary' : 'text-text-primary'">{{ song.name }}</p>
                       <p class="truncate text-caption font-caption text-text-secondary">{{ formatArtists(song.artists) }}</p>
                     </div>
-                    <button 
+                    <button
+                      type="button"
+                      :aria-label="t('search.addSong')"
+                      :title="t('search.addSong')"
                       @click.stop="player.enqueue(song.platform || platform, song.id)"
-                      class="w-[32px] h-[32px] flex items-center justify-center rounded-full hover:bg-surface-raised text-text-secondary hover:text-primary"
+                      class="w-11 h-11 flex items-center justify-center rounded-full hover:bg-surface-raised text-text-secondary hover:text-primary"
                     >
-                      <span class="material-symbols-outlined text-[20px]">add</span>
+                      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
                     </button>
                   </div>
                 </div>
@@ -221,11 +233,14 @@
                   {{ formatArtists(song.artists) }} • {{ song.platform || platform }}
                 </p>
               </div>
-              <button 
+              <button
+                type="button"
+                :aria-label="t('search.addSong')"
+                :title="t('search.addSong')"
                 @click.stop="handleAddClick(song)"
-                class="w-[44px] h-[44px] rounded flex items-center justify-center text-text-muted hover:text-primary hover:bg-surface-raised active:scale-95 transition-all flex-shrink-0"
+                class="w-[44px] h-[44px] rounded-full flex items-center justify-center text-text-muted hover:text-primary hover:bg-surface-raised active:scale-95 transition-all flex-shrink-0"
               >
-                <span class="material-symbols-outlined text-[22px]">add</span>
+                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">add</span>
               </button>
             </div>
           </div>
@@ -251,10 +266,10 @@
             <DialogClose as-child>
               <button
                 type="button"
-                class="w-8 h-8 rounded-[var(--radius-sm)] border border-border-default bg-surface-panel text-text-secondary hover:text-text-primary flex items-center justify-center transition-colors"
+                class="w-11 h-11 rounded-full border border-outline-variant bg-surface-container-low text-on-surface-variant hover:text-on-surface flex items-center justify-center transition-colors"
                 :aria-label="t('common.close')"
               >
-                <span class="material-symbols-outlined text-[18px]">close</span>
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
               </button>
             </DialogClose>
           </div>
@@ -335,6 +350,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { ChevronDown } from 'lucide-vue-next';
 import { DialogRoot, DialogPortal, DialogOverlay, DialogContent, DialogTitle, DialogClose } from 'reka-ui';
 import { useRoomCommandStore } from '../../domains/realtime/roomCommandStore';
 import { useSearchLogic } from '../../composables/useSearchLogic';

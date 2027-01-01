@@ -22,12 +22,30 @@
           <div class="flex items-center gap-1">
             <button
               type="button"
+              class="inline-flex h-9 items-center justify-center rounded-full px-2.5 text-xs font-semibold text-on-surface-variant transition-colors hover:bg-[var(--m3-state-hover)] hover:text-on-surface"
+              :aria-label="$t('settings.language')"
+              :title="$t('settings.language')"
+              @click="uiStore.setLocale(uiStore.locale === 'zh' ? 'en' : 'zh')"
+            >
+              {{ uiStore.locale === 'zh' ? 'EN' : '中文' }}
+            </button>
+            <button
+              type="button"
               class="flex h-9 w-9 items-center justify-center rounded-full text-on-surface-variant transition-colors hover:bg-[var(--m3-state-hover)] hover:text-on-surface"
               :aria-label="$t('settings.toggleTheme')"
               :title="$t('settings.toggleTheme')"
               @click="uiStore.toggleDarkMode"
             >
-              <span class="material-symbols-outlined text-[20px]">{{ uiStore.isDarkMode ? 'light_mode' : 'dark_mode' }}</span>
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">{{ uiStore.isDarkMode ? 'light_mode' : 'dark_mode' }}</span>
+            </button>
+            <button
+              type="button"
+              class="flex h-9 w-9 items-center justify-center rounded-full text-on-surface-variant transition-colors hover:bg-[var(--m3-state-hover)] hover:text-on-surface"
+              :aria-label="$t('settings.account.logout')"
+              :title="$t('settings.account.logout')"
+              @click="userStore.logout()"
+            >
+              <LogOut :size="18" :stroke-width="1.9" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -49,7 +67,7 @@
                 <span v-if="room.privateRoom" class="material-symbols-outlined text-[15px] text-primary">lock</span>
                 <span class="truncate">{{ room.name }}</span>
               </span>
-              <span class="mt-0.5 block text-xs opacity-75">{{ room.onlineCount || 0 }} {{ $t('settings.active') }}</span>
+              <span class="mt-0.5 block text-xs opacity-75">{{ room.onlineCount || 0 }} {{ $t('settings.active').toLowerCase() }}</span>
             </button>
             <div v-if="canManageRoom(room)" class="flex flex-shrink-0 items-center gap-1">
               <button
@@ -78,12 +96,14 @@
                 v-model="newRoomName"
                 class="min-w-0 flex-1 rounded-xl border border-outline-variant bg-surface-container-high px-3.5 py-2 text-sm text-on-surface placeholder:text-on-surface-variant outline-none transition-colors focus:border-primary"
                 placeholder="Create a room..."
+                :aria-label="$t('rooms.newRoomPlaceholder')"
                 @keyup.enter="createRoom"
             />
             <button
+              type="button"
               @click="createRoom"
               :disabled="!newRoomName.trim() || (newRoomPrivate && !newRoomPassword.trim())"
-              class="m3-tonal-btn px-4 py-2 text-sm disabled:opacity-45 disabled:cursor-not-allowed"
+              class="m3-tonal-btn px-4 py-2 text-sm disabled:bg-surface-container-highest disabled:text-on-surface-variant disabled:opacity-65 disabled:cursor-not-allowed"
             >
               {{ $t('rooms.create') }}
             </button>
@@ -122,8 +142,14 @@
       <div class="mp-modal-panel w-full max-w-md rounded-[28px] border border-outline-variant bg-surface-container-high p-6 shadow-2xl">
         <div class="mb-5 flex items-center justify-between">
           <h2 class="text-lg font-bold text-on-surface">{{ $t('rooms.edit') }}</h2>
-          <button class="flex h-8 w-8 items-center justify-center rounded-full text-on-surface-variant transition-colors hover:bg-[var(--m3-state-hover)] hover:text-on-surface" @click="closeRoomDialog">
-            <span class="material-symbols-outlined text-[20px]">close</span>
+          <button
+            type="button"
+            class="flex h-8 w-8 items-center justify-center rounded-full text-on-surface-variant transition-colors hover:bg-[var(--m3-state-hover)] hover:text-on-surface"
+            :aria-label="$t('common.close')"
+            :title="$t('common.close')"
+            @click="closeRoomDialog"
+          >
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
           </button>
         </div>
         <div class="space-y-4">
@@ -210,6 +236,7 @@
 
 <script setup>
 import { computed, defineAsyncComponent, provide, ref, onMounted, onBeforeUnmount, watch } from 'vue';
+import { LogOut } from 'lucide-vue-next';
 import { usePhoneLayout } from './composables/useIsMobileLayout';
 import { useRoomRealtimeCoordinator } from './domains/realtime/roomRealtimeCoordinator';
 import { useRealtimeConnectionStore } from './domains/realtime/realtimeConnectionStore';

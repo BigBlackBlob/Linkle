@@ -392,7 +392,7 @@ export default {
     title: 'Play Queue',
     liked: 'Liked Songs',
     upNext: 'Up Next',
-    tracks: 'Tracks',
+    tracks: 'Track | Tracks',
     selected: 'selected',
     all: 'All',
     top: 'Top',

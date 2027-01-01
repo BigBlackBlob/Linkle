@@ -4,21 +4,27 @@
     <header class="w-full z-40 bg-transparent border-b border-border-default pt-md px-md flex-shrink-0 safe-area-top">
       <div class="flex justify-between items-center mb-md">
         <h1 class="font-title text-title text-text-primary">{{ roomStore.currentRoom?.name || t('app.lounge') }}</h1>
-        <div class="flex items-center">
-          <button 
+        <div class="flex items-center gap-1">
+          <button
             v-if="activeView === 'queue' && player.queue.length > 0"
+            type="button"
+            :aria-label="selectionMode ? t('common.cancel') : t('queue.selectTracks')"
+            :title="selectionMode ? t('common.cancel') : t('queue.selectTracks')"
             @click="toggleSelectionMode"
             class="w-[44px] h-[44px] flex items-center justify-center rounded-full hover:bg-surface-raised transition-colors"
           >
-            <span class="material-symbols-outlined text-text-secondary">{{ selectionMode ? 'close' : 'checklist' }}</span>
+            <span class="material-symbols-outlined text-text-secondary" aria-hidden="true">{{ selectionMode ? 'close' : 'checklist' }}</span>
           </button>
-          <button 
+          <button
             v-if="activeView === 'liked'"
+            type="button"
+            :aria-label="t('queue.exportLiked')"
+            :title="t('queue.exportLiked')"
             @click="exportLikedSongs"
             :disabled="liked.likedSongs.length === 0"
             class="w-[44px] h-[44px] flex items-center justify-center rounded-full hover:bg-surface-raised transition-colors disabled:opacity-30"
           >
-            <span class="material-symbols-outlined text-text-secondary">download</span>
+            <span class="material-symbols-outlined text-text-secondary" aria-hidden="true">download</span>
           </button>
           <button
             type="button"
@@ -27,26 +33,28 @@
             :title="t('nav.search')"
             @click="ui.setMobileActiveTab('search')"
           >
-            <span class="material-symbols-outlined text-text-secondary">search</span>
+            <span class="material-symbols-outlined text-text-secondary" aria-hidden="true">search</span>
           </button>
         </div>
       </div>
       <!-- Segmented Control -->
       <div class="mobile-segment mb-md">
-        <button 
+        <button
+          type="button"
           @click="activeView = 'queue'"
-          class="mobile-segment__option font-section-label text-section-label transition-all"
+          class="mobile-segment__option font-compact text-xs font-semibold transition-all"
           :class="{ 'mobile-segment__option--active': activeView === 'queue' }"
         >
-          {{ t('nav.queue').toUpperCase() }}
+          {{ t('nav.queue') }}
         </button>
         <button
           v-if="!user.isGuest"
+          type="button"
           @click="activeView = 'liked'"
-          class="mobile-segment__option font-section-label text-section-label transition-all"
+          class="mobile-segment__option font-compact text-xs font-semibold transition-all"
           :class="{ 'mobile-segment__option--active': activeView === 'liked' }"
         >
-          {{ t('queue.liked').toUpperCase() }}
+          {{ t('queue.liked') }}
         </button>
       </div>
     </header>
@@ -95,24 +103,26 @@
                 {{ formatArtists(item.music?.artists) }}
               </p>
             </div>
-            <div class="flex items-center shrink-0">
-              <button 
+            <div class="flex items-center gap-2 shrink-0">
+              <button
                 v-if="!selectionMode && !user.isGuest"
+                type="button"
                 @click.stop="commands.topSong(item.queueId)"
-                class="w-[38px] h-[38px] flex items-center justify-center rounded-full hover:bg-[var(--m3-state-hover)] transition-colors text-on-surface-variant hover:text-primary"
+                class="w-11 h-11 flex items-center justify-center rounded-full hover:bg-[var(--m3-state-hover)] transition-colors text-on-surface-variant hover:text-primary"
                 :aria-label="t('queue.top')"
                 :title="t('queue.top')"
               >
-                <span class="material-symbols-outlined text-[19px]">arrow_upward</span>
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_upward</span>
               </button>
-              <button 
+              <button
                 v-if="!selectionMode && !user.isGuest"
+                type="button"
                 @click.stop="commands.removeSong(item.queueId)"
-                class="w-[38px] h-[38px] flex items-center justify-center rounded-full hover:bg-[var(--error-soft-bg)] transition-colors text-on-surface-variant hover:text-error"
+                class="w-11 h-11 flex items-center justify-center rounded-full hover:bg-[var(--error-soft-bg)] transition-colors text-on-surface-variant hover:text-error"
                 :aria-label="t('queue.remove')"
                 :title="t('queue.remove')"
               >
-                <span class="material-symbols-outlined text-[19px]">delete</span>
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">delete</span>
               </button>
             </div>
           </div>
@@ -153,13 +163,14 @@
               <p class="font-compact text-compact text-text-primary truncate font-semibold">{{ song.name }}</p>
               <p class="font-caption text-caption text-text-secondary truncate">{{ formatArtists(song.artists) }}</p>
             </div>
-            <button 
+            <button
+              type="button"
               @click="liked.removeAndSync(song.key)"
-              class="w-[38px] h-[38px] flex items-center justify-center rounded-full hover:bg-[var(--error-soft-bg)] transition-colors text-on-surface-variant hover:text-error"
+              class="w-11 h-11 flex items-center justify-center rounded-full hover:bg-[var(--error-soft-bg)] transition-colors text-on-surface-variant hover:text-error"
               :aria-label="t('queue.remove')"
               :title="t('queue.remove')"
             >
-              <span class="material-symbols-outlined text-[19px]">delete</span>
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">delete</span>
             </button>
           </div>
         </div>
@@ -181,15 +192,35 @@
             <span class="text-xs font-bold text-primary">{{ selectedCount }} {{ t('queue.selected') }}</span>
             <button @click="selectAll" class="text-[10px] text-text-secondary uppercase tracking-widest text-left">{{ t('queue.all') }}</button>
           </div>
-          <div class="flex items-center gap-1">
-            <button @click="topSelected" :disabled="!hasSelection" class="w-[40px] h-[40px] flex items-center justify-center rounded-full bg-surface-raised text-primary disabled:opacity-30">
-              <span class="material-symbols-outlined">arrow_upward</span>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              :aria-label="t('queue.top')"
+              :title="t('queue.top')"
+              @click="topSelected"
+              :disabled="!hasSelection"
+              class="w-11 h-11 flex items-center justify-center rounded-full bg-surface-raised text-primary disabled:opacity-30"
+            >
+              <span class="material-symbols-outlined" aria-hidden="true">arrow_upward</span>
             </button>
-            <button @click="requestDeleteSelected" :disabled="!hasSelection" class="w-[40px] h-[40px] flex items-center justify-center rounded-full bg-surface-raised text-error disabled:opacity-30">
-              <span class="material-symbols-outlined">delete</span>
+            <button
+              type="button"
+              :aria-label="t('queue.remove')"
+              :title="t('queue.remove')"
+              @click="requestDeleteSelected"
+              :disabled="!hasSelection"
+              class="w-11 h-11 flex items-center justify-center rounded-full bg-surface-raised text-error disabled:opacity-30"
+            >
+              <span class="material-symbols-outlined" aria-hidden="true">delete</span>
             </button>
-            <button @click="cancelSelection" class="w-[40px] h-[40px] flex items-center justify-center rounded-full bg-primary text-on-primary">
-              <span class="material-symbols-outlined">close</span>
+            <button
+              type="button"
+              :aria-label="t('common.cancel')"
+              :title="t('common.cancel')"
+              @click="cancelSelection"
+              class="w-11 h-11 flex items-center justify-center rounded-full bg-primary text-on-primary"
+            >
+              <span class="material-symbols-outlined" aria-hidden="true">close</span>
             </button>
           </div>
         </div>

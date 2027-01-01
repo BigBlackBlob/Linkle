@@ -35,8 +35,8 @@
       </div>
 
       <div v-for="item in processedMessages" :key="item.msg.id">
-        <div v-if="item.showTime" class="mb-3 flex justify-center">
-          <span class="rounded-full border border-[var(--border-default)] bg-[var(--surface-3)] px-2.5 py-0.5 text-[10px] font-mono text-[var(--text-tertiary)]">
+        <div v-if="item.showTime" class="mb-2.5 flex justify-center">
+          <span class="text-[10.5px] font-mono text-on-surface-variant/75">
             {{ formatTime(item.msg.timestamp) }}
           </span>
         </div>
@@ -207,27 +207,33 @@ watch(() => processedMessages.value.length, (newLen, oldLen) => {
 
 .chat-header--embedded {
   height: auto;
-  padding: 8px 10px 6px;
+  padding: 10px 10px 6px;
   border-bottom: 0;
   background: transparent;
 }
 
 .chat-header--embedded .chat-tabs {
-  gap: 6px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-full);
+  background: var(--m3-surface-container-high);
 }
 
 .chat-header--embedded .chat-tab {
-  height: 26px;
-  padding: 0 10px;
+  height: 28px;
+  padding: 0 8px;
   border-radius: var(--radius-full);
-  border: 1px solid var(--m3-outline-variant);
-  font-size: 11px;
+  border: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--m3-on-surface-variant);
 }
 
 .chat-header--embedded .chat-tab.is-active {
   background: var(--m3-secondary-container);
   color: var(--m3-on-secondary-container);
-  border-color: transparent;
 }
 
 .chat-header--embedded .chat-tab.is-active::after {

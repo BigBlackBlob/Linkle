@@ -64,14 +64,16 @@
               >
                 {{ u.name }}
               </div>
-              <div class="flex min-w-0 flex-wrap items-center gap-1.5">
-                <span class="member-badge" :class="isEnqueuerById(u.publicId) ? 'member-badge--accent' : ''">
+              <div class="flex min-w-0 flex-wrap items-center gap-1.5 text-[11px] font-medium text-on-surface-variant">
+                <span :class="isEnqueuerById(u.publicId) ? 'font-semibold text-primary' : ''">
                   {{ isEnqueuerById(u.publicId) ? t('userList.dj') : (isSelf(u) ? t('userList.me') : t('settings.member')) }}
                 </span>
-                <span v-if="isSelf(u) && isEnqueuerById(u.publicId)" class="member-badge">
+                <span v-if="isSelf(u) && isEnqueuerById(u.publicId)" aria-hidden="true">·</span>
+                <span v-if="isSelf(u) && isEnqueuerById(u.publicId)">
                   {{ t('userList.me') }}
                 </span>
-                <span v-if="isSelf(u) ? userStore.isGuest : u.isGuest" class="member-badge">
+                <span v-if="isSelf(u) ? userStore.isGuest : u.isGuest" aria-hidden="true">·</span>
+                <span v-if="isSelf(u) ? userStore.isGuest : u.isGuest">
                   {{ t('settings.guest') }}
                 </span>
               </div>
@@ -85,7 +87,6 @@
             <div
               v-else
               class="h-2 w-2 shrink-0 rounded-full bg-[var(--accent)]"
-              :class="isSelf(u) ? 'animate-pulse' : ''"
               :aria-label="t('userList.statusOnline')"
             ></div>
           </div>
@@ -123,11 +124,12 @@
               :aria-label="t('userList.rename')"
               :class="isEnqueuerById(userStore.publicId) ? 'text-[var(--accent)]' : 'text-[var(--text-primary)]'"
           />
-          <div class="flex min-w-0 flex-wrap items-center gap-1.5">
-            <span class="member-badge" :class="isEnqueuerById(userStore.publicId) ? 'member-badge--accent' : ''">
+          <div class="flex min-w-0 flex-wrap items-center gap-1.5 text-[11px] font-medium text-on-surface-variant">
+            <span :class="isEnqueuerById(userStore.publicId) ? 'font-semibold text-primary' : ''">
               {{ isEnqueuerById(userStore.publicId) ? t('userList.dj') : t('userList.me') }}
             </span>
-            <span v-if="userStore.isGuest" class="member-badge">{{ t('settings.guest') }}</span>
+            <span v-if="userStore.isGuest" aria-hidden="true">·</span>
+            <span v-if="userStore.isGuest">{{ t('settings.guest') }}</span>
           </div>
         </div>
 
@@ -136,7 +138,7 @@
           <div class="bar bar-2 bg-[var(--accent)]"></div>
           <div class="bar bar-3 bg-[var(--accent)]"></div>
         </div>
-        <div v-else class="h-2 w-2 shrink-0 rounded-full bg-[var(--accent)] animate-pulse" :aria-label="t('userList.statusOnline')"></div>
+        <div v-else class="h-2 w-2 shrink-0 rounded-full bg-[var(--accent)]" :aria-label="t('userList.statusOnline')"></div>
       </div>
 
       <!-- 其他人 -->
@@ -167,11 +169,12 @@
           >
             {{ u.name }}
           </div>
-          <div class="flex min-w-0 flex-wrap items-center gap-1.5">
-            <span class="member-badge" :class="isEnqueuerById(u.publicId) ? 'member-badge--accent' : ''">
+          <div class="flex min-w-0 flex-wrap items-center gap-1.5 text-[11px] font-medium text-on-surface-variant">
+            <span :class="isEnqueuerById(u.publicId) ? 'font-semibold text-primary' : ''">
               {{ isEnqueuerById(u.publicId) ? t('userList.dj') : t('settings.member') }}
             </span>
-            <span v-if="u.isGuest" class="member-badge">{{ t('settings.guest') }}</span>
+            <span v-if="u.isGuest" aria-hidden="true">·</span>
+            <span v-if="u.isGuest">{{ t('settings.guest') }}</span>
           </div>
         </div>
 
@@ -267,47 +270,13 @@ const isEnqueuerById = (publicId) => {
 </script>
 
 <style scoped>
-/* 使用标准 CSS 实现跳动效果 */
 .bar {
   width: 3px;
   border-radius: 1px;
-  /* 使用 transform 性能更好 */
-  transform-origin: bottom;
-  animation: bounce infinite ease-in-out;
 }
 
-.bar-1 { animation-duration: 0.6s; height: 60%; }
-.bar-2 { animation-duration: 0.8s; height: 100%; }
-.bar-3 { animation-duration: 0.5s; height: 40%; }
-
-.member-badge {
-  display: inline-flex;
-  min-width: 0;
-  max-width: 100%;
-  align-items: center;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-xs);
-  background: var(--surface-3);
-  padding: 1px 6px;
-  color: var(--text-tertiary);
-  font-size: 10px;
-  font-weight: 800;
-  line-height: 1.35;
-  letter-spacing: 0.02em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.member-badge--accent {
-  border-color: color-mix(in srgb, var(--accent) 38%, transparent);
-  background: var(--accent-subtle);
-  color: var(--accent);
-}
-
-@keyframes bounce {
-  0%, 100% { transform: scaleY(0.4); }
-  50% { transform: scaleY(1); }
-}
+.bar-1 { height: 60%; }
+.bar-2 { height: 100%; }
+.bar-3 { height: 42%; }
 </style>
 

@@ -2,7 +2,7 @@
   <section class="flex flex-col h-full bg-transparent relative overflow-hidden">
     <!-- Top Navigation (Standard M3 Compact Top Bar) -->
     <header class="flex items-center justify-between px-md w-full h-[60px] flex-shrink-0 z-20 relative">
-      <div class="w-[76px]" aria-hidden="true" />
+      <div class="w-[92px]" aria-hidden="true" />
       <div class="flex-1 flex flex-col items-center justify-center min-w-0">
         <span class="inline-flex items-center gap-2 rounded-full border border-outline-variant bg-surface-container-low px-3.5 py-1 text-xs font-semibold text-on-surface max-w-[200px]">
           <span
@@ -14,23 +14,24 @@
           <span class="truncate">{{ roomStore.currentRoom?.name || t('app.lounge') }}</span>
         </span>
       </div>
-      <div class="w-[76px] flex items-center justify-end gap-0.5">
+      <div class="w-[92px] flex items-center justify-end gap-1">
         <button
           type="button"
-          class="w-[38px] h-[38px] flex items-center justify-center rounded-full hover:bg-[var(--m3-state-hover)] transition-colors active:scale-95 text-on-surface-variant"
+          class="w-11 h-11 flex items-center justify-center rounded-full hover:bg-[var(--m3-state-hover)] transition-colors active:scale-95 text-on-surface-variant"
           :aria-label="t('settings.toggleTheme')"
           :title="t('settings.toggleTheme')"
           @click="ui.toggleDarkMode"
         >
-          <span class="material-symbols-outlined text-[20px]">{{ ui.isDarkMode ? 'light_mode' : 'dark_mode' }}</span>
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">{{ ui.isDarkMode ? 'light_mode' : 'dark_mode' }}</span>
         </button>
-        <button 
-          class="w-[38px] h-[38px] flex items-center justify-center rounded-full hover:bg-[var(--m3-state-hover)] transition-colors active:scale-95 text-on-surface-variant"
+        <button
+          type="button"
+          class="w-11 h-11 flex items-center justify-center rounded-full hover:bg-[var(--m3-state-hover)] transition-colors active:scale-95 text-on-surface-variant"
           :aria-label="t('settings.title')"
           :title="t('settings.title')"
           @click="$emit('open-settings')"
         >
-          <span class="material-symbols-outlined text-[20px]">settings</span>
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">settings</span>
         </button>
       </div>
     </header>
@@ -97,7 +98,10 @@
       <div v-if="music || player.isLoading || player.isBuffering || player.isErrorState" class="mobile-now-playing-track flex items-center justify-between mb-5 flex-shrink-0 z-10 mx-auto">
         <div class="flex min-w-0 flex-1 flex-col overflow-hidden">
           <h1 class="font-title text-title text-text-primary line-clamp-2 break-words leading-snug tracking-tight">{{ trackTitle }}</h1>
-          <p class="font-body text-body text-text-secondary truncate mt-1">{{ artistLine }}</p>
+          <p class="font-body text-body text-text-secondary truncate mt-1">
+            <span>{{ artistLine }}</span>
+            <span v-if="requesterName" class="text-on-surface-variant/80"> · {{ t('player.requestedBy', { name: requesterName }) }}</span>
+          </p>
         </div>
         <div class="ml-3 flex shrink-0 items-center gap-0.5">
           <div class="relative" ref="volumePanelContainerRef">

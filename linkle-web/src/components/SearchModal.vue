@@ -176,22 +176,43 @@
                       <p class="truncate text-on-surface font-compact text-[13.5px] font-semibold">{{ item.name }}</p>
                       <p class="truncate text-on-surface-variant text-[11.5px]">{{ formatArtists('artists' in item ? item.artists : item.artistName) }}</p>
                     </div>
-                    <div class="flex items-center gap-2">
+                    <span
+                      v-if="'duration' in item && item.duration && item.duration > 0"
+                      class="shrink-0 font-mono text-[11.5px] tabular-nums text-on-surface-variant"
+                    >
+                      {{ formatShortDuration(item.duration) }}
+                    </span>
+                    <div class="flex items-center gap-1.5">
                       <button
                         v-if="resultMode === ALBUM_SEARCH_TYPE"
+                        type="button"
                         @click.stop="toggleAlbum(item.id)"
-                        class="inline-flex items-center gap-1 rounded-full border border-border-default bg-surface-raised px-3 py-1 text-[10px] font-black uppercase tracking-widest text-text-muted transition-colors hover:border-primary hover:text-primary"
+                        class="inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface-container-high px-3 py-1 text-[11px] font-semibold text-on-surface-variant transition-colors hover:border-primary hover:text-primary"
                         :title="expandedAlbumIds.has(item.id) ? t('search.collapseAlbumSongs') : t('search.viewAlbumSongs')"
                         :aria-label="expandedAlbumIds.has(item.id) ? t('search.collapseAlbumSongs') : t('search.viewAlbumSongs')"
                       >
                         <span>{{ expandedAlbumIds.has(item.id) ? t('search.collapseAlbumSongs') : t('search.viewAlbumSongs') }}</span>
-                        <span class="material-symbols-outlined text-[16px]">{{ expandedAlbumIds.has(item.id) ? 'expand_less' : 'expand_more' }}</span>
+                        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">{{ expandedAlbumIds.has(item.id) ? 'expand_less' : 'expand_more' }}</span>
                       </button>
-                      <button @click.stop="handleAddClick(item)" class="inline-flex h-8 w-8 items-center justify-center rounded-full text-primary transition-colors hover:bg-[var(--m3-state-hover)]" :title="resultMode === ALBUM_SEARCH_TYPE ? t('search.addAlbum') : t('search.addSong')" :aria-label="resultMode === ALBUM_SEARCH_TYPE ? t('search.addAlbum') : t('search.addSong')">
-                        <span class="material-symbols-outlined text-[20px]">{{ resultMode === 'album' ? 'library_add' : 'add_circle' }}</span>
+                      <button
+                        type="button"
+                        @click.stop="handleAddClick(item)"
+                        class="m3-tonal-btn h-8 px-3 text-xs"
+                        :title="resultMode === ALBUM_SEARCH_TYPE ? t('search.addAlbum') : t('search.addSong')"
+                        :aria-label="resultMode === ALBUM_SEARCH_TYPE ? t('search.addAlbum') : t('search.addSong')"
+                      >
+                        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">{{ resultMode === 'album' ? 'library_add' : 'add' }}</span>
+                        <span>{{ resultMode === 'album' ? t('search.addAlbum') : t('nav.queue') }}</span>
                       </button>
-                      <button v-if="resultMode !== ALBUM_SEARCH_TYPE" @click.stop="saveSingleSong(item)" class="inline-flex h-8 w-8 items-center justify-center rounded-full text-on-surface-variant transition-colors hover:bg-[var(--m3-state-hover)] hover:text-primary" :title="t('personalPlaylists.saveSong')" :aria-label="t('personalPlaylists.saveSong')">
-                        <span class="material-symbols-outlined text-[20px]">playlist_add</span>
+                      <button
+                        v-if="resultMode !== ALBUM_SEARCH_TYPE"
+                        type="button"
+                        @click.stop="saveSingleSong(item)"
+                        class="inline-flex h-8 w-8 items-center justify-center rounded-full text-on-surface-variant transition-colors hover:bg-[var(--m3-state-hover)] hover:text-primary"
+                        :title="t('personalPlaylists.saveSong')"
+                        :aria-label="t('personalPlaylists.saveSong')"
+                      >
+                        <span class="material-symbols-outlined text-[19px]" aria-hidden="true">playlist_add</span>
                       </button>
                     </div>
                   </div>
@@ -305,6 +326,7 @@ import { DialogRoot, DialogPortal, DialogOverlay, DialogContent } from 'reka-ui'
 import CoverImage from './CoverImage.vue';
 import StreamModeToggle from './ui/StreamModeToggle.vue';
 import { platformSupportsVideo } from '../domains/playback/streamPreference';
+import { formatShortDuration } from '../utils/format';
 import {
   addAlbumSelections,
   clearAlbumSelections,

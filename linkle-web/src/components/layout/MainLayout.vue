@@ -34,46 +34,52 @@
               <button class="rounded-full px-2 py-0.5 text-[11px] font-semibold text-primary transition-colors hover:bg-[var(--m3-state-hover)]" @click="roomStore.fetchRooms()">{{ t('common.refresh') }}</button>
             </div>
             <div class="max-h-[320px] space-y-1.5 overflow-y-auto pr-1 custom-scrollbar">
-              <button
+              <div
                 v-for="room in roomStore.rooms"
                 :key="room.roomId"
-                class="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left transition-colors group"
+                class="group flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 transition-colors"
                 :class="roomStore.currentRoomId === room.roomId ? 'bg-secondary-container text-on-secondary-container' : 'text-on-surface hover:bg-surface-container-high'"
-                @click="attemptSwitchRoom(room)"
               >
-                <div class="flex flex-col min-w-0 flex-1">
+                <button
+                  type="button"
+                  class="flex min-w-0 flex-1 flex-col text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-muted)] rounded-md"
+                  @click="attemptSwitchRoom(room)"
+                >
                   <span class="flex items-center gap-1.5 truncate font-compact text-sm font-semibold">
-                    <span v-if="room.privateRoom" class="material-symbols-outlined text-[14px] text-primary">lock</span>
+                    <span v-if="room.privateRoom" class="material-symbols-outlined text-[14px] text-primary" aria-hidden="true">lock</span>
                     <span class="truncate">{{ room.name }}</span>
                   </span>
-                  <span class="text-[11px] opacity-70 font-mono tracking-tight">
-                    {{ room.roomId === roomStore.currentRoomId ? Math.max(room.onlineCount || 0, presenceStore.count) : (room.onlineCount || 0) }} {{ t('settings.active') }}
+                  <span class="text-[11px] opacity-75 font-mono tracking-tight">
+                    {{ room.roomId === roomStore.currentRoomId ? Math.max(room.onlineCount || 0, presenceStore.count) : (room.onlineCount || 0) }} {{ t('settings.active').toLowerCase() }}
                   </span>
-                </div>
+                </button>
                 
-                <div class="ml-3 flex items-center gap-2">
-                  <span v-if="roomStore.currentRoomId === room.roomId" class="h-2 w-2 rounded-full bg-primary"></span>
+                <div class="flex shrink-0 items-center gap-1.5">
+                  <span v-if="roomStore.currentRoomId === room.roomId" class="h-2 w-2 rounded-full bg-primary" aria-hidden="true"></span>
                   <button
                     v-if="canDeleteRoom(room)"
-                    class="material-symbols-outlined text-[18px] opacity-0 group-hover:opacity-70 hover:!opacity-100 hover:text-error transition-all"
+                    type="button"
+                    class="inline-flex h-7 w-7 items-center justify-center rounded-full opacity-0 group-hover:opacity-75 group-focus-within:opacity-75 focus-visible:opacity-100 hover:!opacity-100 hover:bg-[var(--error-soft-bg)] hover:text-error transition-all"
                     :aria-label="t('rooms.delete')"
                     :title="t('rooms.delete')"
-                    @click.stop="deleteRoom(room)"
+                    @click="deleteRoom(room)"
                   >
-                    delete
+                    <span class="material-symbols-outlined text-[17px]" aria-hidden="true">delete</span>
                   </button>
                 </div>
-              </button>
+              </div>
             </div>
             <div class="mt-3 flex gap-2 border-t border-outline-variant pt-3">
               <input
                 v-model="newRoomName"
                 class="min-w-0 flex-1 rounded-xl border border-outline-variant bg-surface-container-high px-3 py-2 text-sm outline-none focus:border-primary text-on-surface placeholder:text-on-surface-variant transition-colors"
                 :placeholder="t('rooms.newRoomPlaceholder')"
+                :aria-label="t('rooms.newRoomPlaceholder')"
                 @keyup.enter="createRoom"
               />
               <button
-                class="m3-filled-btn px-4 text-xs"
+                type="button"
+                class="m3-filled-btn px-4 text-xs disabled:bg-surface-container-highest disabled:text-on-surface-variant disabled:opacity-65 disabled:cursor-not-allowed"
                 :disabled="!newRoomName.trim() || (newRoomPrivate && !newRoomPassword.trim())"
                 @click="createRoom"
               >

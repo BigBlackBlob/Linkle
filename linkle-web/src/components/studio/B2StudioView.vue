@@ -99,38 +99,24 @@
                 <h1 class="track-title line-clamp-2 break-words text-lg font-extrabold leading-snug tracking-tight text-on-surface lg:text-xl" :title="trackTitle">
                   {{ trackTitle }}
                 </h1>
-                <div class="mt-1 flex flex-wrap items-center gap-2">
-                  <p class="truncate text-sm font-semibold text-primary" :title="artistLine">{{ artistLine }}</p>
-                  <span
-                    v-if="requesterName"
-                    class="shrink-0 rounded-full bg-surface-container-high px-2.5 py-0.5 text-[11px] font-medium text-on-surface-variant"
-                  >
+                <div class="mt-1 flex flex-wrap items-center gap-1.5 text-sm">
+                  <p class="truncate font-semibold text-primary" :title="artistLine">{{ artistLine }}</p>
+                  <span v-if="requesterName" class="text-xs text-on-surface-variant" aria-hidden="true">·</span>
+                  <span v-if="requesterName" class="truncate text-xs font-medium text-on-surface-variant">
                     {{ t('player.requestedBy', { name: requesterName }) }}
                   </span>
                 </div>
               </div>
-              <div class="flex items-center gap-2 self-start rounded-full border border-outline-variant bg-surface-container/85 py-1 pl-1.5 pr-2.5">
-                <div class="flex -space-x-1.5">
-                  <span
-                    v-for="member in stageListeners"
-                    :key="member.publicId || member.name"
-                    class="flex h-6 w-6 items-center justify-center rounded-full border-2 border-surface-container bg-primary-container text-[9.5px] font-bold uppercase text-on-primary-container"
-                    :title="member.name"
-                  >
-                    {{ memberInitials(member.name) }}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  class="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-xs font-semibold transition-colors"
-                  :class="isLiked ? 'bg-secondary-container text-on-secondary-container' : 'text-on-surface-variant hover:text-on-surface'"
-                  :aria-label="isLiked ? t('player.unlike') : t('player.like')"
-                  @click="toggleLike"
-                >
-                  <Heart :size="13" :stroke-width="2" :fill="isLiked ? 'currentColor' : 'none'" aria-hidden="true" />
-                  <span class="tabular-nums">{{ likedCount }}</span>
-                </button>
-              </div>
+              <button
+                type="button"
+                class="inline-flex items-center gap-1.5 self-start rounded-full border px-3 py-1 text-xs font-semibold transition-colors"
+                :class="isLiked ? 'border-[var(--border-accent)] bg-secondary-container text-on-secondary-container' : 'border-outline-variant bg-surface-container/85 text-on-surface-variant hover:text-on-surface'"
+                :aria-label="isLiked ? t('player.unlike') : t('player.like')"
+                @click="toggleLike"
+              >
+                <Heart :size="13" :stroke-width="2" :fill="isLiked ? 'currentColor' : 'none'" aria-hidden="true" />
+                <span class="tabular-nums">{{ likedCount }}</span>
+              </button>
             </div>
           </div>
 
@@ -161,26 +147,35 @@
               />
 
               <!-- Automatic Minimal Cover Showcase (Default When No Lyrics OR Lyrics Toggled OFF) -->
-              <div v-else class="flex min-h-0 flex-col justify-center gap-6 py-2">
+              <div v-else class="flex min-h-0 flex-col justify-center gap-5 py-2">
                 <div class="min-w-0">
                   <h1 class="track-title max-w-[580px] text-3xl font-extrabold leading-[1.12] tracking-tight text-on-surface lg:text-[40px] break-words line-clamp-2" :title="trackTitle">
                     {{ trackTitle }}
                   </h1>
-                  <div class="mt-2.5 flex flex-wrap items-center gap-2.5">
+                  <div class="mt-2.5 flex flex-wrap items-center gap-2">
                     <p class="truncate text-lg font-semibold text-primary lg:text-xl" :title="artistLine">{{ artistLine }}</p>
-                    <span
-                      v-if="requesterName"
-                      class="rounded-full bg-surface-container-high px-3 py-0.5 text-xs font-medium text-on-surface-variant"
-                    >
+                    <span v-if="requesterName" class="text-sm text-on-surface-variant" aria-hidden="true">·</span>
+                    <span v-if="requesterName" class="text-sm font-medium text-on-surface-variant">
                       {{ t('player.requestedBy', { name: requesterName }) }}
                     </span>
                   </div>
                 </div>
 
-                <!-- Compact Visual Footer: Up Next Card + Listener Avatars & Like Pill -->
-                <div class="flex flex-wrap items-center gap-3 pt-2">
+                <!-- Compact Visual Footer: Standalone Like Pill + Focus-Only Up Next Preview -->
+                <div class="flex flex-wrap items-center gap-3 pt-1">
+                  <button
+                    type="button"
+                    class="inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors"
+                    :class="isLiked ? 'border-[var(--border-accent)] bg-secondary-container text-on-secondary-container' : 'border-outline-variant bg-surface-container/85 text-on-surface-variant hover:text-on-surface'"
+                    :aria-label="isLiked ? t('player.unlike') : t('player.like')"
+                    @click="toggleLike"
+                  >
+                    <Heart :size="14" :stroke-width="2" :fill="isLiked ? 'currentColor' : 'none'" aria-hidden="true" />
+                    <span class="tabular-nums">{{ likedCount }}</span>
+                  </button>
+
                   <div
-                    v-if="upNextTrack"
+                    v-if="!showDockedSheet && upNextTrack"
                     class="flex min-w-0 max-w-[300px] items-center gap-3 rounded-2xl border border-outline-variant bg-surface-container/85 px-3 py-2"
                   >
                     <CoverImage
@@ -192,29 +187,6 @@
                       <div class="font-mono text-[9.5px] font-bold uppercase tracking-[0.1em] text-primary">{{ t('queue.upNext') }}</div>
                       <div class="truncate text-xs font-semibold text-on-surface">{{ upNextTrack.name }}</div>
                     </div>
-                  </div>
-
-                  <div class="flex items-center gap-2.5 rounded-full border border-outline-variant bg-surface-container/85 py-1.5 pl-2 pr-3">
-                    <div class="flex -space-x-1.5">
-                      <span
-                        v-for="member in stageListeners"
-                        :key="member.publicId || member.name"
-                        class="flex h-7 w-7 items-center justify-center rounded-full border-2 border-surface-container bg-primary-container text-[10px] font-bold uppercase text-on-primary-container"
-                        :title="member.name"
-                      >
-                        {{ memberInitials(member.name) }}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold transition-colors"
-                      :class="isLiked ? 'bg-secondary-container text-on-secondary-container' : 'text-on-surface-variant hover:text-on-surface'"
-                      :aria-label="isLiked ? t('player.unlike') : t('player.like')"
-                      @click="toggleLike"
-                    >
-                      <Heart :size="14" :stroke-width="2" :fill="isLiked ? 'currentColor' : 'none'" aria-hidden="true" />
-                      <span class="tabular-nums">{{ likedCount }}</span>
-                    </button>
                   </div>
                 </div>
               </div>
@@ -480,7 +452,6 @@ import RoomVideoSlot from '../video/RoomVideoSlot.vue'
 import RoomVideoToolbar from '../video/RoomVideoToolbar.vue'
 import { useNowPlayingViewModel } from '../../composables/useNowPlayingViewModel'
 import { useRoomRuntimeStore } from '../../domains/realtime/roomRuntimeStore'
-import { useRoomPresenceStore } from '../../domains/realtime/roomPresenceStore'
 import { useVideoViewStore } from '../../domains/playback/videoView'
 import { useRoomStore } from '../../stores/room'
 import { formatShortDuration } from '../../utils/format'
@@ -488,7 +459,6 @@ import { formatShortDuration } from '../../utils/format'
 const { t } = useI18n()
 const roomStore = useRoomStore()
 const runtime = useRoomRuntimeStore()
-const presenceStore = useRoomPresenceStore()
 const videoView = useVideoViewStore()
 const openSearch = inject<(() => void) | undefined>('openSearch', undefined)
 const { width: windowWidth } = useWindowSize()
@@ -528,15 +498,7 @@ watch(isNarrowViewport, (narrow) => {
 
 const currentRoomName = computed(() => roomStore.currentRoom?.name || t('app.lounge'))
 const upNextTrack = computed(() => runtime.queue[0]?.music ?? null)
-const stageListeners = computed(() => presenceStore.users.slice(0, 4))
 const likedCount = computed(() => player.nowPlaying?.likedUserIds?.length ?? 0)
-const memberInitials = (name = '') => {
-  const normalized = String(name).trim()
-  if (!normalized) return '?'
-  const parts = normalized.split(/\s+/).filter(Boolean)
-  if (parts.length >= 2) return `${parts[0]![0]}${parts[1]![0]}`.toUpperCase()
-  return normalized.slice(0, 2).toUpperCase()
-}
 const hasLyrics = computed(() => Boolean(
   (player.lyricDetail.lyric || player.lyricText || player.lyricDetail.wordLyric || '').trim()
 ))
@@ -640,7 +602,7 @@ onBeforeUnmount(() => {
 }
 
 .b2-hero--focused.b2-hero--has-lyrics {
-  grid-template-columns: clamp(240px, 24vw, 330px) minmax(0, 620px);
+  grid-template-columns: clamp(240px, 24vw, 330px) minmax(0, 700px);
 }
 
 .b2-hero--focused.b2-hero--video {

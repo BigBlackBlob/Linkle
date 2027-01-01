@@ -163,6 +163,7 @@ async function expectVisibleInteractiveReachable(page: Page) {
         const rect = element.getBoundingClientRect()
         const style = getComputedStyle(element)
         return rect.width > 0 && rect.height > 0 && style.visibility !== 'hidden' && style.display !== 'none'
+          && style.opacity !== '0' && style.pointerEvents !== 'none'
           && rect.right > 0 && rect.bottom > 0 && rect.left < viewport.width && rect.top < viewport.height
       })
       .filter(element => {

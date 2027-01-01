@@ -259,16 +259,16 @@ const shellStyle = computed(() => ({
   '--lyrics-accent-glow': props.bgColor || 'var(--lyrics-glow-fallback)',
   '--lyrics-active-size': props.mobile
     ? `clamp(${scaledFont(22)}, 7vw, ${scaledFont(34)})`
-    : `clamp(${scaledFont(34)}, 4.3vw, ${scaledFont(56)})`,
+    : `clamp(${scaledFont(24)}, 2.4vw, ${scaledFont(36)})`,
   '--lyrics-mid-size': props.mobile
     ? `clamp(${scaledFont(16)}, 4.8vw, ${scaledFont(22)})`
-    : `clamp(${scaledFont(20)}, 2vw, ${scaledFont(28)})`,
+    : `clamp(${scaledFont(18)}, 1.7vw, ${scaledFont(24)})`,
   '--lyrics-low-size': props.mobile
     ? `clamp(${scaledFont(13)}, 3.8vw, ${scaledFont(17)})`
     : `clamp(${scaledFont(15)}, 1.35vw, ${scaledFont(19)})`,
-  '--lyrics-translation-active-size': props.mobile ? 'clamp(0.82rem, 3.6vw, 1rem)' : 'clamp(0.95rem, 1.1vw, 1.28rem)',
-  '--lyrics-translation-mid-size': props.mobile ? 'clamp(0.76rem, 3.2vw, 0.92rem)' : 'clamp(0.82rem, 0.95vw, 1.05rem)',
-  '--lyrics-translation-low-size': props.mobile ? 'clamp(0.7rem, 3vw, 0.84rem)' : 'clamp(0.75rem, 0.8vw, 0.92rem)'
+  '--lyrics-translation-active-size': props.mobile ? 'clamp(0.82rem, 3.6vw, 1rem)' : 'clamp(0.92rem, 1.05vw, 1.15rem)',
+  '--lyrics-translation-mid-size': props.mobile ? 'clamp(0.76rem, 3.2vw, 0.92rem)' : 'clamp(0.84rem, 0.95vw, 1.02rem)',
+  '--lyrics-translation-low-size': props.mobile ? 'clamp(0.7rem, 3vw, 0.84rem)' : 'clamp(0.78rem, 0.85vw, 0.92rem)'
 }));
 
 const emptyStateClass = computed(() => ({
@@ -324,17 +324,17 @@ const getLineStyle = (index) => {
       color: 'var(--lyrics-text-active)',
       '--lyrics-translation-size': 'var(--lyrics-translation-active-size)',
       '--lyrics-translation-color': 'var(--lyrics-translation-active)',
-      textShadow: '0 0 26px var(--lyrics-active-glow)'
+      textShadow: 'none'
     };
   }
 
   // Constant fontSize + GPU-only scale eliminates layout reflow jump between lines
-  const scale = distance === 1 ? 0.91 : distance === 2 ? 0.86 : 0.82;
+  const scale = distance === 1 ? 0.90 : distance === 2 ? 0.85 : 0.82;
   const offsetY = !hasActive ? 0 : (signedDelta < 0 ? -Math.min(distance * 3, 10) : Math.min(distance * 3, 10));
   const opacity = clearMode
-    ? (distance === 1 ? 0.72 : distance === 2 ? 0.56 : 0.44)
-    : (distance === 1 ? 0.52 : distance === 2 ? 0.34 : 0.2);
-  const blurPx = clearMode ? 0 : (distance === 1 ? 0.65 : distance === 2 ? 1.35 : 2.1);
+    ? (distance === 1 ? 0.82 : distance === 2 ? 0.66 : 0.52)
+    : (distance === 1 ? 0.68 : distance === 2 ? 0.48 : 0.34);
+  const blurPx = clearMode ? 0 : (distance === 1 ? 0 : distance === 2 ? 0.4 : 0.9);
 
   return {
     opacity,
@@ -641,7 +641,7 @@ onBeforeUnmount(() => {
   max-height: 100%;
   scroll-behavior: auto;
   contain: layout style paint;
-  padding-bottom: 4.5rem;
+  padding-bottom: 1.5rem;
 }
 
 .lyrics-scroll__spacer {
@@ -807,13 +807,13 @@ onBeforeUnmount(() => {
   min-width: 2.5rem;
   min-height: 2.5rem;
   border-radius: var(--radius-md);
-  border: 1px solid var(--border-default);
-  background: var(--surface-3);
-  color: var(--text-primary);
+  border: 1px solid var(--m3-outline-variant);
+  background: var(--m3-surface-container-high);
+  color: var(--m3-on-surface);
   font: inherit;
   line-height: 1;
   transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
-  opacity: 0.72;
+  opacity: 1;
 }
 
 .lyrics-empty-state__icon {
@@ -829,27 +829,22 @@ onBeforeUnmount(() => {
 }
 
 .lyrics-controls {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
+  position: relative;
   z-index: 2;
   flex-shrink: 0;
   justify-content: center;
-  min-height: 4rem;
-  padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
-  background: linear-gradient(to top, color-mix(in srgb, var(--surface-0) 88%, transparent), transparent);
-  opacity: 0;
-  pointer-events: none;
-  transform: translateY(12px);
-  transition: opacity 0.22s ease, transform 0.22s ease;
+  padding: 6px 12px calc(2px + env(safe-area-inset-bottom));
+  background: transparent;
+  opacity: 0.76;
+  pointer-events: auto;
+  transition: opacity 0.2s ease;
 }
 
 .lyrics-controls--visible,
+.lyrics-controls:hover,
 .lyrics-controls:focus-within {
   opacity: 1;
   pointer-events: auto;
-  transform: translateY(0);
 }
 
 .lyrics-control__label {

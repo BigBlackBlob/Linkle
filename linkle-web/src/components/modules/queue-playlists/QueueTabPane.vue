@@ -21,14 +21,6 @@
         </span>
         <div class="qp-empty-title">{{ t('queue.empty') }}</div>
         <div class="qp-empty-desc">{{ t('queue.emptyDesc') }}</div>
-        <button
-          v-if="openSearch"
-          type="button"
-          class="m3-tonal-btn h-8 px-4 text-xs"
-          @click="openSearch()"
-        >
-          {{ t('search.searchAndAdd') }}
-        </button>
       </div>
 
       <div v-else class="qp-track-stack">
@@ -62,8 +54,8 @@
       </div>
     </div>
 
-    <footer class="qp-bottom-bar">
-      <span class="qp-bottom-meta">{{ queue.length }} {{ t('queue.tracks') }}</span>
+    <footer v-if="queue.length > 0" class="qp-bottom-bar">
+      <span class="qp-bottom-meta">{{ queue.length }} {{ t('queue.tracks', queue.length) }}</span>
       <div class="qp-bottom-actions">
         <button
           type="button"
@@ -98,7 +90,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ListMusic, Shuffle } from 'lucide-vue-next'
 import Sortable from 'sortablejs'
@@ -120,7 +112,6 @@ const emit = defineEmits<{
 
 const commands = useRoomCommandStore()
 const runtime = useRoomRuntimeStore()
-const openSearch = inject<(() => void) | null>('openSearch', null)
 const { t } = useI18n()
 
 const queue = computed(() => runtime.queue)
