@@ -37,6 +37,9 @@ func (api *AdminAPI) Routes(r chi.Router) {
 	r.With(RequireAdmin(api.accounts)).Post("/api/admin/navidrome-access/grant", Adapt(api.grantNavidrome))
 	r.With(RequireAdmin(api.accounts)).Post("/api/admin/navidrome-access/revoke", Adapt(api.revokeNavidrome))
 	r.With(RequireAdmin(api.accounts)).Post("/api/admin/platform-credentials", Adapt(api.updatePlatformCredential))
+	r.With(RequireAdmin(api.accounts)).Get("/api/admin/roles", Adapt(api.listAdminRoles))
+	r.With(RequireAdmin(api.accounts)).Post("/api/admin/roles/grant", Adapt(api.grantAdminRole))
+	r.With(RequireAdmin(api.accounts)).Post("/api/admin/roles/revoke", Adapt(api.revokeAdminRole))
 }
 
 type sourceRequest struct {
@@ -58,6 +61,69 @@ type platformCredentialRequest struct {
 func (api *AdminAPI) admin(r *http.Request) bool {
 	session, err := api.accounts.Resolve(r.Context(), sessionToken(r))
 	return err == nil && session.Admin()
+}
+func (api *AdminAPI) listAdminRoles(w http.ResponseWriter, r *http.Request) error {
+	if !api.admin(r) {
+		return accessDenied(w)
+	}
+	admins, err := api.accounts.ListAdmins(r.Context())
+	if err != nil {
+		return err
+	}
+	writeJSON(w, admins)
+	return nil
+}
+func (api *AdminAPI) grantAdminRole(w http.ResponseWriter, r *http.Request) error {
+	if !api.admin(r) {
+		return accessDenied(w)
+	}
+	var request struct {
+		PublicID string `json:"publicId"`
+	}
+	if err := decodeJSONBody(r, &request); err != nil {
+		return badRequest("Invalid request body")
+	}
+	publicID := strings.TrimSpace(request.PublicID)
+	if publicID == "" {
+		return badRequest("publicId is required")
+	}
+	updated, err := api.accounts.GrantAdmin(r.Context(), publicID)
+	if err != nil {
+		if errors.Is(err, account.ErrUserNotFound) {
+			return &APIError{Status: http.StatusNotFound, Code: statusCode(http.StatusNotFound), Message: "User or guest ID not found"}
+		}
+		return err
+	}
+	writeJSON(w, updated)
+	return nil
+}
+func (api *AdminAPI) revokeAdminRole(w http.ResponseWriter, r *http.Request) error {
+	session, err := api.accounts.Resolve(r.Context(), sessionToken(r))
+	if err != nil || !session.Admin() {
+		return accessDenied(w)
+	}
+	var request struct {
+		PublicID string `json:"publicId"`
+	}
+	if err := decodeJSONBody(r, &request); err != nil {
+		return badRequest("Invalid request body")
+	}
+	publicID := strings.TrimSpace(request.PublicID)
+	if publicID == "" {
+		return badRequest("publicId is required")
+	}
+	if err := api.accounts.RevokeAdmin(r.Context(), session.PublicID, publicID); err != nil {
+		switch {
+		case errors.Is(err, account.ErrUserNotFound):
+			return &APIError{Status: http.StatusNotFound, Code: statusCode(http.StatusNotFound), Message: "User or guest ID not found"}
+		case errors.Is(err, account.ErrCannotRevokeSelf), errors.Is(err, account.ErrCannotRevokePlatformAdmin), errors.Is(err, account.ErrLastAdmin):
+			return badRequest(err.Error())
+		default:
+			return err
+		}
+	}
+	writeJSON(w, map[string]string{"message": "ADMIN ROLE REVOKED", "publicId": publicID})
+	return nil
 }
 func (api *AdminAPI) updatePlatformCredential(w http.ResponseWriter, r *http.Request) error {
 	var request platformCredentialRequest

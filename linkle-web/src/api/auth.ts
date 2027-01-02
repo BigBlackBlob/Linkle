@@ -32,6 +32,15 @@ export interface LocalTrackMetadata {
   [key: string]: string | number | boolean | null | undefined
 }
 
+export interface AdminRoleEntry {
+  publicId: string
+  username: string
+  displayName: string
+  role: string
+  protected: boolean
+  updatedAt: number
+}
+
 export const authApi = {
   getAccountStatus: () => client.get<AccountStatus>('/api/account/status'),
   createGuestSession: (displayName: string) =>
@@ -44,6 +53,11 @@ export const authApi = {
   logoutAccount: () => client.post<void>('/api/account/logout', undefined, accountRequestOptions),
   updatePlatformCredential: (platform: string, credential: string) =>
     client.post<void, { platform: string; credential: string }>('/api/admin/platform-credentials', { platform, credential }),
+  listAdminRoles: () => client.get<AdminRoleEntry[]>('/api/admin/roles'),
+  grantAdminRole: (publicId: string) =>
+    client.post<AdminRoleEntry, { publicId: string }>('/api/admin/roles/grant', { publicId }),
+  revokeAdminRole: (publicId: string) =>
+    client.post<void, { publicId: string }>('/api/admin/roles/revoke', { publicId }),
   listRoomMembers: (roomId: string) => client.get<RoomMember[]>(`/api/rooms/${id(roomId)}/members`),
   removeRoomMember: (roomId: string, publicId: string) => client.delete<void>(`/api/rooms/${id(roomId)}/members/${id(publicId)}`),
   grantNavidrome: (userName: string, roomId: string) =>

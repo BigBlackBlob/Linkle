@@ -2,7 +2,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { nextTick } from 'vue'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { LayoutColumn } from '../../stores/layout'
-import { dockedColumns, nearestFloatCorner, useVideoViewStore, VIDEO_LAYOUT_STORAGE_KEY, VIDEO_FLOAT_CORNER_STORAGE_KEY } from './videoView'
+import { dockedColumns, nearestFloatCorner, useVideoViewStore, VIDEO_LAYOUT_STORAGE_KEY, VIDEO_FLOAT_CORNER_STORAGE_KEY, VIDEO_FLOAT_POSITION_STORAGE_KEY } from './videoView'
 
 beforeEach(() => setActivePinia(createPinia()))
 afterEach(() => localStorage.clear())
@@ -22,13 +22,16 @@ describe('room picture view', () => {
     const view = useVideoViewStore()
     view.setLayout('docked')
     view.setFloatCorner(nearestFloatCorner(50, 50, 1440, 900))
+    view.setFloatPosition({ x: 0.42, y: 0.35 })
     view.collapsed = true
     await nextTick()
 
     const restored = useVideoViewStore(createPinia())
     expect(restored.layout).toBe('docked')
     expect(restored.floatCorner).toBe('top-left')
+    expect(restored.floatPosition).toEqual({ x: 0.42, y: 0.35 })
     expect(restored.collapsed).toBe(false)
+    expect(localStorage.getItem(VIDEO_FLOAT_POSITION_STORAGE_KEY)).toBe(JSON.stringify({ x: 0.42, y: 0.35 }))
   })
 
   it('resets collapse when the last picture unmounts', () => {

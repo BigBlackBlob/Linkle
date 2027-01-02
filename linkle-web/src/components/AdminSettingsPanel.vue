@@ -266,6 +266,71 @@
       </div>
 
       <div class="admin-panel">
+        <div class="admin-subheader">
+          <h4>{{ t('settings.admin.adminRoles') }}</h4>
+          <button class="admin-link-action" type="button" :disabled="busy || loadingAdminRoles" @click="loadAdminRoles">
+            {{ t('common.refresh') }}
+          </button>
+        </div>
+        <p class="admin-hint">{{ t('settings.admin.adminRolesHint') }}</p>
+        <div class="admin-field">
+          <label for="admin-role-public-id">{{ t('settings.admin.adminRolePublicId') }}</label>
+          <div class="grid grid-cols-[minmax(0,1fr)_auto] gap-2.5">
+            <input
+              id="admin-role-public-id"
+              v-model.trim="adminRolePublicId"
+              type="text"
+              class="admin-input font-mono"
+              :placeholder="t('settings.admin.adminRolePublicIdPlaceholder')"
+            />
+            <button
+              class="admin-action admin-action--tonal"
+              type="button"
+              :disabled="busy || !adminRolePublicId.trim()"
+              @click="runGrantAdminRole"
+            >
+              {{ t('settings.admin.grantAdminRole') }}
+            </button>
+          </div>
+        </div>
+        <div v-if="onlineCandidateUsers.length" class="admin-field">
+          <span>{{ t('settings.admin.onlineGuestsPick') }}</span>
+          <div class="flex flex-wrap gap-1.5">
+            <button
+              v-for="member in onlineCandidateUsers"
+              :key="member.publicId"
+              type="button"
+              class="local-user-pill"
+              :disabled="busy"
+              @click="adminRolePublicId = member.publicId"
+            >
+              {{ member.name }} · {{ member.publicId }}
+            </button>
+          </div>
+        </div>
+        <div v-if="adminRoles.length" class="space-y-1.5">
+          <div v-for="entry in adminRoles" :key="entry.publicId" class="source-row">
+            <span class="min-w-0">
+              <span class="block truncate text-xs font-bold text-text-secondary">{{ entry.displayName || entry.username }}</span>
+              <span class="block truncate font-mono text-[11px] text-text-tertiary">{{ entry.publicId }}</span>
+            </span>
+            <span class="flex items-center gap-2 shrink-0">
+              <span class="source-state">{{ entry.protected ? t('settings.admin.protectedAdmin') : entry.role }}</span>
+              <button
+                v-if="!entry.protected && entry.publicId !== userStore.publicId"
+                class="admin-link-action danger-link"
+                type="button"
+                :disabled="busy"
+                @click="runRevokeAdminRole(entry.publicId)"
+              >
+                {{ t('settings.admin.revokeAdminRole') }}
+              </button>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="admin-panel">
         <h4>{{ t('settings.admin.userAccess') }}</h4>
         <p class="admin-hint">{{ t('settings.admin.userAccessHint') }}</p>
         <label class="admin-field">
@@ -325,6 +390,7 @@ import { useQuery, useQueryClient } from '@tanstack/vue-query';
 import { queryKeys } from '../domains/queryKeys';
 import { useRoomStore } from '../stores/room';
 import { useUserStore } from '../stores/user';
+import { useRoomPresenceStore } from '../domains/realtime/roomPresenceStore';
 import { useLocalUpload } from '../composables/useLocalUpload';
 import { extractErrorMessage } from '../utils/errors';
 
@@ -333,6 +399,7 @@ const { success, error } = useToast();
 const queryClient = useQueryClient();
 const roomStore = useRoomStore();
 const userStore = useUserStore();
+const presenceStore = useRoomPresenceStore();
 const props = defineProps({
   section: {
     type: String,
@@ -341,6 +408,7 @@ const props = defineProps({
 });
 
 const targetUser = ref(userStore.currentUser?.name || '');
+const adminRolePublicId = ref('');
 const neteaseCredential = ref('');
 const bilibiliCredential = ref('');
 const {
@@ -391,11 +459,24 @@ const subsonicSourcesQuery = useQuery({
   queryFn: () => authApi.listSubsonicSources(roomStore.currentRoomId),
   enabled: computed(() => canLoadAdminResources.value && props.section === 'sources')
 });
+const adminRolesQuery = useQuery({
+  queryKey: queryKeys.admin.roles(),
+  queryFn: () => authApi.listAdminRoles(),
+  enabled: computed(() => canLoadAdminResources.value && props.section === 'admin')
+});
 const localTracks = computed(() => localTracksQuery.data.value ?? []);
 const loadingLocalTracks = computed(() => localTracksQuery.isFetching.value);
 const localUploadUsers = computed(() => localUploadAccessQuery.data.value ?? []);
 const subsonicSources = computed(() => subsonicSourcesQuery.data.value ?? []);
 const loadingSources = computed(() => subsonicSourcesQuery.isFetching.value);
+const adminRoles = computed(() => adminRolesQuery.data.value ?? []);
+const loadingAdminRoles = computed(() => adminRolesQuery.isFetching.value);
+const onlineCandidateUsers = computed(() => {
+  const adminIds = new Set(adminRoles.value.map(entry => entry.publicId));
+  return (presenceStore.onlineUsers ?? []).filter(
+    member => member?.publicId && !adminIds.has(member.publicId)
+  );
+});
 
 const currentTargetUser = () => (targetUser.value || userStore.currentUser?.name || '').trim();
 const runAdminAction = async (action, successMessage = t('settings.admin.commandExecuted')) => {
@@ -450,6 +531,33 @@ const loadLocalUploadAccess = async () => {
     error(extractErrorMessage(e, t('settings.admin.localAccessLoadFailed')));
   }
 };
+
+const loadAdminRoles = async () => {
+  if (!userStore.capabilities.canManageSite) return;
+  try {
+    const result = await adminRolesQuery.refetch();
+    if (result.error) throw result.error;
+  } catch (e) {
+    error(extractErrorMessage(e, t('settings.admin.adminRolesLoadFailed')));
+  }
+};
+
+const runGrantAdminRole = () => runAdminAction(
+  async () => {
+    await authApi.grantAdminRole(adminRolePublicId.value.trim());
+    adminRolePublicId.value = '';
+    await loadAdminRoles();
+  },
+  t('settings.admin.adminRoleGranted')
+);
+
+const runRevokeAdminRole = (publicId) => runAdminAction(
+  async () => {
+    await authApi.revokeAdminRole(publicId);
+    await loadAdminRoles();
+  },
+  t('settings.admin.adminRoleRevoked')
+);
 
 const onLocalFileChange = (event) => {
   const input = event.currentTarget;
@@ -605,6 +713,9 @@ watch(
     }
     if (section === 'sources') {
       await loadSubsonicSources();
+    }
+    if (section === 'admin') {
+      await loadAdminRoles();
     }
   },
   { immediate: true }

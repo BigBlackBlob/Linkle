@@ -109,7 +109,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--spacing-xs);
+  gap: 5px;
   height: 30px;
   padding: 0 14px;
   border-radius: var(--radius-full);
@@ -118,9 +118,15 @@
   color: var(--on-primary);
   font-size: 12px;
   font-weight: 600;
+  line-height: 1;
   white-space: nowrap;
   transition: background var(--motion-exit) var(--motion-ease-standard),
     transform var(--motion-press) var(--motion-ease-standard);
+}
+
+.qp-primary-btn svg {
+  display: block;
+  flex-shrink: 0;
 }
 
 .qp-primary-btn:hover:not(:disabled) {
@@ -136,6 +142,17 @@
   padding: 0 12px;
   border-radius: var(--radius-full);
   font-size: 11.5px;
+}
+
+.qp-primary-btn--sm:has(> svg):has(> .qp-play-all-label) {
+  gap: 4px;
+  padding: 0 13px 0 10px;
+}
+
+.qp-play-all-label {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
 }
 
 .qp-bar-btn {

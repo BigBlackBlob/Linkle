@@ -507,6 +507,11 @@
     display: none;
   }
 
+  .qp-primary-btn--sm:has(> .qp-play-all-label) {
+    width: 28px;
+    padding: 0;
+  }
+
   .qp-import-select {
     max-width: 84px;
   }

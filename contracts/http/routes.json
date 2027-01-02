@@ -1,5 +1,5 @@
 {
-  "routeCount": 119,
+  "routeCount": 122,
   "routes": [
     {
       "method": "GET",
@@ -125,6 +125,24 @@
       "method": "POST",
       "path": "/api/admin/platform-credentials",
       "operationId": "post.api.admin.platform_credentials",
+      "source": "backend-go/internal/httpapi"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/roles",
+      "operationId": "get.api.admin.roles",
+      "source": "backend-go/internal/httpapi"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/roles/grant",
+      "operationId": "post.api.admin.roles.grant",
+      "source": "backend-go/internal/httpapi"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/roles/revoke",
+      "operationId": "post.api.admin.roles.revoke",
       "source": "backend-go/internal/httpapi"
     },
     {

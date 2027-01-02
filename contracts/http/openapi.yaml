@@ -397,6 +397,48 @@
         "x-go-source": "backend-go/internal/httpapi"
       }
     },
+    "/api/admin/roles": {
+      "get": {
+        "operationId": "get.api.admin.roles",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "x-go-source": "backend-go/internal/httpapi"
+      }
+    },
+    "/api/admin/roles/grant": {
+      "post": {
+        "operationId": "post.api.admin.roles.grant",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "x-go-source": "backend-go/internal/httpapi"
+      }
+    },
+    "/api/admin/roles/revoke": {
+      "post": {
+        "operationId": "post.api.admin.roles.revoke",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "x-go-source": "backend-go/internal/httpapi"
+      }
+    },
     "/api/admin/subsonic-source": {
       "post": {
         "operationId": "post.api.admin.subsonic_source",

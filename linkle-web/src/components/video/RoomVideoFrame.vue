@@ -4,14 +4,22 @@
     class="room-video-frame"
     :class="[
       'is-' + mode,
-      { 'is-left': videoView.floatCorner.endsWith('left'), 'is-top': videoView.floatCorner.startsWith('top') },
+      {
+        'is-left': videoView.floatCorner.endsWith('left'),
+        'is-top': videoView.floatCorner.startsWith('top'),
+        'is-dragging': isDragging,
+      },
     ]"
     :style="frameStyle"
     :data-video-mode="mode"
     :aria-hidden="mode === 'hidden' ? true : undefined"
     :inert="mode === 'hidden'"
   >
-    <div class="room-video-frame__picture">
+    <div
+      class="room-video-frame__picture"
+      :title="mode === 'float' ? (zh ? '按住拖动画面' : 'Drag picture to move') : undefined"
+      @pointerdown="mode === 'float' && startDrag($event)"
+    >
       <div class="room-video-frame__media" inert>
         <slot />
       </div>
@@ -26,6 +34,7 @@
         v-if="needsGesture && mode !== 'hidden'"
         type="button"
         class="room-video-gesture room-video-gesture--inline"
+        @pointerdown.stop
         @click="emit('gesture')"
       >
         <span class="material-symbols-outlined" aria-hidden="true">touch_app</span>
@@ -113,6 +122,7 @@ const mode = computed(() => {
 
 const anchorStyle = ref<Record<string, string>>({})
 const dragOffset = ref<{ x: number; y: number } | null>(null)
+const isDragging = ref(false)
 const floatPosition = ref<{ left: number; top: number } | null>(null)
 const frameStyle = computed(() => {
   if (mode.value === 'hidden') {
@@ -131,18 +141,15 @@ const frameStyle = computed(() => {
 })
 
 const FLOAT_GAP = 8
+const FLOAT_EDGE_MARGIN = 8
 const cssPixels = (styles: CSSStyleDeclaration, property: string, fallback: number) => {
   const value = Number.parseFloat(styles.getPropertyValue(property))
   return Number.isFinite(value) ? value : fallback
 }
 
-function updateFloatPosition() {
-  if (mode.value !== 'float' || !frameRef.value) return
-  const frame = frameRef.value
+function floatBounds(frame: HTMLElement) {
   const width = frame.offsetWidth
   const height = frame.offsetHeight
-  if (!width || !height) return
-
   const styles = getComputedStyle(frame)
   const topBoundary = cssPixels(styles, '--top-bar-height', 64)
     + cssPixels(styles, '--spacing-sm', 8)
@@ -150,12 +157,33 @@ function updateFloatPosition() {
     cssPixels(styles, '--bottom-dock-height', 0),
     window.innerHeight * 0.22,
   )
-  const minTop = videoView.floatCorner.startsWith('top') ? topBoundary : 0
-  const maxTop = Math.max(minTop, window.innerHeight - bottomBoundary - height)
-  const maxLeft = Math.max(0, window.innerWidth - width)
+  const minLeft = FLOAT_EDGE_MARGIN
+  const maxLeft = Math.max(minLeft, window.innerWidth - width - FLOAT_EDGE_MARGIN)
+  const minTop = topBoundary
+  const maxTop = Math.max(minTop, window.innerHeight - height - FLOAT_EDGE_MARGIN)
+  const defaultMaxTop = Math.max(minTop, window.innerHeight - bottomBoundary - height)
+  return { width, height, minLeft, maxLeft, minTop, maxTop, defaultMaxTop }
+}
+
+function updateFloatPosition() {
+  if (mode.value !== 'float' || !frameRef.value || dragStart) return
+  const frame = frameRef.value
+  const { width, height, minLeft, maxLeft, minTop, maxTop, defaultMaxTop } = floatBounds(frame)
+  if (!width || !height) return
+
+  // Respect user-chosen free position anywhere inside the safe viewport bounds.
+  if (videoView.floatPosition) {
+    const left = Math.round(minLeft + videoView.floatPosition.x * (maxLeft - minLeft))
+    const top = Math.round(minTop + videoView.floatPosition.y * (maxTop - minTop))
+    if (!floatPosition.value || floatPosition.value.left !== left || floatPosition.value.top !== top) {
+      floatPosition.value = { left, top }
+    }
+    return
+  }
+
   const desired = {
-    left: videoView.floatCorner.endsWith('left') ? 4 : maxLeft - 4,
-    top: videoView.floatCorner.startsWith('top') ? minTop : maxTop,
+    left: videoView.floatCorner.endsWith('left') ? minLeft : maxLeft,
+    top: videoView.floatCorner.startsWith('top') ? minTop : defaultMaxTop,
   }
   const interactive = Array.from(document.querySelectorAll<HTMLElement>('button, [role="button"], a, input'))
     .filter(element => !frame.contains(element))
@@ -165,13 +193,13 @@ function updateFloatPosition() {
   const intersects = (left: number, top: number, rect: DOMRect) => (
     left < rect.right && left + width > rect.left && top < rect.bottom && top + height > rect.top
   )
-  const xCandidates = new Set<number>([desired.left, 4, maxLeft - 4])
-  const yCandidates = new Set<number>([desired.top, minTop, maxTop])
+  const xCandidates = new Set<number>([desired.left, minLeft, maxLeft])
+  const yCandidates = new Set<number>([desired.top, minTop, defaultMaxTop])
   for (const rect of interactive) {
-    xCandidates.add(clamp(rect.right + FLOAT_GAP, 4, maxLeft - 4))
-    xCandidates.add(clamp(rect.left - width - FLOAT_GAP, 4, maxLeft - 4))
-    yCandidates.add(clamp(rect.bottom + FLOAT_GAP, minTop, maxTop))
-    yCandidates.add(clamp(rect.top - height - FLOAT_GAP, minTop, maxTop))
+    xCandidates.add(clamp(rect.right + FLOAT_GAP, minLeft, maxLeft))
+    xCandidates.add(clamp(rect.left - width - FLOAT_GAP, minLeft, maxLeft))
+    yCandidates.add(clamp(rect.bottom + FLOAT_GAP, minTop, defaultMaxTop))
+    yCandidates.add(clamp(rect.top - height - FLOAT_GAP, minTop, defaultMaxTop))
   }
   const candidates = [...xCandidates].flatMap(left => [...yCandidates].map(top => ({ left, top })))
   const safe = candidates.filter(candidate => interactive.every(rect => !intersects(candidate.left, candidate.top, rect)))
@@ -195,8 +223,8 @@ function scheduleFloatPosition() {
   })
 }
 
-watch([mode, () => videoView.floatCorner], () => {
-  floatPosition.value = null
+watch([mode, () => videoView.floatCorner, () => videoView.floatPosition], () => {
+  if (!videoView.floatPosition) floatPosition.value = null
   scheduleFloatPosition()
 })
 onMounted(() => {
@@ -261,31 +289,40 @@ function startDrag(event: PointerEvent) {
   if (event.button !== 0 || dragStart || !frameRef.value) return
   event.preventDefault()
   dragStart = { x: event.clientX, y: event.clientY, id: event.pointerId, box: frameRef.value.getBoundingClientRect() }
+  isDragging.value = true
   window.addEventListener('pointermove', onDrag)
   window.addEventListener('pointerup', endDrag)
   window.addEventListener('pointercancel', cancelDrag)
 }
 
 function onDrag(event: PointerEvent) {
-  if (!dragStart || event.pointerId !== dragStart.id) return
+  if (!dragStart || !frameRef.value || event.pointerId !== dragStart.id) return
   const { x, y, box } = dragStart
+  const { minLeft, maxLeft, minTop, maxTop } = floatBounds(frameRef.value)
+  const targetLeft = Math.min(maxLeft, Math.max(minLeft, box.left + (event.clientX - x)))
+  const targetTop = Math.min(maxTop, Math.max(minTop, box.top + (event.clientY - y)))
   dragOffset.value = {
-    x: Math.min(window.innerWidth - box.right, Math.max(-box.left, event.clientX - x)),
-    y: Math.min(window.innerHeight - box.bottom, Math.max(floatTopBoundary() - box.top, event.clientY - y)),
+    x: targetLeft - box.left,
+    y: targetTop - box.top,
   }
 }
 
-function floatTopBoundary() {
-  if (!frameRef.value) return 0
-  const styles = getComputedStyle(frameRef.value)
-  return cssPixels(styles, '--top-bar-height', 64)
-    + cssPixels(styles, '--spacing-sm', 8)
-}
-
 function endDrag(event: PointerEvent) {
-  if (!dragStart || event.pointerId !== dragStart.id) return
-  if (Math.hypot(event.clientX - dragStart.x, event.clientY - dragStart.y) > 8) {
-    videoView.setFloatCorner(nearestFloatCorner(event.clientX, event.clientY, window.innerWidth, window.innerHeight))
+  if (!dragStart || !frameRef.value || event.pointerId !== dragStart.id) return
+  const dx = event.clientX - dragStart.x
+  const dy = event.clientY - dragStart.y
+  if (Math.hypot(dx, dy) > 4) {
+    const { width, height, minLeft, maxLeft, minTop, maxTop } = floatBounds(frameRef.value)
+    const left = Math.round(Math.min(maxLeft, Math.max(minLeft, dragStart.box.left + dx)))
+    const top = Math.round(Math.min(maxTop, Math.max(minTop, dragStart.box.top + dy)))
+    const spanX = maxLeft - minLeft
+    const spanY = maxTop - minTop
+    floatPosition.value = { left, top }
+    videoView.setFloatPosition({
+      x: spanX > 0 ? (left - minLeft) / spanX : 1,
+      y: spanY > 0 ? (top - minTop) / spanY : 1,
+    })
+    videoView.setFloatCorner(nearestFloatCorner(left + width / 2, top + height / 2, window.innerWidth, window.innerHeight))
   }
   cancelDrag()
 }
@@ -296,6 +333,7 @@ function cancelDrag() {
   window.removeEventListener('pointercancel', cancelDrag)
   dragStart = null
   dragOffset.value = null
+  isDragging.value = false
 }
 
 watch(mode, () => cancelDrag())
@@ -366,6 +404,14 @@ onUnmounted(() => {
 
 .is-float .room-video-frame__picture {
   width: var(--float-picture-width);
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.is-float.is-dragging .room-video-frame__picture {
+  cursor: grabbing;
 }
 
 .is-anchored .room-video-frame__picture {

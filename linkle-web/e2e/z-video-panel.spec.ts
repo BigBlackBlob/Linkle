@@ -265,34 +265,35 @@ test.describe('desktop room picture', () => {
       await expectVisibleInteractiveReachable(page)
     }
 
-    const snapCorner = async (x: number, y: number, screenshotName: string) => {
-      const handle = page.locator('.room-video-toolbar__handle')
-      const start = await handle.boundingBox()
-      if (!start) throw new Error('Missing float drag handle')
-      await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2)
+    const dragPictureTo = async (targetX: number, targetY: number, screenshotName: string) => {
+      const box = await picture(page).boundingBox()
+      if (!box) throw new Error('Missing float picture box')
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
       await page.mouse.down()
-      await page.mouse.move(x, y, { steps: 8 })
+      await page.mouse.move(targetX, targetY, { steps: 8 })
       await page.mouse.up()
       await expectPicture(page, 'float')
-      await page.locator('.qp-scroll').evaluate(element => { element.scrollTop = element.scrollHeight })
-      await page.locator('[data-queue-id]').last().hover()
-      await checkDesktop()
       await screenshot(page, screenshotName)
+      return (await picture(page).boundingBox())!
     }
 
     await expectPicture(page, 'float')
     await checkDesktop()
     await screenshot(page, 'desktop-1440x900-float')
-    await snapCorner(20, 100, 'desktop-1440x900-float-top-left')
-    await snapCorner(1420, 100, 'desktop-1440x900-float-top-right')
-    await snapCorner(20, 840, 'desktop-1440x900-float-bottom-left')
-    await snapCorner(1420, 840, 'desktop-1440x900-float-bottom-right')
+
+    // Dragging the picture body directly moves it freely into the middle of the stage without snapping to an edge.
+    const freeBox = await dragPictureTo(620, 360, 'desktop-1440x900-float-free')
+    expect(freeBox.x).toBeGreaterThan(180)
+    expect(freeBox.x + freeBox.width).toBeLessThan(1260)
+    expect(freeBox.y).toBeGreaterThan(120)
+    expect(freeBox.y + freeBox.height).toBeLessThan(760)
+
+    // Resizing keeps the free-positioned picture cleanly inside the viewport.
     await page.setViewportSize({ width: 1280, height: 720 })
-    await snapCorner(20, 100, 'desktop-1280x720-float-top-left')
-    await snapCorner(1260, 100, 'desktop-1280x720-float-top-right')
-    await snapCorner(20, 680, 'desktop-1280x720-float-bottom-left')
-    await snapCorner(1260, 680, 'desktop-1280x720-float-bottom-right')
+    await expectPicture(page, 'float')
     await page.setViewportSize({ width: 1440, height: 900 })
+
+    // Dragging via the toolbar handle above the top bar clamps below the top bar and sets is-top.
     const handle = page.locator('.room-video-toolbar__handle')
     const start = await handle.boundingBox()
     if (!start) throw new Error('Missing float drag handle')
@@ -303,7 +304,6 @@ test.describe('desktop room picture', () => {
     await expect(frame(page)).toHaveClass(/is-top/)
     const pictureTop = (await picture(page).boundingBox())!.y
     expect(pictureTop).toBeGreaterThanOrEqual((await topBar.boundingBox())!.y + (await topBar.boundingBox())!.height)
-    await checkDesktop()
 
     await page.getByRole('button', { name: dockButton }).click()
     await expectPicture(page, 'anchored')

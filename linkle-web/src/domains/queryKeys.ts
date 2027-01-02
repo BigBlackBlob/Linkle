@@ -33,6 +33,7 @@ export const queryKeys = {
   admin: {
     subsonic: (roomId: string) => ['admin', 'subsonic', roomId] as const,
     localTracks: () => ['admin', 'local-tracks'] as const,
-    localUploadAccess: () => ['admin', 'local-upload-access'] as const
+    localUploadAccess: () => ['admin', 'local-upload-access'] as const,
+    roles: () => ['admin', 'roles'] as const
   }
 } as const

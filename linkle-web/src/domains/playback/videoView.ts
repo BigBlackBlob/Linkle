@@ -16,8 +16,14 @@ import type { LayoutColumn } from '../../stores/layout'
  */
 export type VideoLayout = 'float' | 'docked'
 
-/** The corner a floating picture snaps to. */
+/** The corner a floating picture defaults to or uses for toolbar orientation. */
 export type VideoFloatCorner = 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left'
+
+/** Normalized (0..1) free position of a floating picture within the safe viewport bounds. */
+export interface VideoFloatPosition {
+  x: number
+  y: number
+}
 
 /**
  * The places in the layout that can host the picture.
@@ -39,8 +45,26 @@ export interface VideoSlot {
 
 export const VIDEO_LAYOUT_STORAGE_KEY = 'mp_video_layout'
 export const VIDEO_FLOAT_CORNER_STORAGE_KEY = 'mp_video_float_corner'
+export const VIDEO_FLOAT_POSITION_STORAGE_KEY = 'mp_video_float_position'
 
 const VIDEO_FLOAT_CORNERS: readonly VideoFloatCorner[] = ['bottom-right', 'bottom-left', 'top-right', 'top-left']
+
+function clampUnit(value: number): number {
+  return Math.min(1, Math.max(0, value))
+}
+
+function readStoredPosition(raw: string | null): VideoFloatPosition | null {
+  if (!raw) return null
+  try {
+    const parsed = JSON.parse(raw) as Partial<VideoFloatPosition>
+    if (typeof parsed?.x === 'number' && Number.isFinite(parsed.x) && typeof parsed?.y === 'number' && Number.isFinite(parsed.y)) {
+      return { x: clampUnit(parsed.x), y: clampUnit(parsed.y) }
+    }
+  } catch {
+    // Ignore malformed storage.
+  }
+  return null
+}
 
 function readStored(key: string): string | null {
   try {
@@ -73,6 +97,7 @@ export const useVideoViewStore = defineStore('video-view', () => {
   const layout = ref<VideoLayout>(storedLayout === 'docked' || storedLayout === 'theater' ? 'docked' : 'float')
   const storedCorner = readStored(VIDEO_FLOAT_CORNER_STORAGE_KEY)
   const floatCorner = ref<VideoFloatCorner>(VIDEO_FLOAT_CORNERS.find(corner => corner === storedCorner) ?? 'bottom-right')
+  const floatPosition = ref<VideoFloatPosition | null>(readStoredPosition(readStored(VIDEO_FLOAT_POSITION_STORAGE_KEY)))
   const collapsed = ref(false)
   /** How many visible picture engines are mounted (zero or one in practice). */
   const pictureCount = ref(0)
@@ -94,6 +119,10 @@ export const useVideoViewStore = defineStore('video-view', () => {
 
   function setFloatCorner(value: VideoFloatCorner): void {
     if (VIDEO_FLOAT_CORNERS.includes(value)) floatCorner.value = value
+  }
+
+  function setFloatPosition(value: VideoFloatPosition | null): void {
+    floatPosition.value = value ? { x: clampUnit(value.x), y: clampUnit(value.y) } : null
   }
 
   function pictureMounted(): void {
@@ -129,10 +158,19 @@ export const useVideoViewStore = defineStore('video-view', () => {
 
   watch(layout, value => writeStored(VIDEO_LAYOUT_STORAGE_KEY, value))
   watch(floatCorner, value => writeStored(VIDEO_FLOAT_CORNER_STORAGE_KEY, value))
+  watch(floatPosition, value => {
+    try {
+      if (value) localStorage.setItem(VIDEO_FLOAT_POSITION_STORAGE_KEY, JSON.stringify(value))
+      else localStorage.removeItem(VIDEO_FLOAT_POSITION_STORAGE_KEY)
+    } catch {
+      // Keep session state if storage is unavailable.
+    }
+  })
 
   return {
     layout,
     floatCorner,
+    floatPosition,
     collapsed,
     mobileGestureTarget,
     desktopControlTarget,
@@ -141,6 +179,7 @@ export const useVideoViewStore = defineStore('video-view', () => {
     setLayout,
     toggleLayout,
     setFloatCorner,
+    setFloatPosition,
     pictureMounted,
     pictureUnmounted,
     registerSlot,
