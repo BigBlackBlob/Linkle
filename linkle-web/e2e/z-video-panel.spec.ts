@@ -220,6 +220,14 @@ async function checkSearch(page: Page) {
   await expect(video).toHaveAttribute('aria-checked', 'true')
 }
 
+async function checkMobileQueueAction(page: Page) {
+  const action = page.locator('[data-queue-id="fixture-up-next"]').getByRole('button')
+  await expect(action).toHaveCount(1)
+  await expect(action).toHaveAccessibleName(/^(Play next|下一首播放)$/)
+  await expect(action).toBeEnabled()
+  await expectReachable(action)
+}
+
 async function screenshot(page: Page, name: string) {
   if (process.env.E2E_VIDEO_SCREENSHOTS !== '1') return
   await page.screenshot({ path: '.tmp/video-layouts/' + name + '.png', animations: 'disabled' })
@@ -380,11 +388,7 @@ test.describe('phone room picture', () => {
     await screenshot(page, 'mobile-390x844-search')
     await page.getByRole('tab', { name: queueTab }).click()
     await expectHidden(page)
-    const row = page.locator('[data-queue-id="fixture-up-next"]')
-    await expect(row).toBeVisible()
-    const actions = await row.getByRole('button').all()
-    expect(actions).toHaveLength(2)
-    await expectReachable(...actions)
+    await checkMobileQueueAction(page)
     await expect(page.getByRole('img', { name: /Queued as video|以视频模式加入队列/ }).first()).toBeVisible()
     await screenshot(page, 'mobile-390x844-queue')
   })
@@ -417,11 +421,7 @@ test.describe('phone room picture', () => {
       expect(promptBox.y + promptBox.height).toBeLessThanOrEqual((await page.locator('nav').boundingBox())!.y)
       if (tab === searchTab) await checkSearch(page)
       if (tab === queueTab) {
-        const row = page.locator('[data-queue-id="fixture-up-next"]')
-        await expect(row).toBeVisible()
-        const actions = await row.getByRole('button').all()
-        expect(actions).toHaveLength(2)
-        await expectReachable(...actions)
+        await checkMobileQueueAction(page)
       }
     }
     await detached.click()
