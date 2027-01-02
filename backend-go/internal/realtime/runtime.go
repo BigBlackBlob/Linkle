@@ -399,6 +399,74 @@ func (r *RoomRuntime) Execute(ctx context.Context, apply func(*RoomRuntime, cont
 	}
 }
 
+// OverlayTrack is the read-only track projection exposed to OBS/secondary-screen overlays.
+type OverlayTrack struct {
+	QueueID           string   `json:"queueId,omitempty"`
+	ID                string   `json:"id,omitempty"`
+	Name              string   `json:"name"`
+	Artists           []string `json:"artists"`
+	CoverURL          string   `json:"coverUrl,omitempty"`
+	Platform          string   `json:"platform"`
+	DurationMs        int64    `json:"durationMs"`
+	CurrentPositionMs int64    `json:"currentPositionMs,omitempty"`
+	EnqueuedByName    string   `json:"enqueuedByName,omitempty"`
+}
+
+// OverlayState is a safe, read-only room playback snapshot for standalone overlay pages.
+type OverlayState struct {
+	ServerTimestamp int64          `json:"serverTimestamp"`
+	IsPaused        bool           `json:"isPaused"`
+	NowPlaying      *OverlayTrack  `json:"nowPlaying"`
+	Queue           []OverlayTrack `json:"queue"`
+}
+
+// OverlaySnapshot reads the current now-playing track, playback position, and queue safely.
+func (r *RoomRuntime) OverlaySnapshot(ctx context.Context) (OverlayState, error) {
+	value, err := r.Execute(ctx, func(runtime *RoomRuntime, ctx context.Context) (any, error) {
+		now := time.Now().UnixMilli()
+		out := OverlayState{
+			ServerTimestamp: now,
+			IsPaused:        runtime.state.Paused,
+			Queue:           make([]OverlayTrack, 0, len(runtime.queue)),
+		}
+		if runtime.state.CurrentMusic != nil {
+			m := runtime.state.CurrentMusic
+			enqueuedBy := ""
+			if runtime.state.CurrentEnqueuerName != nil {
+				enqueuedBy = *runtime.state.CurrentEnqueuerName
+			}
+			out.NowPlaying = &OverlayTrack{
+				QueueID:           runtime.currentQueueID,
+				ID:                m.ID,
+				Name:              m.Name,
+				Artists:           m.Artists,
+				CoverURL:          m.CoverURL,
+				Platform:          m.Platform,
+				DurationMs:        m.Duration,
+				CurrentPositionMs: runtime.currentPosition(now),
+				EnqueuedByName:    enqueuedBy,
+			}
+		}
+		for _, item := range runtime.queue {
+			out.Queue = append(out.Queue, OverlayTrack{
+				QueueID:        item.QueueID,
+				ID:             item.Music.ID,
+				Name:           item.Music.Name,
+				Artists:        item.Music.Artists,
+				CoverURL:       item.Music.CoverURL,
+				Platform:       item.Music.Platform,
+				DurationMs:     item.Music.Duration,
+				EnqueuedByName: item.EnqueuedBy.Name,
+			})
+		}
+		return out, nil
+	})
+	if err != nil {
+		return OverlayState{}, err
+	}
+	return value.(OverlayState), nil
+}
+
 func (r *RoomRuntime) Snapshot(ctx context.Context) (map[string]any, error) {
 	value, err := r.Execute(ctx, func(runtime *RoomRuntime, ctx context.Context) (any, error) { return runtime.snapshot(), nil })
 	if err != nil {

@@ -146,7 +146,7 @@ export default {
     verifyAndEnter: '验证并进入'
   },
   settings: {
-    sectionNames: { account: '个人资料', general: '通用', members: '成员', room: '房间', library: '音乐库', sources: '音乐源', admin: '管理' },
+    sectionNames: { account: '个人资料', general: '通用', members: '成员', room: '房间', rooms: '房间管理', library: '音乐库', sources: '音乐源', admin: '管理' },
     title: '设置',
     workbench: '设置工作台',
     general: '通用设置',
@@ -202,7 +202,33 @@ export default {
         connected: '已连接',
         error: '连接异常'
       },
-      handled: '已处理 {count} 次'
+      handled: '已处理 {count} 次',
+      overlayTitle: '点歌展示页（只读）',
+      overlayRail: '侧边条',
+      overlayBar: '底部横幅',
+      overlayCopied: '已复制展示页链接',
+      overlayRotate: '重置只读令牌',
+      overlayRotated: '只读令牌已重置'
+    },
+    adminRooms: {
+      filter: '筛选房间',
+      all: '全部',
+      emptyOnly: '空房',
+      searchPlaceholder: '筛房间名 / ID',
+      sortNatural: '按名称正序排列并保存',
+      cleanEmpty: '清理空房 ({count})',
+      confirmCleanEmpty: '确认清理 {count} 个空房',
+      cleanEmptyTitle: '删除所有 0 在线非系统房间',
+      cleaned: '已清理 {count} 个空房间',
+      moveUp: '上移',
+      moveDown: '下移',
+      orderSaved: '房间排序已保存',
+      biliUnbound: '未绑定',
+      copyOverlay: '复制点歌展示页链接',
+      enterRoom: '进入房间',
+      saved: '房间设置已保存',
+      deleted: '房间已删除',
+      empty: '没有符合条件的房间'
     },
     invites: {
       nav: '邀请码',
@@ -515,6 +541,16 @@ export default {
     fetchPlaylistsFailed: '获取歌单失败',
     userSearchFailed: '搜索用户失败',
     fetchSongsFailed: '获取歌曲失败'
+  },
+  overlay: {
+    idle: '等待弹幕点歌...',
+    paused: '已暂停',
+    upNext: '待播队列',
+    queueEmpty: '队列暂无待播曲目',
+    requestedBy: '点歌',
+    cmdRequest: '点歌 歌名 / BV号',
+    cmdSkip: '切歌',
+    invalidToken: '展示页只读令牌无效或已重置，请在房间设置中重新复制链接。'
   },
   roomPlaylists: {
     systemTag: '系统',

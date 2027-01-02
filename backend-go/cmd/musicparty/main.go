@@ -341,6 +341,10 @@ func run() error {
 		}
 		defer biliLiveManager.Close()
 		roomAPI.SetBilibiliLive(biliLiveManager)
+		roomAPI.SetRealtime(realtimeManager)
+		roomAPI.SetOnlineCounter(func(roomID string) int {
+			return len(socketHub.Online(roomID))
+		})
 		roomService.SetRoomDeletedHook(func(roomID string) {
 			biliLiveManager.RemoveRoom(context.Background(), roomID)
 			realtimeManager.CloseRoom(roomID)

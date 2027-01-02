@@ -146,7 +146,7 @@ export default {
     verifyAndEnter: 'Verify and enter'
   },
   settings: {
-    sectionNames: { account: 'Profile', general: 'General', members: 'Members', room: 'Room', library: 'Library', sources: 'Sources', admin: 'Admin' },
+    sectionNames: { account: 'Profile', general: 'General', members: 'Members', room: 'Room', rooms: 'Rooms', library: 'Library', sources: 'Sources', admin: 'Admin' },
     title: 'Settings',
     workbench: 'Settings workbench',
     general: 'General',
@@ -202,7 +202,33 @@ export default {
         connected: 'Connected',
         error: 'Error'
       },
-      handled: '{count} handled'
+      handled: '{count} handled',
+      overlayTitle: 'Live queue overlay (read-only)',
+      overlayRail: 'Rail',
+      overlayBar: 'Bar',
+      overlayCopied: 'Overlay URL copied',
+      overlayRotate: 'Rotate read-only token',
+      overlayRotated: 'Overlay token rotated'
+    },
+    adminRooms: {
+      filter: 'Filter rooms',
+      all: 'All',
+      emptyOnly: 'Empty',
+      searchPlaceholder: 'Filter name or ID',
+      sortNatural: 'Sort naturally (A-Z) and save',
+      cleanEmpty: 'Clean empty ({count})',
+      confirmCleanEmpty: 'Confirm delete {count} empty',
+      cleanEmptyTitle: 'Delete all non-system rooms with 0 active users',
+      cleaned: 'Removed {count} empty rooms',
+      moveUp: 'Move up',
+      moveDown: 'Move down',
+      orderSaved: 'Room order saved',
+      biliUnbound: 'Unbound',
+      copyOverlay: 'Copy overlay URL',
+      enterRoom: 'Enter room',
+      saved: 'Room saved',
+      deleted: 'Room deleted',
+      empty: 'No rooms match this filter'
     },
     invites: {
       nav: 'Invites',
@@ -516,6 +542,16 @@ export default {
     fetchPlaylistsFailed: 'Fetch playlists failed',
     userSearchFailed: 'User search failed',
     fetchSongsFailed: 'Fetch songs failed'
+  },
+  overlay: {
+    idle: 'Waiting for song requests...',
+    paused: 'Paused',
+    upNext: 'Up next',
+    queueEmpty: 'Queue is empty',
+    requestedBy: 'Requested by',
+    cmdRequest: '点歌 Song / BV',
+    cmdSkip: '切歌',
+    invalidToken: 'Overlay token is invalid or rotated. Copy the new URL from room settings.'
   },
   roomPlaylists: {
     systemTag: 'System',

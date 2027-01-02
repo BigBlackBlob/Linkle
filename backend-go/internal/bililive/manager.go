@@ -2,7 +2,10 @@ package bililive
 
 import (
 	"context"
+	"crypto/rand"
+	"crypto/subtle"
 	"database/sql"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -38,6 +41,7 @@ type RoomConfig struct {
 	LiveRoomID      int64  `json:"liveRoomId"`
 	DefaultPlatform string `json:"defaultPlatform"`
 	CooldownSeconds int    `json:"cooldownSeconds"`
+	OverlayToken    string `json:"overlayToken,omitempty"`
 }
 
 // RoomStatus combines persisted configuration with live connection telemetry.
@@ -204,15 +208,17 @@ func (m *Manager) Close() {
 
 // Status returns the persisted configuration and current runtime state for roomID.
 func (m *Manager) Status(ctx context.Context, roomID string) (RoomStatus, error) {
-	cfg, err := m.loadConfig(ctx, roomID)
+	cfg, err := m.ensureConfigWithToken(ctx, roomID)
 	if err != nil {
 		return RoomStatus{}, err
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if w := m.workers[roomID]; w != nil {
+		wCfg := w.config
+		wCfg.OverlayToken = cfg.OverlayToken
 		return RoomStatus{
-			Config:         w.config,
+			Config:         wCfg,
 			State:          w.state,
 			ResolvedRoomID: w.realID,
 			AnchorUID:      w.anchorUID,
@@ -228,11 +234,61 @@ func (m *Manager) Status(ctx context.Context, roomID string) (RoomStatus, error)
 	}, nil
 }
 
+// RotateOverlayToken replaces the read-only overlay token for roomID.
+func (m *Manager) RotateOverlayToken(ctx context.Context, roomID string) (string, error) {
+	cfg, err := m.loadConfig(ctx, roomID)
+	if err != nil {
+		return "", err
+	}
+	token, err := generateOverlayToken()
+	if err != nil {
+		return "", err
+	}
+	cfg.OverlayToken = token
+	if err := m.saveConfig(ctx, roomID, cfg); err != nil {
+		return "", err
+	}
+	m.mu.Lock()
+	if w := m.workers[roomID]; w != nil {
+		w.config.OverlayToken = token
+	}
+	m.mu.Unlock()
+	return token, nil
+}
+
+// VerifyOverlayToken checks whether candidate matches the persisted read-only
+// overlay token for roomID using constant-time comparison.
+func (m *Manager) VerifyOverlayToken(ctx context.Context, roomID, candidate string) bool {
+	candidate = strings.TrimSpace(candidate)
+	if candidate == "" {
+		return false
+	}
+	cfg, err := m.loadConfig(ctx, roomID)
+	if err != nil || cfg.OverlayToken == "" {
+		return false
+	}
+	return subtle.ConstantTimeCompare([]byte(cfg.OverlayToken), []byte(candidate)) == 1
+}
+
 // Configure validates, persists, and applies Bilibili live danmaku settings for one Linkle room.
 func (m *Manager) Configure(ctx context.Context, roomID string, input RoomConfig) (RoomStatus, error) {
 	cfg, err := ValidateAndNormalize(input)
 	if err != nil {
 		return RoomStatus{}, err
+	}
+	existing, err := m.loadConfig(ctx, roomID)
+	if err != nil {
+		return RoomStatus{}, err
+	}
+	if strings.TrimSpace(cfg.OverlayToken) == "" {
+		cfg.OverlayToken = existing.OverlayToken
+	}
+	if strings.TrimSpace(cfg.OverlayToken) == "" {
+		token, genErr := generateOverlayToken()
+		if genErr != nil {
+			return RoomStatus{}, genErr
+		}
+		cfg.OverlayToken = token
 	}
 	if err := m.saveConfig(ctx, roomID, cfg); err != nil {
 		return RoomStatus{}, err
@@ -242,6 +298,33 @@ func (m *Manager) Configure(ctx context.Context, roomID string, input RoomConfig
 		m.startWorker(roomID, cfg)
 	}
 	return m.Status(ctx, roomID)
+}
+
+func (m *Manager) ensureConfigWithToken(ctx context.Context, roomID string) (RoomConfig, error) {
+	cfg, err := m.loadConfig(ctx, roomID)
+	if err != nil {
+		return cfg, err
+	}
+	if strings.TrimSpace(cfg.OverlayToken) != "" {
+		return cfg, nil
+	}
+	token, err := generateOverlayToken()
+	if err != nil {
+		return cfg, err
+	}
+	cfg.OverlayToken = token
+	if err := m.saveConfig(ctx, roomID, cfg); err != nil {
+		return cfg, err
+	}
+	return cfg, nil
+}
+
+func generateOverlayToken() (string, error) {
+	buf := make([]byte, 16)
+	if _, err := rand.Read(buf); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(buf), nil
 }
 
 // RemoveRoom stops any active bridge and deletes persisted settings when a Linkle room is deleted.

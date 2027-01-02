@@ -10,15 +10,19 @@ import (
 	"github.com/BigBlackBlob/MusicParty/backend-go/internal/config"
 	"github.com/BigBlackBlob/MusicParty/backend-go/internal/domain/account"
 	roomdomain "github.com/BigBlackBlob/MusicParty/backend-go/internal/domain/room"
+	"github.com/BigBlackBlob/MusicParty/backend-go/internal/realtime"
+	storesqlite "github.com/BigBlackBlob/MusicParty/backend-go/internal/store/sqlite"
 	"github.com/go-chi/chi/v5"
 )
 
 type RoomAPI struct {
-	service     *roomdomain.Service
-	authService *account.Service
-	biliLive    *bililive.Manager
-	cfg         config.Config
-	cookies     CookieFactory
+	service       *roomdomain.Service
+	authService   *account.Service
+	biliLive      *bililive.Manager
+	realtime      *realtime.Manager
+	onlineCounter func(roomID string) int
+	cfg           config.Config
+	cookies       CookieFactory
 }
 
 func NewRoomAPI(service *roomdomain.Service, configs ...config.Config) *RoomAPI {
@@ -37,18 +41,30 @@ func (api *RoomAPI) SetBilibiliLive(manager *bililive.Manager) {
 	api.biliLive = manager
 }
 
+func (api *RoomAPI) SetRealtime(manager *realtime.Manager) {
+	api.realtime = manager
+}
+
+func (api *RoomAPI) SetOnlineCounter(counter func(roomID string) int) {
+	api.onlineCounter = counter
+}
+
 func (api *RoomAPI) Routes(r chi.Router) {
 	r.Get("/api/rooms", Adapt(api.list))
+	r.Get("/api/overlay/rooms/{roomId}", Adapt(api.getLiveOverlay))
 	if api.authService != nil {
 		r.With(RequireSession(api.authService)).Post("/api/rooms/{roomId}/verify", Adapt(api.verify))
 	}
 
 	// Room management requires admin
 	if api.authService != nil {
+		r.With(RequireAdmin(api.authService)).Get("/api/admin/rooms/overview", Adapt(api.adminRoomsOverview))
+		r.With(RequireAdmin(api.authService)).Put("/api/admin/rooms/order", Adapt(api.reorderRooms))
 		r.With(RequireSession(api.authService)).Put("/api/rooms/{roomId}", Adapt(api.update))
 		r.With(RequireSession(api.authService)).Delete("/api/rooms/{roomId}", Adapt(api.delete))
 		r.With(RequireSession(api.authService)).Get("/api/rooms/{roomId}/bilibili-live", Adapt(api.getBilibiliLive))
 		r.With(RequireSession(api.authService)).Put("/api/rooms/{roomId}/bilibili-live", Adapt(api.updateBilibiliLive))
+		r.With(RequireSession(api.authService)).Post("/api/rooms/{roomId}/overlay-token/rotate", Adapt(api.rotateOverlayToken))
 		r.With(RequireAdmin(api.authService)).Get("/api/rooms/{roomId}/members", Adapt(api.members))
 		r.With(RequireAdmin(api.authService)).Delete("/api/rooms/{roomId}/members/{publicId}", Adapt(api.removeMember))
 		r.With(RequireAdmin(api.authService)).Post("/api/rooms/{roomId}/owners/{publicId}", Adapt(api.makeOwner))
@@ -58,10 +74,13 @@ func (api *RoomAPI) Routes(r chi.Router) {
 		r.With(RequireAdmin(api.authService)).Delete("/api/rooms/{roomId}/owners/{publicId}", Adapt(api.removeOwner))
 	} else {
 		// Fallback if auth service not set
+		r.Get("/api/admin/rooms/overview", Adapt(api.adminRoomsOverview))
+		r.Put("/api/admin/rooms/order", Adapt(api.reorderRooms))
 		r.Put("/api/rooms/{roomId}", Adapt(api.update))
 		r.Delete("/api/rooms/{roomId}", Adapt(api.delete))
 		r.Get("/api/rooms/{roomId}/bilibili-live", Adapt(api.getBilibiliLive))
 		r.Put("/api/rooms/{roomId}/bilibili-live", Adapt(api.updateBilibiliLive))
+		r.Post("/api/rooms/{roomId}/overlay-token/rotate", Adapt(api.rotateOverlayToken))
 		r.Get("/api/rooms/{roomId}/members", Adapt(api.members))
 		r.Delete("/api/rooms/{roomId}/members/{publicId}", Adapt(api.removeMember))
 		r.Post("/api/rooms/{roomId}/owners/{publicId}", Adapt(api.makeOwner))
@@ -87,6 +106,11 @@ func (api *RoomAPI) list(w http.ResponseWriter, r *http.Request) error {
 	value, err := api.service.List(r.Context(), sessionToken(r))
 	if err != nil {
 		return err
+	}
+	if api.onlineCounter != nil {
+		for index := range value {
+			value[index].OnlineCount = api.onlineCounter(value[index].RoomID)
+		}
 	}
 	if api.authService != nil {
 		if session, err := api.authService.Resolve(r.Context(), sessionToken(r)); err == nil {
@@ -240,6 +264,123 @@ func (api *RoomAPI) updateBilibiliLive(w http.ResponseWriter, r *http.Request) e
 		return nil
 	}
 	writeJSON(w, status)
+	return nil
+}
+
+func (api *RoomAPI) rotateOverlayToken(w http.ResponseWriter, r *http.Request) error {
+	if api.biliLive == nil {
+		WriteMappedError(w, &APIError{Status: http.StatusServiceUnavailable, Code: "service-unavailable", Message: "Bilibili live integration is not enabled"})
+		return nil
+	}
+	roomID := chi.URLParam(r, "roomId")
+	if _, ok := api.service.CanEdit(r.Context(), roomID, sessionToken(r)); !ok {
+		WriteMappedError(w, &APIError{Status: http.StatusForbidden, Code: statusCode(http.StatusForbidden), Message: "Room management permission required"})
+		return nil
+	}
+	token, err := api.biliLive.RotateOverlayToken(r.Context(), roomID)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, map[string]string{"overlayToken": token})
+	return nil
+}
+
+func (api *RoomAPI) adminRoomsOverview(w http.ResponseWriter, r *http.Request) error {
+	rooms, err := api.service.List(r.Context(), sessionToken(r))
+	if err != nil {
+		return err
+	}
+	type adminRoomEntry struct {
+		roomdomain.Info
+		BilibiliLive *bililive.RoomStatus `json:"bilibiliLive,omitempty"`
+	}
+	out := make([]adminRoomEntry, 0, len(rooms))
+	for _, info := range rooms {
+		if api.onlineCounter != nil {
+			info.OnlineCount = api.onlineCounter(info.RoomID)
+		}
+		info.AccessGranted = true
+		entry := adminRoomEntry{Info: info}
+		if api.biliLive != nil {
+			if st, stErr := api.biliLive.Status(r.Context(), info.RoomID); stErr == nil {
+				stCopy := st
+				entry.BilibiliLive = &stCopy
+			}
+		}
+		out = append(out, entry)
+	}
+	writeJSON(w, out)
+	return nil
+}
+
+func (api *RoomAPI) reorderRooms(w http.ResponseWriter, r *http.Request) error {
+	var request struct {
+		RoomIDs []string `json:"roomIds"`
+	}
+	if err := decodeJSONBody(r, &request); err != nil {
+		WriteMappedError(w, &APIError{Status: http.StatusBadRequest, Code: statusCode(http.StatusBadRequest), Message: "Invalid request body"})
+		return nil
+	}
+	if err := api.service.SetRoomOrder(r.Context(), request.RoomIDs); err != nil {
+		return err
+	}
+	writeJSON(w, map[string]any{"roomIds": request.RoomIDs})
+	return nil
+}
+
+func (api *RoomAPI) getLiveOverlay(w http.ResponseWriter, r *http.Request) error {
+	if api.biliLive == nil || api.realtime == nil {
+		WriteMappedError(w, &APIError{Status: http.StatusServiceUnavailable, Code: "service-unavailable", Message: "Live overlay is not available"})
+		return nil
+	}
+	roomID := chi.URLParam(r, "roomId")
+	token := r.URL.Query().Get("token")
+	if !api.biliLive.VerifyOverlayToken(r.Context(), roomID, token) {
+		WriteMappedError(w, &APIError{Status: http.StatusUnauthorized, Code: statusCode(http.StatusUnauthorized), Message: "Invalid overlay token"})
+		return nil
+	}
+	rooms, err := api.service.List(r.Context(), "")
+	if err != nil {
+		return err
+	}
+	roomName := ""
+	for _, item := range rooms {
+		if item.RoomID == roomID {
+			roomName = item.Name
+			break
+		}
+	}
+	if roomName == "" {
+		WriteMappedError(w, &APIError{Status: http.StatusNotFound, Code: statusCode(http.StatusNotFound), Message: "Room not found"})
+		return nil
+	}
+	rt, err := api.realtime.Room(r.Context(), roomID)
+	if err != nil {
+		if errors.Is(err, storesqlite.ErrRoomGone) {
+			WriteMappedError(w, &APIError{Status: http.StatusNotFound, Code: statusCode(http.StatusNotFound), Message: "Room not found"})
+			return nil
+		}
+		return err
+	}
+	snap, err := rt.OverlaySnapshot(r.Context())
+	if err != nil {
+		return err
+	}
+	liveStatus, _ := api.biliLive.Status(r.Context(), roomID)
+
+	writeJSON(w, map[string]any{
+		"roomId":          roomID,
+		"roomName":        roomName,
+		"serverTimestamp": snap.ServerTimestamp,
+		"isPaused":        snap.IsPaused,
+		"nowPlaying":      snap.NowPlaying,
+		"queue":           snap.Queue,
+		"bilibiliLive": map[string]any{
+			"enabled":    liveStatus.Config.Enabled,
+			"state":      liveStatus.State,
+			"liveRoomId": liveStatus.Config.LiveRoomID,
+		},
+	})
 	return nil
 }
 

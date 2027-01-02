@@ -1,5 +1,5 @@
 {
-  "routeCount": 122,
+  "routeCount": 126,
   "routes": [
     {
       "method": "GET",
@@ -143,6 +143,18 @@
       "method": "POST",
       "path": "/api/admin/roles/revoke",
       "operationId": "post.api.admin.roles.revoke",
+      "source": "backend-go/internal/httpapi"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/rooms/order",
+      "operationId": "put.api.admin.rooms.order",
+      "source": "backend-go/internal/httpapi"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/rooms/overview",
+      "operationId": "get.api.admin.rooms.overview",
       "source": "backend-go/internal/httpapi"
     },
     {
@@ -507,6 +519,12 @@
     },
     {
       "method": "GET",
+      "path": "/api/overlay/rooms/{roomId}",
+      "operationId": "get.api.overlay.rooms.roomId",
+      "source": "backend-go/internal/httpapi"
+    },
+    {
+      "method": "GET",
       "path": "/api/platforms",
       "operationId": "get.api.platforms",
       "source": "backend-go/internal/httpapi"
@@ -563,6 +581,12 @@
       "method": "DELETE",
       "path": "/api/rooms/{roomId}/members/{publicId}",
       "operationId": "delete.api.rooms.roomId.members.publicId",
+      "source": "backend-go/internal/httpapi"
+    },
+    {
+      "method": "POST",
+      "path": "/api/rooms/{roomId}/overlay-token/rotate",
+      "operationId": "post.api.rooms.roomId.overlay_token.rotate",
       "source": "backend-go/internal/httpapi"
     },
     {

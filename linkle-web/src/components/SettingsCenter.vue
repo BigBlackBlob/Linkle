@@ -247,7 +247,66 @@
                 <span>{{ t('settings.bilibiliLive.save') }}</span>
                 <strong>{{ savingBiliLive ? t('settings.saving') : t('common.done') }}</strong>
               </button>
+
+              <div v-if="biliOverlayUrl" class="settings-control-block mt-2 border-t border-outline-variant pt-3">
+                <div class="settings-control-block__header">
+                  <span>{{ t('settings.bilibiliLive.overlayTitle') }}</span>
+                  <div class="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      class="rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors"
+                      :class="overlayLayout === 'rail' ? 'bg-secondary-container text-on-secondary-container' : 'text-on-surface-variant hover:bg-[var(--m3-state-hover)]'"
+                      @click="overlayLayout = 'rail'"
+                    >
+                      {{ t('settings.bilibiliLive.overlayRail') }}
+                    </button>
+                    <button
+                      type="button"
+                      class="rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors"
+                      :class="overlayLayout === 'bar' ? 'bg-secondary-container text-on-secondary-container' : 'text-on-surface-variant hover:bg-[var(--m3-state-hover)]'"
+                      @click="overlayLayout = 'bar'"
+                    >
+                      {{ t('settings.bilibiliLive.overlayBar') }}
+                    </button>
+                    <label class="inline-flex cursor-pointer items-center gap-1 rounded-full border border-outline-variant px-2 py-0.5 text-[11px] text-on-surface-variant">
+                      <input v-model="overlayTransparent" type="checkbox" class="accent-[var(--accent)]" />
+                      <span>OBS</span>
+                    </label>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <input
+                    type="text"
+                    readonly
+                    :value="biliOverlayUrl"
+                    class="settings-input flex-1 font-mono text-xs"
+                    :aria-label="t('settings.bilibiliLive.overlayTitle')"
+                  />
+                  <button
+                    type="button"
+                    class="m3-tonal-btn h-9 px-3 text-xs shrink-0"
+                    @click="copyBiliOverlayUrl"
+                  >
+                    {{ t('settings.invites.copy') }}
+                  </button>
+                  <button
+                    type="button"
+                    class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-outline-variant bg-surface-container-high text-on-surface-variant hover:text-on-surface"
+                    :title="t('settings.bilibiliLive.overlayRotate')"
+                    :aria-label="t('settings.bilibiliLive.overlayRotate')"
+                    :disabled="rotatingOverlay"
+                    @click="rotateBiliOverlayToken"
+                  >
+                    <span class="material-symbols-outlined text-[17px]" aria-hidden="true">refresh</span>
+                  </button>
+                </div>
+              </div>
             </div>
+          </section>
+
+          <section v-else-if="activeSection === 'rooms'" key="rooms" class="settings-section">
+            <h3 class="settings-section__title">{{ t('settings.sectionNames.rooms') }}</h3>
+            <AdminRoomsPanel @close="$emit('close')" />
           </section>
 
           <section v-else :key="activeSection" class="settings-section">
@@ -265,11 +324,12 @@ import { computed, defineAsyncComponent, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useQuery } from '@tanstack/vue-query';
 import { musicApi } from '../api/music';
-import { roomApi } from '../api/rooms';
+import { buildOverlayUrl, roomApi } from '../api/rooms';
 import { queryKeys } from '../domains/queryKeys';
 import PersonalInfoPanel from './PersonalInfoPanel.vue';
 
 const AdminSettingsPanel = defineAsyncComponent(() => import('./AdminSettingsPanel.vue'));
+const AdminRoomsPanel = defineAsyncComponent(() => import('./AdminRoomsPanel.vue'));
 import { useUiStore } from '../stores/ui';
 import { useUserStore } from '../stores/user';
 import { useRoomStore } from '../stores/room';
@@ -318,9 +378,45 @@ const biliLiveForm = ref({
   cooldownSeconds: 45,
 });
 const savingBiliLive = ref(false);
+const rotatingOverlay = ref(false);
+const overlayLayout = ref('rail');
+const overlayTransparent = ref(true);
 const biliLiveError = ref('');
 const biliLiveSaved = ref('');
 const biliLiveState = computed(() => biliLiveStatus.value?.state || 'disabled');
+const biliOverlayUrl = computed(() => {
+  const token = biliLiveStatus.value?.config?.overlayToken;
+  if (!token || !room.currentRoomId) return '';
+  return buildOverlayUrl(room.currentRoomId, token, overlayLayout.value, overlayTransparent.value);
+});
+const copyBiliOverlayUrl = async () => {
+  if (!biliOverlayUrl.value) return;
+  try {
+    await navigator.clipboard.writeText(biliOverlayUrl.value);
+    biliLiveSaved.value = t('settings.bilibiliLive.overlayCopied');
+  } catch {
+    biliLiveError.value = t('settings.invites.copyFailed');
+  }
+};
+const rotateBiliOverlayToken = async () => {
+  if (!canConfigureBilibiliLive.value || !room.currentRoomId) return;
+  rotatingOverlay.value = true;
+  biliLiveError.value = '';
+  try {
+    const res = await roomApi.rotateOverlayToken(room.currentRoomId);
+    if (biliLiveStatus.value?.config) {
+      biliLiveStatus.value = {
+        ...biliLiveStatus.value,
+        config: { ...biliLiveStatus.value.config, overlayToken: res.overlayToken },
+      };
+    }
+    biliLiveSaved.value = t('settings.bilibiliLive.overlayRotated');
+  } catch (error) {
+    biliLiveError.value = extractErrorMessage(error, t('settings.bilibiliLive.saveFailed'));
+  } finally {
+    rotatingOverlay.value = false;
+  }
+};
 const parsedBiliRoomId = computed(() => {
   const n = Number.parseInt(String(biliLiveForm.value.liveRoomId || '').trim(), 10);
   return Number.isFinite(n) && n > 0 ? n : 0;
@@ -384,6 +480,7 @@ const sections = computed(() => {
     result.push({ id: 'room', icon: 'meeting_room', label: t('settings.currentRoom') });
   }
   if (user.capabilities.canManageSite) result.push(
+    { id: 'rooms', icon: 'view_list', label: t('settings.sectionNames.rooms') },
     { id: 'library', icon: 'library_music', label: t('settings.admin.localLibrary') },
     { id: 'sources', icon: 'dns', label: t('settings.admin.sourceManager') },
     { id: 'admin', icon: 'admin_panel_settings', label: t('settings.admin.title') }

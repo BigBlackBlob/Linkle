@@ -7,7 +7,9 @@ import (
 	"database/sql"
 	"encoding/base64"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
+	"sort"
 	"strings"
 	"time"
 
@@ -18,6 +20,8 @@ import (
 )
 
 const PermanentInviteExpiresAt int64 = 253402300799000
+
+const SortOrderSettingKey = "rooms.sort_order"
 
 var (
 	//lint:ignore ST1005 Java-compatible API message.
@@ -110,7 +114,7 @@ func (s *Service) SetRoomDeletedHook(hook func(string)) { s.onRoomDeleted = hook
 
 func (s *Service) List(ctx context.Context, token string) ([]Info, error) {
 	_ = token
-	rows, err := s.store.Reader().QueryContext(ctx, `select id,name,owner_public_id,visibility,system,created_at from room where deleted_at is null order by system desc,last_active_at desc,created_at`)
+	rows, err := s.store.Reader().QueryContext(ctx, `select id,name,owner_public_id,visibility,system,created_at from room where deleted_at is null order by system desc,created_at asc,id asc`)
 	if err != nil {
 		return nil, err
 	}
@@ -125,7 +129,73 @@ func (s *Service) List(ctx context.Context, token string) ([]Info, error) {
 		value.PrivateRoom = visibility == "PRIVATE"
 		result = append(result, value)
 	}
-	return result, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	orderIndex := s.loadRoomOrder(ctx)
+	if len(orderIndex) > 0 {
+		sort.SliceStable(result, func(i, j int) bool {
+			if result[i].System != result[j].System {
+				return result[i].System
+			}
+			posI, okI := orderIndex[result[i].RoomID]
+			posJ, okJ := orderIndex[result[j].RoomID]
+			if okI && okJ {
+				return posI < posJ
+			}
+			if okI != okJ {
+				return okI
+			}
+			return result[i].CreatedAt < result[j].CreatedAt
+		})
+	}
+	return result, nil
+}
+
+// SetRoomOrder persists the administrator-defined display order of rooms.
+func (s *Service) SetRoomOrder(ctx context.Context, roomIDs []string) error {
+	cleaned := make([]string, 0, len(roomIDs))
+	seen := make(map[string]struct{}, len(roomIDs))
+	for _, raw := range roomIDs {
+		id := strings.TrimSpace(raw)
+		if id == "" {
+			continue
+		}
+		if _, dup := seen[id]; dup {
+			continue
+		}
+		seen[id] = struct{}{}
+		cleaned = append(cleaned, id)
+	}
+	encoded, err := json.Marshal(cleaned)
+	if err != nil {
+		return err
+	}
+	text := string(encoded)
+	repo := storesqlite.NewSiteSettingRepository(s.store)
+	return repo.Upsert(ctx, storesqlite.SiteSetting{
+		Key:       SortOrderSettingKey,
+		Value:     &text,
+		Secret:    false,
+		UpdatedAt: s.now().UnixMilli(),
+	})
+}
+
+func (s *Service) loadRoomOrder(ctx context.Context) map[string]int {
+	repo := storesqlite.NewSiteSettingRepository(s.store)
+	val, err := repo.FindValue(ctx, SortOrderSettingKey)
+	if err != nil || val == nil || strings.TrimSpace(*val) == "" {
+		return nil
+	}
+	var ids []string
+	if err := json.Unmarshal([]byte(*val), &ids); err != nil {
+		return nil
+	}
+	index := make(map[string]int, len(ids))
+	for i, id := range ids {
+		index[id] = i
+	}
+	return index
 }
 func (s *Service) CanManage(ctx context.Context, roomID, token string) (account.Session, bool) {
 	session, err := s.accounts.Resolve(ctx, token)

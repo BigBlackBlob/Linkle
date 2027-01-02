@@ -439,6 +439,34 @@
         "x-go-source": "backend-go/internal/httpapi"
       }
     },
+    "/api/admin/rooms/order": {
+      "put": {
+        "operationId": "put.api.admin.rooms.order",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "x-go-source": "backend-go/internal/httpapi"
+      }
+    },
+    "/api/admin/rooms/overview": {
+      "get": {
+        "operationId": "get.api.admin.rooms.overview",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "x-go-source": "backend-go/internal/httpapi"
+      }
+    },
     "/api/admin/subsonic-source": {
       "post": {
         "operationId": "post.api.admin.subsonic_source",
@@ -1474,6 +1502,20 @@
         "x-go-source": "backend-go/internal/httpapi"
       }
     },
+    "/api/overlay/rooms/{roomId}": {
+      "get": {
+        "operationId": "get.api.overlay.rooms.roomId",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "x-go-source": "backend-go/internal/httpapi"
+      }
+    },
     "/api/platforms": {
       "get": {
         "operationId": "get.api.platforms",
@@ -1624,6 +1666,20 @@
     "/api/rooms/{roomId}/members/{publicId}": {
       "delete": {
         "operationId": "delete.api.rooms.roomId.members.publicId",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "x-go-source": "backend-go/internal/httpapi"
+      }
+    },
+    "/api/rooms/{roomId}/overlay-token/rotate": {
+      "post": {
+        "operationId": "post.api.rooms.roomId.overlay_token.rotate",
         "responses": {
           "200": {
             "description": "Success"
