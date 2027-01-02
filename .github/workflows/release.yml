@@ -86,6 +86,12 @@ jobs:
           docker buildx imagetools inspect "$ghcr_ref" --format '{{json .Image.Config.Labels}}' | grep -F "$SOURCE_SHA"
           if [[ -n "${ACR_REGISTRY:-}" && -n "${ACR_IMAGE:-}" ]]; then
             acr_ref="${ACR_IMAGE}:${sha_tag}"
+            if ! docker buildx imagetools inspect "$acr_ref" >/dev/null 2>&1; then
+              echo "ACR image not yet synced asynchronously; mirroring from GHCR..."
+              docker pull "$ghcr_ref"
+              docker tag "$ghcr_ref" "$acr_ref"
+              docker push "$acr_ref"
+            fi
             acr_digest=$(docker buildx imagetools inspect "$acr_ref" | awk '/^Digest:/ {print $2; exit}')
             test "$ghcr_digest" = "$acr_digest"
             docker buildx imagetools inspect "$acr_ref" --format '{{json .Image.Config.Labels}}' | grep -F "$SOURCE_SHA"

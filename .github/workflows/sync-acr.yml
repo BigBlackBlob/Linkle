@@ -1,0 +1,108 @@
+name: Sync ACR
+
+on:
+  workflow_run:
+    workflows: ['CI']
+    types: [completed]
+    branches: [NRT-Base]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Full Git commit SHA already published to GHCR (defaults to current ref HEAD)
+        required: false
+        default: ''
+        type: string
+
+concurrency:
+  group: sync-acr-${{ github.event.workflow_run.head_branch || github.ref_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: read
+
+env:
+  GHCR_IMAGE: ghcr.io/bigblackblob/musicparty
+  ACR_REGISTRY: ${{ vars.ACR_REGISTRY }}
+  ACR_IMAGE: ${{ vars.ACR_IMAGE }}
+
+jobs:
+  sync-acr:
+    if: >-
+      vars.ACR_REGISTRY != '' &&
+      vars.ACR_IMAGE != '' &&
+      (
+        github.event_name == 'workflow_dispatch' ||
+        (
+          github.event.workflow_run.conclusion == 'success' &&
+          github.event.workflow_run.event == 'push' &&
+          github.event.workflow_run.head_branch == 'NRT-Base'
+        )
+      )
+    runs-on: ubuntu-latest
+    steps:
+      - name: Resolve target commit SHA
+        id: target
+        shell: bash
+        env:
+          INPUT_SHA: ${{ inputs.sha }}
+          WORKFLOW_RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          sha="${INPUT_SHA:-${WORKFLOW_RUN_SHA:-$GITHUB_SHA}}"
+          if [[ ! "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "invalid full commit sha: $sha" >&2
+            exit 1
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.ACR_REGISTRY }}
+          username: ${{ secrets.ALIYUN_ACR_USERNAME }}
+          password: ${{ secrets.ALIYUN_ACR_PASSWORD }}
+
+      - name: Mirror verified GHCR image to Aliyun ACR
+        shell: bash
+        env:
+          SOURCE_SHA: ${{ steps.target.outputs.sha }}
+        run: |
+          set -euo pipefail
+          sha_tag="sha-${SOURCE_SHA}"
+          ghcr_ref="${GHCR_IMAGE}:${sha_tag}"
+          acr_sha_ref="${ACR_IMAGE}:${sha_tag}"
+          acr_rolling_ref="${ACR_IMAGE}:nrt-base"
+
+          ghcr_digest=$(docker buildx imagetools inspect "$ghcr_ref" | awk '/^Digest:/ {print $2; exit}')
+          test -n "$ghcr_digest"
+          docker buildx imagetools inspect "$ghcr_ref" --format '{{json .Image.Config.Labels}}' | grep -F "$SOURCE_SHA"
+
+          if labels=$(docker buildx imagetools inspect "$acr_sha_ref" --format '{{json .Image.Config.Labels}}' 2>/dev/null); then
+            grep -Fq "$SOURCE_SHA" <<<"$labels" || {
+              echo "immutable tag conflict: $acr_sha_ref" >&2
+              exit 1
+            }
+            echo "already published: $acr_sha_ref"
+            docker buildx imagetools create --tag "$acr_rolling_ref" "$acr_sha_ref"
+          else
+            docker pull "$ghcr_ref"
+            docker tag "$ghcr_ref" "$acr_sha_ref"
+            docker push "$acr_sha_ref"
+            docker tag "$ghcr_ref" "$acr_rolling_ref"
+            docker push "$acr_rolling_ref"
+          fi
+
+          acr_digest=$(docker buildx imagetools inspect "$acr_sha_ref" | awk '/^Digest:/ {print $2; exit}')
+          test "$ghcr_digest" = "$acr_digest"
+          docker buildx imagetools inspect "$acr_sha_ref" --format '{{json .Image.Config.Labels}}' | grep -F "$SOURCE_SHA"
+          {
+            echo "SOURCE_SHA=${SOURCE_SHA}"
+            echo "GHCR_IMAGE=${GHCR_IMAGE}@${ghcr_digest}"
+            echo "ACR_IMAGE=${ACR_IMAGE}@${acr_digest}"
+          } >> "$GITHUB_STEP_SUMMARY"

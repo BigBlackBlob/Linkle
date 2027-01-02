@@ -412,13 +412,7 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/login-action@v3
-        if: env.ACR_REGISTRY != '' && env.ACR_IMAGE != ''
-        with:
-          registry: ${{ env.ACR_REGISTRY }}
-          username: ${{ secrets.ALIYUN_ACR_USERNAME }}
-          password: ${{ secrets.ALIYUN_ACR_PASSWORD }}
-      - name: Publish canonical and compatibility tags
+      - name: Publish canonical and compatibility tags to GHCR
         shell: bash
         run: |
           set -euo pipefail
@@ -427,9 +421,6 @@ jobs:
           immutable_targets=(
             "${GHCR_IMAGE}:${sha_tag}"
           )
-          if [[ -n "${ACR_REGISTRY:-}" && -n "${ACR_IMAGE:-}" ]]; then
-            immutable_targets+=("${ACR_IMAGE}:${sha_tag}")
-          fi
           if [[ "$LEGACY_GHCR_ALIAS_ENABLED" == "true" ]]; then
             immutable_targets+=("${LEGACY_GHCR_IMAGE}:${sha_tag}")
           fi
@@ -448,9 +439,6 @@ jobs:
           done
 
           rolling_targets=("${GHCR_IMAGE}:nrt-base")
-          if [[ -n "${ACR_REGISTRY:-}" && -n "${ACR_IMAGE:-}" ]]; then
-            rolling_targets+=("${ACR_IMAGE}:nrt-base")
-          fi
           if [[ "$LEGACY_GHCR_ALIAS_ENABLED" == "true" ]]; then
             rolling_targets+=("${LEGACY_GHCR_IMAGE}:nrt-base")
           fi
@@ -458,7 +446,7 @@ jobs:
             docker tag "$local_image" "$target"
             docker push "$target"
           done
-      - name: Verify published digests
+      - name: Verify published GHCR digest
         shell: bash
         run: |
           set -euo pipefail
@@ -471,10 +459,3 @@ jobs:
             echo "GHCR_IMAGE=${GHCR_IMAGE}@${ghcr_digest}"
             echo "SOURCE_SHA=${GITHUB_SHA}"
           } >> "$GITHUB_STEP_SUMMARY"
-          if [[ -n "${ACR_REGISTRY:-}" && -n "${ACR_IMAGE:-}" ]]; then
-            acr_ref="${ACR_IMAGE}:${sha_tag}"
-            acr_digest=$(docker buildx imagetools inspect "$acr_ref" | awk '/^Digest:/ {print $2; exit}')
-            test "$ghcr_digest" = "$acr_digest"
-            docker buildx imagetools inspect "$acr_ref" --format '{{json .Image.Config.Labels}}' | grep -F "$GITHUB_SHA"
-            echo "ACR_IMAGE=${ACR_IMAGE}@${acr_digest}" >> "$GITHUB_STEP_SUMMARY"
-          fi
