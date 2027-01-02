@@ -67,12 +67,12 @@
     </div>
 
     <!-- Input Section -->
-    <footer class="p-3 bg-surface-container border-t border-outline-variant">
+    <footer class="shrink-0 p-3 bg-surface-container border-t border-outline-variant">
       <form v-if="activeTab === 'CHAT'" class="flex items-center gap-2.5" @submit.prevent="send">
-        <div class="flex-1 flex items-center bg-surface-container-high h-[44px] rounded-full px-4 border border-outline-variant focus-within:border-primary transition-colors group">
+        <div class="flex-1 min-w-0 flex items-center bg-surface-container-high h-[44px] rounded-full px-4 border border-outline-variant focus-within:border-primary transition-colors group">
           <input 
             v-model="input"
-            class="flex-1 bg-transparent border-none outline-none text-body font-body text-on-surface placeholder:text-on-surface-variant w-full" 
+            class="flex-1 bg-transparent border-none outline-none min-w-0 text-[16px] font-body text-on-surface placeholder:text-on-surface-variant w-full"
             :placeholder="t('chat.placeholder')" 
             type="text"
             autocomplete="off"

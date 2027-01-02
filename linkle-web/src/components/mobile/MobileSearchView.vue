@@ -4,11 +4,11 @@
     <header class="w-full z-20 bg-transparent border-b border-border-default pt-3 pb-2 px-panelPadding flex flex-col gap-3 flex-shrink-0 safe-area-top">
       <!-- Search Bar & Cancel -->
       <form class="flex items-center gap-3" @submit.prevent="handleSearchAction">
-        <div class="flex-1 flex items-center bg-surface-panel h-[40px] rounded-full px-3 border border-border-default focus-within:border-primary/50 transition-colors group">
+        <div class="flex-1 min-w-0 flex items-center bg-surface-panel h-[40px] rounded-full px-3 border border-border-default focus-within:border-primary/50 transition-colors group">
           <span class="material-symbols-outlined text-text-secondary text-[20px] group-focus-within:text-primary">search</span>
           <input 
             v-model="keyword"
-            class="flex-1 bg-transparent border-none outline-none text-body font-body text-text-primary placeholder-text-muted px-2 w-full"
+            class="flex-1 bg-transparent border-none outline-none min-w-0 text-[16px] font-body text-text-primary placeholder-text-muted px-2 w-full"
             :placeholder="searchPlaceholder"
             type="text"
             autocomplete="off"

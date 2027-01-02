@@ -6,10 +6,11 @@
         <h1 class="font-title text-title text-text-primary">{{ roomStore.currentRoom?.name || t('app.lounge') }}</h1>
         <div class="flex items-center gap-1">
           <button
-            v-if="activeView === 'queue' && player.queue.length > 0"
+            v-if="activeView === 'queue' && player.queue.length > 0 && user.hasDisplayName"
             type="button"
             :aria-label="selectionMode ? t('common.cancel') : t('queue.selectTracks')"
             :title="selectionMode ? t('common.cancel') : t('queue.selectTracks')"
+            :disabled="!commands.canOperate"
             @click="toggleSelectionMode"
             class="w-[44px] h-[44px] flex items-center justify-center rounded-full hover:bg-surface-raised transition-colors"
           >
@@ -38,7 +39,7 @@
         </div>
       </div>
       <!-- Segmented Control -->
-      <div class="mobile-segment mb-md">
+      <div v-if="!user.isGuest" class="mobile-segment mb-md">
         <button
           type="button"
           @click="activeView = 'queue'"
@@ -48,7 +49,6 @@
           {{ t('nav.queue') }}
         </button>
         <button
-          v-if="!user.isGuest"
           type="button"
           @click="activeView = 'liked'"
           class="mobile-segment__option font-compact text-xs font-semibold transition-all"
@@ -60,35 +60,27 @@
     </header>
 
     <!-- Main Content Area -->
-    <main ref="queueScrollerRef" class="flex-1 min-h-0 overflow-y-auto px-md py-4 flex flex-col" :class="{ 'pb-[100px]': selectionMode }" @scroll.passive="onScroll">
+    <main ref="queueScrollerRef" class="flex-1 min-h-0 overflow-y-auto px-md py-4 flex flex-col" @scroll.passive="onScroll">
       <template v-if="activeView === 'queue'">
         <div v-if="player.queue.length === 0" class="mobile-content-state">
           <span class="material-symbols-outlined mobile-content-state__icon">queue_music</span>
           <p class="font-compact text-compact">{{ t('queue.empty') }}</p>
         </div>
 
-        <div v-else class="flex flex-col gap-xs">
-          <div ref="queueListRef" class="flex flex-col gap-xs">
+        <div v-else ref="queueListRef" class="flex flex-col shrink-0" :style="{ paddingBottom: `${bottomPadding}px` }">
           <div
-            v-for="(item, index) in interactiveQueue"
-            :key="item.queueId || `${item.music?.platform}:${item.music?.id}:${index}`"
+            v-for="(item, index) in renderedQueue"
+            :key="item.queueId"
             :data-queue-id="item.queueId"
-            class="flex items-center p-sm rounded-xl transition-colors group cursor-pointer"
-            :class="[
-              isSelected(item.queueId) ? 'bg-accent-subtle' : 'hover:bg-surface-raised',
-              player.nowPlaying?.music?.id === item.music?.id ? 'border border-[var(--border-accent)] bg-accent-subtle' : ''
-            ]"
-            @click="handleQueueItemClick(item.queueId)"
-            @pointerdown="startLongPress(item.queueId)"
-            @pointerup="clearLongPress"
-            @pointerleave="clearLongPress"
-            @pointercancel="clearLongPress"
+            :style="index === QUEUE_INTERACTIVE_LIMIT ? { marginTop: `${topPadding}px` } : undefined"
+            class="relative flex items-center h-[72px] px-sm rounded-xl"
+            :class="{ 'bg-accent-subtle': isSelected(item.queueId), 'ring-1 ring-inset ring-primary': player.nowPlaying?.queueId === item.queueId }"
           >
             <div class="relative w-[44px] h-[44px] rounded-md overflow-hidden flex-shrink-0 mr-sm">
               <CoverImage :src="item.music?.coverUrl" class="w-full h-full object-cover" />
               <div v-if="selectionMode" class="absolute inset-0 bg-black/40 flex items-center justify-center">
                 <div class="w-5 h-5 rounded-full border border-white flex items-center justify-center" :class="{ 'bg-primary border-primary': isSelected(item.queueId) }">
-                  <span v-if="isSelected(item.queueId)" class="material-symbols-outlined text-on-primary text-[14px]">check</span>
+                  <Check v-if="isSelected(item.queueId)" :size="12" :stroke-width="2.25" class="text-on-primary" aria-hidden="true" />
                 </div>
               </div>
             </div>
@@ -103,44 +95,32 @@
                 {{ formatArtists(item.music?.artists) }}
               </p>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <button
-                v-if="!selectionMode && !user.isGuest"
-                type="button"
-                @click.stop="commands.topSong(item.queueId)"
-                class="w-11 h-11 flex items-center justify-center rounded-full hover:bg-[var(--m3-state-hover)] transition-colors text-on-surface-variant hover:text-primary"
-                :aria-label="t('queue.top')"
-                :title="t('queue.top')"
-              >
-                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_upward</span>
-              </button>
-              <button
-                v-if="!selectionMode && !user.isGuest"
-                type="button"
-                @click.stop="commands.removeSong(item.queueId)"
-                class="w-11 h-11 flex items-center justify-center rounded-full hover:bg-[var(--error-soft-bg)] transition-colors text-on-surface-variant hover:text-error"
-                :aria-label="t('queue.remove')"
-                :title="t('queue.remove')"
-              >
-                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">delete</span>
-              </button>
-            </div>
-          </div>
-          </div>
-          <template v-if="virtualized">
-            <div aria-hidden="true" :style="{ height: `${topPadding}px` }"></div>
-            <div
-              v-for="(item, index) in visibleQueue"
-              :key="item.queueId || `${item.music?.platform}:${item.music?.id}:${index}`"
-              class="flex items-center p-sm rounded-xl transition-colors group cursor-pointer"
-              :class="[isSelected(item.queueId) ? 'bg-accent-subtle' : 'hover:bg-surface-raised', player.nowPlaying?.music?.id === item.music?.id ? 'border border-[var(--border-accent)] bg-accent-subtle' : '']"
-              @click="handleQueueItemClick(item.queueId)"
+            <button
+              v-if="selectionMode"
+              type="button"
+              class="absolute inset-0 rounded-xl"
+              :aria-label="item.music?.name"
+              :aria-pressed="isSelected(item.queueId)"
+              @click="toggleSelected(item.queueId)"
+            />
+            <button
+              v-else-if="item.queueId"
+              type="button"
+              :disabled="!commands.canOperate"
+              :aria-label="t('queue.playNext')"
+              :title="t('queue.playNext')"
+              class="w-11 h-11 shrink-0 flex items-center justify-center text-on-surface-variant disabled:opacity-30"
+              @click.stop="commands.topSong(item.queueId)"
             >
-              <div class="relative w-[44px] h-[44px] rounded-md overflow-hidden flex-shrink-0 mr-sm"><CoverImage :src="item.music?.coverUrl" class="w-full h-full object-cover" /></div>
-              <div class="flex-1 min-w-0"><p class="font-compact text-compact truncate font-semibold text-text-primary">{{ item.music?.name }}</p><p class="font-caption text-caption truncate text-text-secondary">{{ formatArtists(item.music?.artists) }}</p></div>
-            </div>
-            <div aria-hidden="true" :style="{ height: `${bottomPadding}px` }"></div>
-          </template>
+              <ChevronsUp :size="18" :stroke-width="1.75" aria-hidden="true" />
+            </button>
+            <span
+              v-if="canDrag && index < QUEUE_INTERACTIVE_LIMIT"
+              class="queue-drag-handle relative w-11 h-11 shrink-0 flex items-center justify-center touch-none select-none text-on-surface-variant"
+            >
+              <GripVertical :size="18" :stroke-width="1.75" aria-hidden="true" />
+            </span>
+          </div>
         </div>
       </template>
 
@@ -179,7 +159,7 @@
 
     <!-- Action Bar for Selection Mode -->
     <Transition name="action-bar">
-      <div v-if="selectionMode" class="absolute bottom-[84px] inset-x-md z-40 bg-surface-panel border border-border-default rounded-2xl p-md shadow-2xl backdrop-blur-xl">
+      <div v-if="selectionMode" class="shrink-0 mx-md mb-sm z-40 bg-surface-panel border border-border-default rounded-2xl p-md shadow-2xl backdrop-blur-xl">
         <div v-if="pendingDelete" class="flex flex-col gap-3">
           <p class="text-sm font-bold text-error text-center">{{ t('queue.deleteConfirm', { count: selectedCount }) }}</p>
           <div class="grid grid-cols-2 gap-2">
@@ -201,7 +181,7 @@
               :disabled="!hasSelection"
               class="w-11 h-11 flex items-center justify-center rounded-full bg-surface-raised text-primary disabled:opacity-30"
             >
-              <span class="material-symbols-outlined" aria-hidden="true">arrow_upward</span>
+              <ChevronsUp :size="18" :stroke-width="1.75" aria-hidden="true" />
             </button>
             <button
               type="button"
@@ -211,7 +191,7 @@
               :disabled="!hasSelection"
               class="w-11 h-11 flex items-center justify-center rounded-full bg-surface-raised text-error disabled:opacity-30"
             >
-              <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+              <Trash2 :size="18" :stroke-width="1.75" aria-hidden="true" />
             </button>
             <button
               type="button"
@@ -230,8 +210,9 @@
 </template>
 
 <script setup>
-import { computed, ref, onMounted, onBeforeUnmount, watch, nextTick } from 'vue';
+import { computed, ref, onMounted, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { Check, ChevronsUp, GripVertical, Trash2 } from 'lucide-vue-next';
 import Sortable from 'sortablejs';
 import { useRoomRuntimeStore } from '../../domains/realtime/roomRuntimeStore';
 import { useRoomCommandStore } from '../../domains/realtime/roomCommandStore';
@@ -243,7 +224,7 @@ import { createLikedSongsFilename, createLikedSongsText } from '../../utils/like
 import { buildQueueReorderPayload, buildQueueReorderPayloadFromDom, isQueueReorderSourceCurrent, restoreDraggedNode } from '../../utils/queueReorder';
 import VideoIntentBadge from '../ui/VideoIntentBadge.vue';
 import { useQueueSelection } from '../../composables/useQueueSelection';
-import { useVirtualQueue } from '../../composables/useVirtualQueue';
+import { QUEUE_INTERACTIVE_LIMIT, useVirtualQueue } from '../../composables/useVirtualQueue';
 import CoverImage from '../CoverImage.vue';
 
 const { t } = useI18n();
@@ -257,23 +238,16 @@ const activeView = ref('queue');
 watch(() => user.isGuest, guest => { if (guest) activeView.value = 'queue'; });
 const queue = computed(() => player.queue);
 const pendingDelete = ref(false);
-const longPressTimer = ref(null);
-const longPressTriggered = ref(false);
-const LONG_PRESS_MS = 450;
-
 const queueListRef = ref(null);
 const queueScrollerRef = ref(null);
-let sortableInstance = null;
-let dragStartedInInteractiveZone = false;
-let dragAnchor = null;
 const { virtualized, interactiveQueue, visibleQueue, topPadding, bottomPadding, onScroll, observeScroller } = useVirtualQueue(queue);
+const renderedQueue = computed(() => virtualized.value ? [...interactiveQueue.value, ...visibleQueue.value] : interactiveQueue.value);
 
 const {
   selectionMode,
   selectedCount,
   selectedIds,
   hasSelection,
-  enterSelectionMode,
   exitSelectionMode,
   toggleSelectionMode,
   toggleSelected,
@@ -281,68 +255,32 @@ const {
   selectAll
 } = useQueueSelection(queue);
 
-onMounted(() => {
-  observeScroller(queueScrollerRef.value);
-  initSortable();
-});
+onMounted(() => observeScroller(queueScrollerRef.value));
 
-const dragDisabled = computed(() => selectionMode.value || user.isGuest || !commands.canOperate);
-
-watch([activeView, dragDisabled, queueListRef], async () => {
-  await nextTick();
-  if (activeView.value === 'queue') {
-    if (sortableInstance && sortableInstance.el !== queueListRef.value) destroySortable();
-    if (!sortableInstance) {
-      initSortable();
-    } else {
-      sortableInstance.option('disabled', dragDisabled.value);
-    }
-  } else {
-    destroySortable();
-  }
-});
-
-const destroySortable = () => {
-  if (!sortableInstance) return;
-  sortableInstance.destroy();
-  sortableInstance = null;
-};
-
-const initSortable = () => {
-  if (!queueListRef.value) return;
-  sortableInstance = new Sortable(queueListRef.value, {
+const canDrag = computed(() => selectionMode.value && !pendingDelete.value && commands.canOperate);
+watch([queueListRef, canDrag], ([list, enabled], _, onCleanup) => {
+  if (!list || !enabled) return;
+  let dragAnchor = null;
+  const sortable = new Sortable(list, {
     animation: 150,
     ghostClass: 'opacity-40',
-    delay: 100,
-    delayOnTouchOnly: true,
-    disabled: dragDisabled.value,
+    handle: '.queue-drag-handle',
     // onChoose runs before Sortable inserts its hidden clone next to the item.
     onChoose: (evt) => { dragAnchor = evt.item.nextSibling; },
-    onStart: (evt) => { dragStartedInInteractiveZone = evt.oldIndex < 50; },
-    onMove: (evt) => dragStartedInInteractiveZone && [...queueListRef.value.children].indexOf(evt.related) < 50,
+    onMove: (evt) => [...list.children].indexOf(evt.related) < QUEUE_INTERACTIVE_LIMIT,
     onEnd: (evt) => {
-      if (!dragStartedInInteractiveZone) {
-        restoreDraggedNode(evt, dragAnchor);
-        dragAnchor = null;
-        return;
-      }
       const payload = buildQueueReorderPayloadFromDom(evt)
         || (isQueueReorderSourceCurrent(queue.value, evt)
           ? buildQueueReorderPayload(queue.value, evt.oldIndex, evt.newIndex)
           : null);
       restoreDraggedNode(evt, dragAnchor);
       dragAnchor = null;
-      if (payload && payload.oldIndex < 50 && payload.newIndex < 50) commands.reorderQueue(payload.oldIndex, payload.newIndex, payload.queueId, payload.targetQueueId, payload.position);
+      if (payload && payload.oldIndex < QUEUE_INTERACTIVE_LIMIT && payload.newIndex < QUEUE_INTERACTIVE_LIMIT) commands.reorderQueue(payload.oldIndex, payload.newIndex, payload.queueId, payload.targetQueueId, payload.position);
       else if (evt.oldIndex !== evt.newIndex) commands.requestResync('queue-reorder-stale-dom', true);
-      dragStartedInInteractiveZone = false;
     }
   });
-};
-
-onBeforeUnmount(() => {
-  clearLongPress();
-  destroySortable();
-});
+  onCleanup(() => sortable.destroy());
+}, { flush: 'post' });
 
 const formatArtists = (artists) => Array.isArray(artists) && artists.length ? artists.join(' / ') : t('common.unknownArtist');
 
@@ -357,31 +295,6 @@ const exportLikedSongs = () => {
   link.click();
   link.remove();
   URL.revokeObjectURL(url);
-};
-
-const startLongPress = (queueId) => {
-  if (user.isGuest || selectionMode.value || !queueId) return;
-  clearLongPress();
-  longPressTriggered.value = false;
-  longPressTimer.value = setTimeout(() => {
-    longPressTriggered.value = true;
-    enterSelectionMode(queueId);
-  }, LONG_PRESS_MS);
-};
-
-const clearLongPress = () => {
-  if (!longPressTimer.value) return;
-  clearTimeout(longPressTimer.value);
-  longPressTimer.value = null;
-};
-
-const handleQueueItemClick = (queueId) => {
-  if (!queueId) return;
-  if (longPressTriggered.value) {
-    longPressTriggered.value = false;
-    return;
-  }
-  if (selectionMode.value) toggleSelected(queueId);
 };
 
 const cancelSelection = () => {
@@ -408,9 +321,8 @@ const confirmDeleteSelected = () => {
   cancelSelection();
 };
 
-watch(activeView, () => {
-  cancelSelection();
-});
+watch([activeView, () => user.hasDisplayName, () => commands.canOperate, () => queue.value.length > 0], cancelSelection);
+watch([selectionMode, selectedIds], () => { pendingDelete.value = false; });
 </script>
 
 <style scoped>

@@ -304,9 +304,15 @@ const phoneLayout = usePhoneLayout();
 const isMobileLayout = computed(() => uiStore.forceMobileLayout || phoneLayout.value);
 const usePreviewShell = computed(() => uiStore.forceMobileLayout && !phoneLayout.value);
 
-const setAppViewportHeight = () => {
-  const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-  document.documentElement.style.setProperty('--app-height', `${vh}px`);
+const syncAppViewport = () => {
+  const viewport = window.visualViewport;
+  // Follow keyboard panning, but leave pinch zoom and its scrolling to the browser.
+  const followViewport = viewport && viewport.scale === 1;
+  const height = followViewport ? viewport.height : window.innerHeight;
+  const top = followViewport ? Math.max(0, viewport.offsetTop) : 0;
+  const style = document.documentElement.style;
+  style.setProperty('--app-height', `${height}px`);
+  style.setProperty('--app-top', `${top}px`);
 };
 
 const openPrivateRoomDialog = (room, action = 'select') => {
@@ -511,10 +517,11 @@ const handleMobileChat = () => {
 onMounted(() => {
 
   roomStore.fetchRooms();
-  setAppViewportHeight();
-  window.addEventListener('resize', setAppViewportHeight);
-  window.addEventListener('orientationchange', setAppViewportHeight);
-  window.visualViewport?.addEventListener('resize', setAppViewportHeight);
+  syncAppViewport();
+  window.addEventListener('resize', syncAppViewport);
+  window.addEventListener('orientationchange', syncAppViewport);
+  window.visualViewport?.addEventListener('resize', syncAppViewport);
+  window.visualViewport?.addEventListener('scroll', syncAppViewport);
 
   const params = new URLSearchParams(window.location.search);
   const mobilePreview = params.get('mobilePreview');
@@ -525,8 +532,9 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
-  window.removeEventListener('resize', setAppViewportHeight);
-  window.removeEventListener('orientationchange', setAppViewportHeight);
-  window.visualViewport?.removeEventListener('resize', setAppViewportHeight);
+  window.removeEventListener('resize', syncAppViewport);
+  window.removeEventListener('orientationchange', syncAppViewport);
+  window.visualViewport?.removeEventListener('resize', syncAppViewport);
+  window.visualViewport?.removeEventListener('scroll', syncAppViewport);
 });
 </script>
